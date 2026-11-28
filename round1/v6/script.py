@@ -52,6 +52,10 @@ CRACK_GATE = (0.21, 0.1)  # v4: (เกณฑ์ต่ำ, สัดส่วน
 SIL_MODE = "evidence"            # v4: None / "evidence" / "evidence+yield" — ใช้รูปทรงน็อตเป็นหลักฐานขางอ
 SIL_LOW = 0.8              # v4: มีหลักฐาน -> กรอบขางอที่ทับบริเวณนั้นผ่านได้ที่เกณฑ์ x ค่านี้
 SIL_GATE_MULT = 99        # v4: ไม่มีหลักฐานจากรูปทรง -> ไม่รับกรอบขางอเลย (99 = ปิด)
+STANDOUT = {}              # v6: {แบบ: k} เกณฑ์ = เกณฑ์ + k x ระดับคะแนนพื้นหลังของภาพ
+ONE_CLASS_PARTS = ()       # v6: ชิ้นงานที่บังคับภาพละแบบเดียว
+SIZE_RELABEL = None        # v6: (large ต่ำกว่านี้ -> small, small สูงกว่านี้ -> large)
+HOLE_GROW = None           # v6: (คะแนนรอยแตกขั้นต่ำ, ขนาดสูงสุดของกรอบรอยแตก)
 WBF_MODE = "avg"           # v5: Weighted Boxes Fusion (None / "avg" / "union")
 WBF_IOU = 0.1              # v5: รวมกรอบที่ซ้อนกันเกินนี้ (ระบบของผู้จัดตัดกรอบซ้อน > 0.3 ไปแล้ว จึงต้องต่ำ)
 WBF_MIN = 0.5              # v5: เฉพาะกรอบที่คะแนน >= ค่านี้ x คะแนนกรอบที่เลือก
@@ -443,9 +447,13 @@ def my_filter(image, detections):
 
     # --- 2) แต่ละแบบ: ผ่านเกณฑ์ + ขนาดสมเหตุสมผล แล้วเก็บ TOP_K กรอบคะแนนสูงสุด
     by_class = {}
+    bg = {}
+    for c_ in STANDOUT:     # v6: ระดับคะแนน "พื้นหลัง" ของแบบนั้นในภาพนี้ (ค่ากลางของกรอบที่เสนอ ยกเว้นอันดับ 1)
+        sc_ = sorted([e["score"] for e in detections if e["label"] == c_], reverse=True)[1:]
+        bg[c_] = float(np.median(sc_)) if sc_ else 0.0
     for d in sorted(detections, key=lambda d: -d["score"]):
         c = d["label"]
-        need = THRESHOLD[c]
+        need = THRESHOLD[c] + STANDOUT.get(c, 0.0) * bg.get(c, 0.0)
         if c == "metal_nut_color" and col is not None and COLOR_MODE == "boost":
             if colour_in_box(col, d["box"]) >= COLOR_BOX_FRAC:
                 need = need * COLOR_BOOST      # กรอบที่มีสีจริง ยอมรับแม้ OWLv2 มั่นใจน้อยลง
@@ -515,6 +523,34 @@ def my_filter(image, detections):
             else:
                 by_class.pop("metal_nut_bent", None)
 
+    # v6 (1): ภาพละแบบเดียว เฉพาะชิ้นงานใน ONE_CLASS_PARTS — เก็บแบบที่ "คะแนน/เกณฑ์" สูงสุด
+    if part in ONE_CLASS_PARTS and len(by_class) > 1:
+        keep_c = max(by_class, key=lambda c: by_class[c][0]["score"] / THRESHOLD[c])
+        by_class = {keep_c: by_class[keep_c]}
+    # v6 (2): ปากขวดแตก ใหญ่/เล็ก ตัดสินด้วยขนาดกรอบ
+    if SIZE_RELABEL:
+        lo_large, hi_small = SIZE_RELABEL
+        for src_c, dst_c, test in (("bottle_broken_large", "bottle_broken_small", lambda a: a < lo_large),
+                                   ("bottle_broken_small", "bottle_broken_large", lambda a: a > hi_small)):
+            for d in list(by_class.get(src_c, [])):
+                bx = d["box"]
+                if test((bx[2] - bx[0]) * (bx[3] - bx[1]) / (w * h)) and not by_class.get(dst_c):
+                    by_class[src_c].remove(d)
+                    by_class[dst_c] = [dict(d, label=dst_c)]
+            if src_c in by_class and not by_class[src_c]:
+                del by_class[src_c]
+    # v6 (3): รูเจาะ — ขยายกรอบให้คลุมกรอบรอยแตกที่ล้อมรูอยู่ (เฉลยรูวาดรวมรอยร้าวรอบๆ)
+    if HOLE_GROW and by_class.get("hazelnut_hole"):
+        hd = by_class["hazelnut_hole"][0]
+        hx, hy = (hd["box"][0] + hd["box"][2]) / 2, (hd["box"][1] + hd["box"][3]) / 2
+        cracks = [d for d in detections if d["label"] == "hazelnut_crack" and d["score"] >= HOLE_GROW[0]
+                  and d["box"][0] <= hx <= d["box"][2] and d["box"][1] <= hy <= d["box"][3]]
+        cracks = [d for d in cracks if (d["box"][2] - d["box"][0]) * (d["box"][3] - d["box"][1]) / (w * h) <= HOLE_GROW[1]]
+        if cracks:
+            cb = max(cracks, key=lambda d: d["score"])["box"]
+            by_class["hazelnut_hole"] = [dict(hd, box=[min(hd["box"][0], cb[0]), min(hd["box"][1], cb[1]),
+                                                       max(hd["box"][2], cb[2]), max(hd["box"][3], cb[3])])]
+
     # v3: กรอบต่างแบบที่อยู่ "จุดเดียวกัน" = จุดเสียเดียวกันถูกทักหลายชื่อ -> เก็บชื่อที่มั่นใจกว่า (เทียบกับเกณฑ์ของตัวเอง)
     if ARBITRATE:
         flat = sorted([d for kept in by_class.values() for d in kept],
@@ -573,7 +609,7 @@ def my_draw(image, found, answers):
 
 # ===== v6: ค่าที่จูนบนชุดฝึกอย่างเดียว (เวอร์ชันคะแนนชุดฝึกสูงสุด — overfit มากกว่า v5) =====
 THRESHOLD.clear()
-THRESHOLD.update({'bottle_broken_large': 0.013, 'bottle_broken_small': 0.176, 'bottle_contamination': 0.027, 'hazelnut_crack': 0.30800000000000005, 'hazelnut_cut': 0.28, 'hazelnut_hole': 0.27, 'hazelnut_print': 0.125, 'metal_nut_bent': 0.0544, 'metal_nut_color': 0.052, 'metal_nut_flip': 1.0, 'metal_nut_scratch': 0.0762})
+THRESHOLD.update({'bottle_broken_large': 0.013, 'bottle_broken_small': 0.176, 'bottle_contamination': 0.027, 'hazelnut_crack': 0.30800000000000005, 'hazelnut_cut': 0.28, 'hazelnut_hole': 0.27, 'hazelnut_print': 0.125, 'metal_nut_bent': 0.0544, 'metal_nut_color': 0.0442, 'metal_nut_flip': 1.0, 'metal_nut_scratch': 0.0762})
 TWO_TIER.clear()
 TWO_TIER.update({'metal_nut_bent': (0.01634238683127572, 6), 'bottle_broken_small': (0.119, 10.1), 'hazelnut_cut': (0.196, 6), 'metal_nut_color': (0.0364, 11), 'bottle_broken_large': (0.0039, 3)})
 BOX_SCALE.clear()
@@ -589,3 +625,4 @@ RADIUS.update({'bottle_broken_small': (0.12, 0.45), 'metal_nut_bent': (0.18, 0.5
 WBF_PER.clear()
 WBF_PER.update({})
 WBF_CLASSES = ('hazelnut_crack',)
+STANDOUT.update({"metal_nut_color": 0.5})
