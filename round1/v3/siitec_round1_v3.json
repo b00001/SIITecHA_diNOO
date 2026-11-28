@@ -2,7 +2,7 @@
  "kind": "siitec-round1",
  "version": 2,
  "team": "000_draft_v3",
- "made": "2026-11-28 05:47:49",
+ "made": "2026-11-28 05:51:55",
  "model": "google/owlv2-base-patch16-ensemble",
  "prompts": {
   "bottle_broken_large": [
