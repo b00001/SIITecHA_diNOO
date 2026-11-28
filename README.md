@@ -1,1 +1,41 @@
-# siteckm
+# SIITecHA_diNOO · SIITec Hackathon 2569 รอบคัดเลือก
+
+ตรวจจับจุดเสียบนชิ้นงาน MVTec AD (ขวด เฮเซลนัท น็อต 11 แบบ) ด้วย OWLv2 + คำค้น + ตัวกรอง `my_filter` (Python / NumPy / OpenCV ไม่เทรนโมเดล)
+คะแนนชุดฝึก 0.123 → 0.871 · รายละเอียดทุกการทดลอง: [round1/ALL_DATA.md](round1/ALL_DATA.md)
+
+## เดินโค้ด v7 ทีละบรรทัด
+
+[![เดินโค้ด v7: บรรทัดที่กำลังทำงาน ตัวแปร และกรอบบนภาพ](docs/media/walkthrough.gif)](https://b00001.github.io/SIITecHA_diNOO/)
+
+**[เปิดหน้าเดินโค้ด →](https://b00001.github.io/SIITecHA_diNOO/)** · [แท็บการแปลงภาพทั้งหมด →](https://b00001.github.io/SIITecHA_diNOO/#transforms)
+
+ภาพเคลื่อนไหวด้านบนอัดจากหน้าเว็บ: `my_filter` ของ [v7 ฉบับเคลียร์](round1/v7_clean/script.py) รันจริงกับภาพน็อตขางอ (train_0028)
+แถบสีส้มคือบรรทัดที่กำลังทำงาน ขวามือคือกรอบบนภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ
+
+ในหน้าเว็บ
+- **เดินโค้ด:** ทั้ง 42 ฟังก์ชันใน `round1/v7_clean/script.py` เล่น/หยุด/ทีละขั้นได้ กับภาพตัวอย่าง 7 ภาพ พร้อมคำอธิบายรายบรรทัดภาษาไทย
+- **การแปลงภาพทั้งหมด:** 42 แบบ (แปลงสี, ปรับขนาด, เบลอ, ตัดเกณฑ์, morphology, หมุน/คลี่, แผนที่ความไม่สมมาตร ฯลฯ) พร้อมภาพจริงก่อน/หลังและบอกว่าผลถูกใช้ต่อที่ไหน
+
+[![แท็บการแปลงภาพทั้งหมด](docs/media/transforms.png)](https://b00001.github.io/SIITecHA_diNOO/#transforms)
+
+<details>
+<summary>เปิดในเครื่องตัวเอง (ไม่ใช้ GitHub Pages)</summary>
+
+```bash
+cd docs
+python -m http.server 8000
+# แล้วเปิด http://localhost:8000
+```
+ต้องเปิดผ่าน http server เพราะหน้าเว็บโหลด `trace.json` และ `transforms.json` · ไฟล์ต้นฉบับและสคริปต์สร้างข้อมูลอยู่ที่ [round1/v7/explain/](round1/v7/explain/)
+</details>
+
+## ไฟล์หลัก
+| | |
+|---|---|
+| [round1/v7_clean/](round1/v7_clean/) | ตัวกรองล่าสุด (v7 ที่เคลียร์ technical debt ผลเท่า v7) + ไฟล์ `.json` สำหรับกด "เปิด" ใน Colab |
+| [round1/v5/](round1/v5/) … [round1/v7/](round1/v7/) | เวอร์ชันก่อนหน้า พร้อมบันทึกการทดลอง |
+| [round1/ALL_DATA.md](round1/ALL_DATA.md) | ตัวเลขทุกการทดลอง รวมทุกครั้งที่คะแนนตก |
+
+## License
+สงวนลิขสิทธิ์ทั้งหมด เปิดให้อ่านได้อย่างเดียว ห้ามคัดลอกหรือนำไปใช้ในการแข่งขัน ดู [LICENSE](LICENSE)
+ภาพจาก MVTec AD © MVTec Software GmbH, CC BY-NC-SA 4.0
