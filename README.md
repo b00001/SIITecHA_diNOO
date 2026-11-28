@@ -32,6 +32,7 @@ python -m http.server 8000
 ## ไฟล์หลัก
 | | |
 |---|---|
+| [round1/dino_vi/](round1/dino_vi/) | **DINO-VI**: DINO-V + กฎใหม่ 3 ข้อ สูงสุดทุกชุด (ชุดฝึก 0.874 · ชุดหมุน 0.843 · CV 0.772) + `.json` สำหรับ Colab |
 | [round1/dino_v/](round1/dino_v/) | **DINO-V**: โค้ดแบบ v7_clean · ทนภาพหมุนกว่า v5/v7 (ชุดฝึก 0.865 · ชุดหมุน 0.829 · CV 0.757) + `.json` สำหรับ Colab |
 | [round1/v7_clean/](round1/v7_clean/) | v7 ที่เคลียร์ technical debt (ผลเท่า v7 · ชุดฝึกสูงสุด 0.871) + ไฟล์ `.json` สำหรับกด "เปิด" ใน Colab |
 | [round1/v5/](round1/v5/) … [round1/v7/](round1/v7/) | เวอร์ชันก่อนหน้า พร้อมบันทึกการทดลอง |
