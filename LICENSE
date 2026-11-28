@@ -1,0 +1,23 @@
+Copyright (c) 2026 SIITecHA_diNOO team. All rights reserved.
+
+This repository is public for viewing only. No licence to use it is granted.
+
+You may read the contents of this repository on GitHub. GitHub's Terms of Service also let
+GitHub users view and fork public repositories on GitHub; that does not give any other right.
+
+Without prior written permission from the copyright holders you may not copy, modify, distribute,
+publish, or use any part of this repository, including its code, prompts, thresholds, parameters,
+experiment results and documentation, in particular in any competition entry, including
+SIITec Hackathon 2569 and any other edition or round of it.
+
+Third-party material
+- Pictures derived from the MVTec AD dataset (in docs/, round1/v7/explain/ and any media files)
+  are (c) MVTec Software GmbH and remain under CC BY-NC-SA 4.0
+  (https://creativecommons.org/licenses/by-nc-sa/4.0/). This notice does not change that licence.
+- Code and files provided by the competition organisers belong to their authors.
+
+----------------------------------------------------------------------------------------------------
+สรุปภาษาไทย: สงวนลิขสิทธิ์ทั้งหมด เปิดให้อ่านบน GitHub ได้อย่างเดียว ห้ามคัดลอก ดัดแปลง เผยแพร่
+หรือนำส่วนใดไปใช้ (รวมถึงโค้ด คำค้น ค่าเกณฑ์ และผลการทดลอง) โดยเฉพาะในการส่งแข่งขัน
+SIITec Hackathon 2569 โดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษร
+ภาพที่ทำจากชุดข้อมูล MVTec AD ยังอยู่ภายใต้ CC BY-NC-SA 4.0 ตามเดิม
