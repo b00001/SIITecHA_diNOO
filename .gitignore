@@ -1,2 +1,3 @@
 media_out/
 round1/v7/explain/trace_data.json
+__pycache__/
