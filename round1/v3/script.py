@@ -2,7 +2,12 @@ import numpy as np
 import cv2
 
 # ---------------------------------------------------------------------------
-# v2 (ดู EXPERIMENTS_v2.md): + รอยพิมพ์ด้วย OpenCV · น็อตคว่ำทนต่อขนาดภาพ · สีช่วยรับกรอบสีเปื้อน
+# v3 (ดู EXPERIMENTS_v3.md) — วัดบนชุดฝึก + ชุดฝึกที่หมุน/กลับด้าน (เลียนแบบชุดทดสอบ) พร้อมกัน
+#   · แผนที่ "ความไม่สมมาตร" ไม่ต้องเทรน: น็อตหมุน 90 องศาต้องทับตัวเอง, ขวดต้องเหมือนกันทุกมุม
+#     -> กฎสองชั้น (TWO_TIER): OWLv2 ไม่มั่นใจ แต่ตรงนั้นผิดปกติชัด ก็รับ (ขางอ, ปากขวดบิ่น, รอยบาก, สีเปื้อน)
+#   · คำค้นใหม่ (crack, scratch, bent) · TOP_K ของ cut/scratch (+แก้บั๊ก TOP_K) · รอยแตกขนาดขั้นต่ำ
+#   · ขวด: กรอบต่างแบบทับกัน เก็บแค่อันที่คะแนนสูงกว่า (ARBITRATE)
+# v2 (ดู ../v2/EXPERIMENTS_v2.md): + รอยพิมพ์ด้วย OpenCV · น็อตคว่ำทนต่อขนาดภาพ · สีช่วยรับกรอบสีเปื้อน
 #     · แบบที่ทักผิดบ่อยยอมให้แบบที่แม่น (YIELD_TO) · รอยขีดขนาดขั้นต่ำ
 # แนวคิด v1 (ดูรายละเอียดและตัวเลขใน ../EXPERIMENTS.md)
 #  1) ส่วนใหญ่ภาพหนึ่งมีจุดเสียจุดเดียว -> แต่ละแบบเก็บแค่กรอบที่คะแนนสูงสุด (TOP_K)
@@ -36,6 +41,7 @@ ARB_PAIRS = []             # v3: คู่แบบอื่นๆ ที่ใ�
 
 def _arbitrated(a, b):
     return a.split("_")[0] in [p.split("_")[0] for p in ARB_PARTS] or (a, b) in ARB_PAIRS or (b, a) in ARB_PAIRS
+BOX_SCALE = {}             # v3: ขยายกรอบของแบบนั้น x เท่า (ด้านกว้าง/สูง) ก่อนส่งคำตอบ
 SECOND_MULT = {}           # v3: กรอบที่ 2+ ของแบบเดียวกันต้องได้คะแนน >= เกณฑ์ x ค่านี้
 TOP_K = {"metal_nut_scratch": 3, "hazelnut_cut": 2}   # v3: แก้บั๊ก (เดิมค่าเพี้ยนเป็น 0.087 = เก็บแค่ 1)
 
@@ -420,7 +426,15 @@ def my_filter(image, detections):
             del by_class[weak]
 
     # ทดลองแล้ว: บังคับ "ภาพละแบบเดียว" ทำคะแนนตก (0.587 -> 0.492) จึงไม่ใช้
-    return [d for kept in by_class.values() for d in kept]
+    out = []
+    for d in [d for kept in by_class.values() for d in kept]:
+        k = BOX_SCALE.get(d["label"], 1.0)
+        if k != 1.0:   # v3: ขยายกรอบรอบจุดกลาง ให้ขนาดใกล้กับวิธีวาดเฉลย (เฉลยรวมรอยร้าวรอบๆ รูด้วย)
+            x1, y1, x2, y2 = d["box"]
+            cx, cy, hw, hh = (x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2 * k, (y2 - y1) / 2 * k
+            d = dict(d, box=[max(0, cx - hw), max(0, cy - hh), min(w, cx + hw), min(h, cy + hh)])
+        out.append(d)
+    return out
 
 
 def my_draw(image, found, answers):

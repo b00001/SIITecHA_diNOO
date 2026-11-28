@@ -23,6 +23,12 @@ def proxy(c, prompts_list, topk=1):
         if f > best[0]: best = (round(f, 3), round(s, 4), tp, fp, ngt-tp)
     return best
 C = {
+ "hazelnut_hole": ["a drilled hole", "a hole", "a dark round hole", "a small hole", "a round hole", "a black hole", "a pit", "a puncture hole",
+   "a worm hole", "a bore hole", "a dark spot", "a tiny hole in a shell"],
+ "metal_nut_bent": ["a dark bent tab", "a bent tab", "a damaged tab", "a bent prong of a metal nut", "a deformed tab", "a bent corner",
+   "a crooked tab", "a twisted tab", "a dark shadow on a tab", "a bent metal piece", "a broken tab", "a shiny bent edge"],
+ "metal_nut_color": ["a stain", "a dark stain", "a black paint spot", "paint", "a colored spot", "a blue mark", "an ink stain",
+   "a discolored area", "a smudge", "a purple stain", "a dark spot", "a dirty mark"],
  "hazelnut_crack": ["a broken nut shell", "a cracked shell", "a crack", "a broken hazelnut", "a split shell", "a shell fragment",
    "a hole in a shell", "an open shell", "a broken edge", "the inside of a nut", "a peeled shell", "a jagged crack",
    "a fractured surface", "a chipped shell", "broken pieces", "a missing piece of shell", "a nut kernel", "a rough broken area"],
