@@ -137,6 +137,10 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 .theme { margin-left: auto; align-self: center; display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--panel); margin-bottom: 4px; }
 .theme button { border: 0; background: none; border-radius: 999px; padding: 3px 11px; font-size: .8rem; cursor: pointer; color: var(--muted); }
 .theme button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 500; }
+.backbtn { margin-left: auto; align-self: center; margin-bottom: 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 12px; font-size: .82rem; cursor: pointer; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backbtn:hover:not(:disabled) { border-color: var(--accent); }
+.backbtn:disabled { opacity: .4; cursor: default; }
+.backbtn + .theme { margin-left: 8px; }
 /* view tabs + transform catalogue */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
 .tab { border: 0; background: none; padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; font-weight: 500; color: var(--muted); }
@@ -198,6 +202,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabWalk" aria-selected="true" type="button">เดินโค้ดทีละบรรทัด<span class="n">42 ฟังก์ชัน</span></button>
     <button class="tab" role="tab" id="tabTf" aria-selected="false" type="button">การแปลงภาพทั้งหมด<span class="n" id="tfCount">42 แบบ</span></button>
+    <button class="backbtn" id="bBack" type="button" disabled title="ยังไม่มีหน้าก่อนหน้า">← ย้อนกลับ</button>
     <div class="theme" role="group" aria-label="ธีม">
       <button type="button" data-mode="auto" aria-pressed="true" title="ตามการตั้งค่าของเครื่อง">อัตโนมัติ</button>
       <button type="button" data-mode="light" aria-pressed="false">สว่าง</button>
@@ -237,7 +242,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
       <section class="now card" id="now" aria-live="polite"></section>
 
       <section class="code card" id="codeBox"><ol id="code"></ol></section>
-      <p class="help">กด <kbd>Space</kbd> เล่น/หยุด · <kbd>←</kbd> <kbd>→</kbd> ทีละขั้น · คลิกบรรทัดในโค้ดเพื่อกระโดดไปครั้งถัดไปที่บรรทัดนั้นทำงาน · ลูปยาวแสดง 3 รอบแรก รอบสุดท้าย และรอบที่มีเหตุการณ์ (เช่น เก็บกรอบ) รอบที่เหลือรวมเป็น "ข้าม"</p>
+      <p class="help">กด <kbd>Space</kbd> เล่น/หยุด · <kbd>←</kbd> <kbd>→</kbd> ทีละขั้น · <kbd>Backspace</kbd> ย้อนกลับ · คลิกบรรทัดในโค้ดเพื่อกระโดดไปครั้งถัดไปที่บรรทัดนั้นทำงาน · ลูปยาวแสดง 3 รอบแรก รอบสุดท้าย และรอบที่มีเหตุการณ์ (เช่น เก็บกรอบ) รอบที่เหลือรวมเป็น "ข้าม"</p>
     </main>
 
     <aside class="side">
@@ -279,16 +284,16 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
       for (const f of fns) {
         const b = el("button", "fn"); b.type = "button"; b.dataset.fn = f;
         b.append(el("span", "nm", f), el("span", "ct", ""), el("span", "th", D.funcs[f].title));
-        b.addEventListener("click", () => select(f, S.sample));
+        b.addEventListener("click", () => go(() => select(f, S.sample)));
         nav.append(b);
         const o = document.createElement("option"); o.value = f; o.textContent = `${f} · ${D.funcs[f].title}`; og.append(o);
       }
     }
-    sel.addEventListener("change", () => select(sel.value, S.sample));
+    sel.addEventListener("change", () => go(() => select(sel.value, S.sample)));
     const sw = $("samples");
     for (const k of D.order) {
       const b = el("button", "chip", D.sampleNames[k]); b.type = "button"; b.dataset.s = k;
-      b.addEventListener("click", () => select(S.fn, k));
+      b.addEventListener("click", () => go(() => select(S.fn, k)));
       sw.append(b);
     }
   }
@@ -333,7 +338,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     links.append(el("span", null, `ในภาพนี้ถูกเรียก ${c.count} ครั้ง (แสดงครั้งแรก)`));
     if (f.callers.length) {
       links.append(el("span", null, "· เรียกจาก"));
-      for (const p of f.callers) { const b = el("button", "link", p); b.type = "button"; b.addEventListener("click", () => select(p, S.sample)); links.append(b); }
+      for (const p of f.callers) { const b = el("button", "link", p); b.type = "button"; b.addEventListener("click", () => go(() => select(p, S.sample))); links.append(b); }
     }
     box.append(links);
   }
@@ -447,7 +452,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     const calls = { ...(s.skipCalls || {}), ...s.calls };
     for (const [g, n] of Object.entries(calls)) {
       const b = el("button", "link", `${g}() ×${n}`); b.type = "button"; b.title = "เปิดฟังก์ชันนี้";
-      b.addEventListener("click", () => select(g, S.sample)); meta.append(b);
+      b.addEventListener("click", () => go(() => select(g, S.sample))); meta.append(b);
     }
     if (Object.keys(calls).length) meta.prepend(el("span", null, "เรียก"));
     if (meta.childNodes.length) box.append(meta);
@@ -608,8 +613,42 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     if (tf) { stopOnly(); if (!TF) loadTf(); }
   }
   function route() { showView(location.hash === "#transforms" ? "tf" : "walk"); }
-  $("tabWalk").addEventListener("click", () => { if (location.hash === "#transforms") location.hash = "walk"; else route(); });
-  $("tabTf").addEventListener("click", () => { location.hash = "transforms"; });
+  $("tabWalk").addEventListener("click", () => { if ($("viewWalk").hidden) go(() => { location.hash = "walk"; showView("walk"); }); });
+  $("tabTf").addEventListener("click", () => { if (!$("viewWalk").hidden) go(() => { location.hash = "transforms"; showView("tf"); }); });
+
+  // ------------------------------------------------------------ back button: remembers tab, function, picture, step, scroll
+  const BACK = [];
+  function snap() { return { view: $("viewWalk").hidden ? "tf" : "walk", fn: S.fn, sample: S.sample, i: S.i, y: window.scrollY }; }
+  function go(action) {
+    const before = snap();
+    action();
+    const after = snap();
+    if (before.view !== after.view || before.fn !== after.fn || before.sample !== after.sample || before.i !== after.i) {
+      BACK.push(before); if (BACK.length > 60) BACK.shift();
+    }
+    updBack();
+  }
+  function updBack() {
+    const b = $("bBack"), t = BACK[BACK.length - 1];
+    b.disabled = !t;
+    const where = !t ? "" : t.view === "tf" ? "การแปลงภาพ" : `${t.fn} · ${D.sampleNames[t.sample]} · ขั้น ${t.i + 1}`;
+    b.textContent = t ? `← ${t.view === "tf" ? "การแปลงภาพ" : t.fn}` : "← ย้อนกลับ";
+    b.title = t ? `กลับไป ${where}` : "ยังไม่มีหน้าก่อนหน้า";
+  }
+  function back() {
+    const t = BACK.pop(); if (!t) return;
+    if (t.view === "tf") {
+      if (location.hash !== "#transforms") location.hash = "transforms";
+      showView("tf");
+    } else {
+      if (location.hash === "#transforms") location.hash = "walk";
+      showView("walk");
+      select(t.fn, t.sample); S.i = Math.min(t.i, steps().length - 1); render();
+    }
+    requestAnimationFrame(() => window.scrollTo(0, t.y));
+    updBack();
+  }
+  $("bBack").addEventListener("click", back);
   window.addEventListener("hashchange", route);
 
   function loadTf() {
@@ -641,7 +680,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     const w = el("div", "tfwhere"); w.append(el("span", null, "ใช้ที่"));
     for (const [fn, line] of it.where) {
       const b = el("button", "link", `${fn} · ${line}`); b.type = "button"; b.title = "ดูบรรทัดนี้ทำงานจริง";
-      b.addEventListener("click", () => goLine(fn, line)); w.append(b);
+      b.addEventListener("click", () => go(() => goLine(fn, line))); w.append(b);
     }
     card.append(w);
     const dl = el("dl", "tfdl");
@@ -701,6 +740,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   function stopOnly() { S.playing = false; clearTimeout(S.timer); }
   function bindKeys() {
     document.addEventListener("keydown", (e) => {
+      if ((e.key === "Backspace" || (e.altKey && e.key === "ArrowLeft")) && !e.target.closest("select, input")) { e.preventDefault(); back(); return; }
       if (e.target.closest("select, input") || $("viewWalk").hidden) return;
       if (e.key === " ") { e.preventDefault(); togglePlay(); }
       else if (e.key === "ArrowRight") { e.preventDefault(); stopOnly(); step(1); }
