@@ -133,6 +133,10 @@ code, .mono { font-family: var(--mono); }
 kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
 
 
+/* theme switch */
+.theme { margin-left: auto; align-self: center; display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--panel); margin-bottom: 4px; }
+.theme button { border: 0; background: none; border-radius: 999px; padding: 3px 11px; font-size: .8rem; cursor: pointer; color: var(--muted); }
+.theme button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 500; }
 /* view tabs + transform catalogue */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
 .tab { border: 0; background: none; padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; font-weight: 500; color: var(--muted); }
@@ -194,6 +198,11 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabWalk" aria-selected="true" type="button">เดินโค้ดทีละบรรทัด<span class="n">33 ฟังก์ชัน</span></button>
     <button class="tab" role="tab" id="tabTf" aria-selected="false" type="button">การแปลงภาพทั้งหมด<span class="n" id="tfCount">42 แบบ</span></button>
+    <div class="theme" role="group" aria-label="ธีม">
+      <button type="button" data-mode="auto" aria-pressed="true" title="ตามการตั้งค่าของเครื่อง">อัตโนมัติ</button>
+      <button type="button" data-mode="light" aria-pressed="false">สว่าง</button>
+      <button type="button" data-mode="dark" aria-pressed="false">มืด</button>
+    </div>
   </div>
 
   <div id="viewTf" class="tf" hidden>
@@ -521,7 +530,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
       svg.append(svgEl("rect", { x: x1, y: y1, width: Math.max(1, x2 - x1), height: Math.max(1, y2 - y1), fill: "none", stroke: color,
         "stroke-width": width, "stroke-dasharray": dash || "", opacity: op, "vector-effect": "non-scaling-stroke" }));
       if (text) {
-        const t = svgEl("text", { x: x1 + 4, y: Math.max(fs, y1 - 6), fill: color, "font-size": fs, "font-family": "IBM Plex Mono, monospace", "font-weight": 600,
+        const t = svgEl("text", { x: x1 > W * 0.6 ? x2 - 4 : x1 + 4, "text-anchor": x1 > W * 0.6 ? "end" : "start", y: Math.max(fs, y1 - 6), fill: color, "font-size": fs, "font-family": "IBM Plex Mono, monospace", "font-weight": 600,
           stroke: "rgba(0,0,0,.65)", "stroke-width": fs * 0.12, "paint-order": "stroke" });
         t.textContent = text; svg.append(t);
       }
@@ -567,6 +576,21 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     if (!OVERLAY.has(S.fn)) box.append(el("div", "help", "ฟังก์ชันนี้ทำงานกับภาพหรือแผนที่ภายใน ดูภาพระหว่างทางในรายการตัวแปร (คลิกภาพเพื่อขยาย)"));
   }
 
+
+  // ------------------------------------------------------------ theme
+  const docEl = document.documentElement, hostTheme = docEl.getAttribute("data-theme");
+  function applyTheme(mode) {
+    if (mode === "light" || mode === "dark") docEl.setAttribute("data-theme", mode);
+    else if (hostTheme) docEl.setAttribute("data-theme", hostTheme);
+    else docEl.removeAttribute("data-theme");
+    for (const b of document.querySelectorAll(".theme button")) b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+    try { localStorage.setItem("v7theme", mode); } catch (e) {}
+    if (D && !$("viewWalk").hidden) render();      // box colours on the picture come from the theme tokens
+  }
+  for (const b of document.querySelectorAll(".theme button")) b.addEventListener("click", () => applyTheme(b.dataset.mode));
+  let savedTheme = "auto";
+  try { savedTheme = localStorage.getItem("v7theme") || "auto"; } catch (e) {}
+  applyTheme(savedTheme);
 
   // ------------------------------------------------------------ views
   const HEAD = {
