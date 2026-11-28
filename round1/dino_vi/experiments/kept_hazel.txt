@@ -1,0 +1,67 @@
+hazelnut_crack         FP set0 train_0070.jpg gt=['good'] s=0.303 col=0.000 anom=2.4 area=0.497
+hazelnut_crack         FP set0 train_0089.jpg gt=['hole'] s=0.307 col=0.000 anom=2.2 area=0.143
+hazelnut_crack         FP set1 train_0026.jpg gt=['cut'] s=0.286 col=0.000 anom=2.7 area=0.245
+hazelnut_crack         FP set1 train_0089.jpg gt=['hole'] s=0.325 col=0.000 anom=2.2 area=0.144
+hazelnut_crack         TP set0 train_0007.jpg gt=['crack'] s=0.363 col=0.000 anom=1.9 area=0.449
+hazelnut_crack         TP set0 train_0044.jpg gt=['crack'] s=0.252 col=0.000 anom=1.6 area=0.514
+hazelnut_crack         TP set0 train_0050.jpg gt=['crack'] s=0.386 col=0.000 anom=1.6 area=0.496
+hazelnut_crack         TP set0 train_0051.jpg gt=['crack'] s=0.344 col=0.000 anom=1.9 area=0.437
+hazelnut_crack         TP set0 train_0071.jpg gt=['crack'] s=0.339 col=0.000 anom=2.4 area=0.207
+hazelnut_crack         TP set0 train_0086.jpg gt=['crack'] s=0.326 col=0.000 anom=2.5 area=0.031
+hazelnut_crack         TP set0 train_0088.jpg gt=['crack'] s=0.474 col=0.000 anom=7.2 area=0.042
+hazelnut_crack         TP set0 train_0098.jpg gt=['crack'] s=0.281 col=0.000 anom=1.8 area=0.424
+hazelnut_crack         TP set1 train_0007.jpg gt=['crack'] s=0.256 col=0.000 anom=1.8 area=0.455
+hazelnut_crack         TP set1 train_0044.jpg gt=['crack'] s=0.331 col=0.000 anom=1.6 area=0.513
+hazelnut_crack         TP set1 train_0050.jpg gt=['crack'] s=0.418 col=0.000 anom=1.6 area=0.497
+hazelnut_crack         TP set1 train_0051.jpg gt=['crack'] s=0.368 col=0.000 anom=1.9 area=0.446
+hazelnut_crack         TP set1 train_0071.jpg gt=['crack'] s=0.427 col=0.000 anom=2.7 area=0.086
+hazelnut_crack         TP set1 train_0086.jpg gt=['crack'] s=0.304 col=0.000 anom=2.5 area=0.032
+hazelnut_crack         TP set1 train_0088.jpg gt=['crack'] s=0.297 col=0.000 anom=7.6 area=0.039
+hazelnut_crack         TP set1 train_0098.jpg gt=['crack'] s=0.288 col=0.000 anom=1.8 area=0.424
+hazelnut_cut           TP set0 train_0011.jpg gt=['cut'] s=0.408 col=0.000 anom=11.7 area=0.015
+hazelnut_cut           TP set0 train_0053.jpg gt=['cut', 'cut'] s=0.429 col=0.000 anom=11.1 area=0.021
+hazelnut_cut           TP set0 train_0096.jpg gt=['cut'] s=0.611 col=0.000 anom=4.4 area=0.015
+hazelnut_cut           TP set0 train_0108.jpg gt=['cut', 'cut'] s=0.352 col=0.000 anom=3.4 area=0.041
+hazelnut_cut           TP set0 train_0108.jpg gt=['cut', 'cut'] s=0.425 col=0.000 anom=4.1 area=0.028
+hazelnut_cut           TP set0 train_0109.jpg gt=['cut'] s=0.655 col=0.000 anom=3.9 area=0.028
+hazelnut_cut           TP set0 train_0118.jpg gt=['cut'] s=0.467 col=0.000 anom=5.1 area=0.033
+hazelnut_cut           TP set0 train_0128.jpg gt=['cut'] s=0.590 col=0.000 anom=9.1 area=0.028
+hazelnut_cut           TP set0 train_0163.jpg gt=['cut'] s=0.546 col=0.000 anom=14.9 area=0.012
+hazelnut_cut           TP set1 train_0011.jpg gt=['cut'] s=0.273 col=0.000 anom=11.8 area=0.015
+hazelnut_cut           TP set1 train_0096.jpg gt=['cut'] s=0.619 col=0.000 anom=4.4 area=0.016
+hazelnut_cut           TP set1 train_0108.jpg gt=['cut', 'cut'] s=0.295 col=0.000 anom=3.4 area=0.041
+hazelnut_cut           TP set1 train_0108.jpg gt=['cut', 'cut'] s=0.344 col=0.000 anom=3.9 area=0.030
+hazelnut_cut           TP set1 train_0109.jpg gt=['cut'] s=0.668 col=0.000 anom=3.9 area=0.029
+hazelnut_cut           TP set1 train_0118.jpg gt=['cut'] s=0.568 col=0.000 anom=5.1 area=0.032
+hazelnut_cut           TP set1 train_0128.jpg gt=['cut'] s=0.550 col=0.000 anom=9.1 area=0.027
+hazelnut_cut           TP set1 train_0163.jpg gt=['cut'] s=0.346 col=0.000 anom=14.8 area=0.012
+hazelnut_hole          TP set0 train_0003.jpg gt=['hole'] s=0.349 col=0.000 anom=7.6 area=0.002
+hazelnut_hole          TP set0 train_0006.jpg gt=['hole'] s=0.343 col=0.000 anom=2.0 area=0.014
+hazelnut_hole          TP set0 train_0012.jpg gt=['hole'] s=0.478 col=0.000 anom=0.7 area=0.010
+hazelnut_hole          TP set0 train_0041.jpg gt=['hole'] s=0.318 col=0.000 anom=1.6 area=0.022
+hazelnut_hole          TP set0 train_0069.jpg gt=['hole'] s=0.280 col=0.000 anom=1.7 area=0.045
+hazelnut_hole          TP set0 train_0110.jpg gt=['hole'] s=0.415 col=0.000 anom=2.0 area=0.015
+hazelnut_hole          TP set1 train_0003.jpg gt=['hole'] s=0.334 col=0.000 anom=7.4 area=0.002
+hazelnut_hole          TP set1 train_0006.jpg gt=['hole'] s=0.299 col=0.000 anom=1.8 area=0.014
+hazelnut_hole          TP set1 train_0012.jpg gt=['hole'] s=0.413 col=0.000 anom=0.7 area=0.010
+hazelnut_hole          TP set1 train_0041.jpg gt=['hole'] s=0.271 col=0.000 anom=1.1 area=0.021
+hazelnut_hole          TP set1 train_0069.jpg gt=['hole'] s=0.361 col=0.000 anom=1.7 area=0.046
+hazelnut_hole          TP set1 train_0110.jpg gt=['hole'] s=0.374 col=0.000 anom=1.8 area=0.015
+hazelnut_print         TP set0 train_0015.jpg gt=['print'] s=0.813 col=0.000 anom=17.2 area=0.061
+hazelnut_print         TP set0 train_0043.jpg gt=['print'] s=0.487 col=0.000 anom=15.4 area=0.030
+hazelnut_print         TP set0 train_0078.jpg gt=['print'] s=0.667 col=0.000 anom=18.1 area=0.054
+hazelnut_print         TP set0 train_0083.jpg gt=['print'] s=1.000 col=0.000 anom=20.1 area=0.070
+hazelnut_print         TP set0 train_0084.jpg gt=['print'] s=0.833 col=0.000 anom=17.5 area=0.056
+hazelnut_print         TP set0 train_0087.jpg gt=['print'] s=1.000 col=0.000 anom=24.1 area=0.044
+hazelnut_print         TP set0 train_0113.jpg gt=['print'] s=0.129 col=0.000 anom=13.4 area=0.017
+hazelnut_print         TP set0 train_0154.jpg gt=['print'] s=0.492 col=0.000 anom=17.9 area=0.028
+hazelnut_print         TP set0 train_0178.jpg gt=['print'] s=0.997 col=0.000 anom=12.1 area=0.093
+hazelnut_print         TP set1 train_0015.jpg gt=['print'] s=0.813 col=0.000 anom=17.0 area=0.061
+hazelnut_print         TP set1 train_0043.jpg gt=['print'] s=0.485 col=0.000 anom=15.5 area=0.030
+hazelnut_print         TP set1 train_0078.jpg gt=['print'] s=0.668 col=0.000 anom=18.0 area=0.054
+hazelnut_print         TP set1 train_0083.jpg gt=['print'] s=1.000 col=0.000 anom=19.9 area=0.070
+hazelnut_print         TP set1 train_0084.jpg gt=['print'] s=0.836 col=0.000 anom=17.5 area=0.056
+hazelnut_print         TP set1 train_0087.jpg gt=['print'] s=1.000 col=0.000 anom=24.3 area=0.044
+hazelnut_print         TP set1 train_0113.jpg gt=['print'] s=0.127 col=0.000 anom=12.7 area=0.017
+hazelnut_print         TP set1 train_0154.jpg gt=['print'] s=0.495 col=0.000 anom=17.8 area=0.028
+hazelnut_print         TP set1 train_0178.jpg gt=['print'] s=1.000 col=0.000 anom=12.0 area=0.093
