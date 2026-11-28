@@ -26,7 +26,7 @@ white letters                        # ตัวอักษรสีขาว
 white text printed on a hazelnut     # ข้อความสีขาวพิมพ์บนเฮเซลนัท
 
 [metal_nut_bent]           # น็อต: ขางอ
-a dark bent tab                      # ขาที่งอ (มีเงามืด)
+a deformed tab                       # v3: ขาเสียรูป (pooled 0.68 -> 0.72)
 
 [metal_nut_color]          # น็อต: สีเปื้อน
 a stain                              # คราบ

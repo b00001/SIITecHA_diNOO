@@ -21,13 +21,16 @@ THRESHOLD = {
     "hazelnut_cut":         0.28,
     "hazelnut_hole":        0.27,
     "hazelnut_print":       0.125,
-    "metal_nut_bent":       0.036,
+    "metal_nut_bent":       0.0486,
     "metal_nut_color":      0.052,
     "metal_nut_flip":       1.0,     # ไม่ใช้กรอบจาก OWLv2 — ใช้ OpenCV แทน (ดู nut_texture)
     "metal_nut_scratch":    0.068,
 }
 
 # แต่ละแบบเก็บได้กี่กรอบต่อภาพ (ชุดฝึก: ส่วนใหญ่ 1 จุด, รอยขีดข่วนมีได้ถึง 3)
+ARBITRATE = "raw"          # v3: กรอบต่างแบบทับกัน เก็บอันที่คะแนนสูงกว่า ("raw") — ใช้กับขวดเท่านั้น
+ARB_IOU = 0.1              #     (ลองกับน็อต/เฮเซลนัทแล้วคะแนนตก)
+ARB_PARTS = ("bottle",)
 SECOND_MULT = {}           # v3: กรอบที่ 2+ ของแบบเดียวกันต้องได้คะแนน >= เกณฑ์ x ค่านี้
 TOP_K = {"metal_nut_scratch": 3, "hazelnut_cut": 2}   # v3: แก้บั๊ก (เดิมค่าเพี้ยนเป็น 0.087 = เก็บแค่ 1)
 
@@ -257,7 +260,7 @@ ANOM_MASK_R = {"metal_nut": 0.5, "bottle": 0.48, "hazelnut": 0.5}
 # แบบที่ใช้กฎสองชั้น: ผ่านเกณฑ์ปกติ  หรือ  ผ่านเกณฑ์ต่ำ + กรอบผิดปกติ (ไม่สมมาตร) มากพอ
 #   แบบ: (เกณฑ์ต่ำ, ค่าความผิดปกติขั้นต่ำ)
 TWO_TIER = {
-    "metal_nut_bent":      (0.0113, 8.5),
+    "metal_nut_bent":      (0.0153, 8.5),
     "bottle_broken_small": (0.119, 10.1),
     "hazelnut_cut":        (0.196, 6),
     "metal_nut_color":     (0.0364, 11),
@@ -385,6 +388,19 @@ def my_filter(image, detections):
 
     # v2: แบบที่ทักผิดบ่อย ถูกตัดทิ้ง ถ้าในภาพเดียวกันมีแบบที่ "แม่น" เจออยู่แล้ว
     #     (ภาพหนึ่งมีจุดเสียแบบเดียว — ใช้เฉพาะเมื่อมั่นใจจริง ไม่บังคับทุกภาพแบบ v1 ข้อ 3)
+    # v3: กรอบต่างแบบที่อยู่ "จุดเดียวกัน" = จุดเสียเดียวกันถูกทักหลายชื่อ -> เก็บชื่อที่มั่นใจกว่า (เทียบกับเกณฑ์ของตัวเอง)
+    if ARBITRATE and part in ARB_PARTS:
+        flat = sorted([d for kept in by_class.values() for d in kept],
+                      key=lambda d: -(d["score"] / THRESHOLD[d["label"]]) if ARBITRATE == "ratio" else -d["score"])
+        final = []
+        for d in flat:
+            if any(k["label"] != d["label"] and iou(d["box"], k["box"]) > ARB_IOU for k in final):
+                continue
+            final.append(d)
+        by_class = {}
+        for d in final:
+            by_class.setdefault(d["label"], []).append(d)
+
     for weak, strong in YIELD_TO.items():
         if weak in by_class and any(by_class.get(s_) for s_ in strong):
             del by_class[weak]
