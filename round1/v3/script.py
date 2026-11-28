@@ -31,6 +31,11 @@ THRESHOLD = {
 ARBITRATE = "raw"          # v3: กรอบต่างแบบทับกัน เก็บอันที่คะแนนสูงกว่า ("raw") — ใช้กับขวดเท่านั้น
 ARB_IOU = 0.1              #     (ลองกับน็อต/เฮเซลนัทแล้วคะแนนตก)
 ARB_PARTS = ("bottle",)
+ARB_PAIRS = []             # v3: คู่แบบอื่นๆ ที่ให้แข่งกันเมื่อทับกัน เช่น [("metal_nut_bent", "metal_nut_color")]
+
+
+def _arbitrated(a, b):
+    return a.split("_")[0] in [p.split("_")[0] for p in ARB_PARTS] or (a, b) in ARB_PAIRS or (b, a) in ARB_PAIRS
 SECOND_MULT = {}           # v3: กรอบที่ 2+ ของแบบเดียวกันต้องได้คะแนน >= เกณฑ์ x ค่านี้
 TOP_K = {"metal_nut_scratch": 3, "hazelnut_cut": 2}   # v3: แก้บั๊ก (เดิมค่าเพี้ยนเป็น 0.087 = เก็บแค่ 1)
 
@@ -277,12 +282,20 @@ CACHE = True
 _STORE = cv2.__dict__.setdefault("_siitec_team_cache", {})
 _HELPERS = ("object_mask", "nut_texture", "shell_mask", "find_print", "colour_pixels",
             "_flip_info", "_colour", "_shell", "_print", "_rot", "_refine_center", "nut_anomaly",
-            "bottle_anomaly", "hazelnut_anomaly", "_anomaly256")
+            "bottle_anomaly", "hazelnut_anomaly", "_anomaly256", "box_anomaly")
+
+
+def _code_hash(co):
+    """ลายนิ้วมือของโค้ด (รวมฟังก์ชันย่อยข้างใน) — ไม่ใช้ repr ที่มีที่อยู่หน่วยความจำ ซึ่งเปลี่ยนทุกครั้งที่กด Run"""
+    parts = [co.co_code]
+    for k in co.co_consts:
+        parts.append(_code_hash(k) if hasattr(k, "co_code") else repr(k))
+    return hash(tuple(parts))
 
 
 def _code_sig():
     g = globals()
-    return hash(tuple((g[n].__code__.co_code, repr(g[n].__code__.co_consts)) for n in _HELPERS if n in g))
+    return hash(tuple(_code_hash(g[n].__code__) for n in _HELPERS if n in g))
 
 
 def cached(fn, image, *params):
@@ -389,12 +402,13 @@ def my_filter(image, detections):
     # v2: แบบที่ทักผิดบ่อย ถูกตัดทิ้ง ถ้าในภาพเดียวกันมีแบบที่ "แม่น" เจออยู่แล้ว
     #     (ภาพหนึ่งมีจุดเสียแบบเดียว — ใช้เฉพาะเมื่อมั่นใจจริง ไม่บังคับทุกภาพแบบ v1 ข้อ 3)
     # v3: กรอบต่างแบบที่อยู่ "จุดเดียวกัน" = จุดเสียเดียวกันถูกทักหลายชื่อ -> เก็บชื่อที่มั่นใจกว่า (เทียบกับเกณฑ์ของตัวเอง)
-    if ARBITRATE and part in ARB_PARTS:
+    if ARBITRATE:
         flat = sorted([d for kept in by_class.values() for d in kept],
                       key=lambda d: -(d["score"] / THRESHOLD[d["label"]]) if ARBITRATE == "ratio" else -d["score"])
         final = []
         for d in flat:
-            if any(k["label"] != d["label"] and iou(d["box"], k["box"]) > ARB_IOU for k in final):
+            if any(k["label"] != d["label"] and _arbitrated(k["label"], d["label"]) and iou(d["box"], k["box"]) > ARB_IOU
+                   for k in final):
                 continue
             final.append(d)
         by_class = {}
