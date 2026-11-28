@@ -31,6 +31,7 @@
 15. DINO-V: ทนภาพหมุนแบบ v5 บนโค้ด v7_clean
 16. DINO-VI: กฎใหม่ที่ไม่ขึ้นกับการหมุน (เป้าชุดหมุน 0.900)
 17. คะแนนบน GPU (float16) และโมเดลเรียนจากค่า explain
+18. ค้นคำค้นใหม่บน DINO-VI (คำเดิมดีที่สุดทุกแบบ)
 
 ---
 
@@ -1212,4 +1213,24 @@ v2 รายแบบ (F1 ชุดฝึก ×0.8 / ×1.0 / ×1.25):
 
 **โมเดลเรียนจากค่า explain (✕):** logistic regression ต่อแบบ ชุดฝึก 0.8737 → 0.8859 (fp16 0.8630 → 0.8812) แต่ cross-validation ที่ไม่รั่ว
 แย่ลงทุกค่า λ (0.7716 → 0.714–0.766) = จำภาพชุดฝึก ไม่ใช่เรียนกฎใหม่ → `data/learned/NOTE.md`
+
+---
+
+## 18. ค้นคำค้นใหม่บน DINO-VI (คำเดิมดีที่สุดทุกแบบ)
+
+คำใหม่ 95 ชุด (9 แบบ, คำเดี่ยว 86 + คู่ 9) · ทุกคำจูนเกณฑ์ใหม่ · วัดบนชุดฝึก/ชุดหมุน × float32/float16 + สุ่มขยับ ±3% · ไม่มีคำไหนผ่านเงื่อนไข (ไม่ถึงขั้น CV) → ไม่มี DINO-VII
+
+| แบบ | คำเดิม | คำอื่นที่ดีที่สุด (คะแนนเฉลี่ยแบบทน) |
+|---|---|---|
+| broken_small | `a chipped glass edge` 0.8375 | `a cracked glass edge` 0.8350 ↓ |
+| hole | `a drilled hole` 0.8381 | `a hole` 0.8229 ↓ |
+| scratch | `a rubbed mark on metal` 0.8361 | `a scraped mark on a metal surface` 0.8312 ↓ |
+| crack | `a hole in a shell` 0.8370 | `a cracked open shell` 0.8269 ↓ |
+| bent | `a deformed tab` 0.8367 | `a crooked tab` 0.8385 (+0.0016 ไม่ถึง +0.003, ภาพหมุน float16 ตก) |
+| contamination | `a foreign object` 0.8375 | `a dark object` 0.8267 ↓ |
+| cut | `a cut mark` 0.8374 | `a cut` 0.8006 ↓ (ภาพหมุน 0.79 → 0.38) |
+| color | `a stain` 0.8349 | `a color stain` 0.8346 ↓ (ภาพหมุน 0.83 → 0.76) |
+| broken_large | `a shattered bottle neck` 0.8343 | `a broken bottle mouth` 0.8193 ↓ |
+
+รายละเอียด `data/prompts/NOTE.md`, ทุกคำ `data/prompts/table.md`
 

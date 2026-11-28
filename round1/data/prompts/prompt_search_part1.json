@@ -1161,6 +1161,740 @@
     }
    ],
    "accepted": null
+  },
+  {
+   "cls": "metal_nut_bent",
+   "current": [
+    "a deformed tab"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a deformed tab"
+     ],
+     "kind": "current",
+     "thr": 0.03851,
+     "plateau": [
+      0.03851,
+      0.03851
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.8265,
+     "objective": 0.8367,
+     "cls": [
+      0.88,
+      0.756,
+      0.88,
+      0.769
+     ]
+    },
+    {
+     "prompts": [
+      "a crooked tab"
+     ],
+     "kind": "cand",
+     "thr": 0.03851,
+     "plateau": [
+      0.03851,
+      0.03851
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.8265,
+     "objective": 0.8385,
+     "cls": [
+      0.88,
+      0.769,
+      0.88,
+      0.765
+     ]
+    },
+    {
+     "prompts": [
+      "a bent tab"
+     ],
+     "kind": "cand",
+     "thr": 0.03053,
+     "plateau": [
+      0.03053,
+      0.03053
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.8375,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.8212,
+     "objective": 0.8326,
+     "cls": [
+      0.872,
+      0.735,
+      0.864,
+      0.735
+     ]
+    },
+    {
+     "prompts": [
+      "a folded tab"
+     ],
+     "kind": "cand",
+     "thr": 0.04324,
+     "plateau": [
+      0.03429,
+      0.05454
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.8385,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.822,
+     "objective": 0.8339,
+     "cls": [
+      0.88,
+      0.72,
+      0.88,
+      0.72
+     ]
+    },
+    {
+     "prompts": [
+      "a dented tab"
+     ],
+     "kind": "cand",
+     "thr": 0.02719,
+     "plateau": [
+      0.02156,
+      0.03429
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.8385,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.822,
+     "objective": 0.8347,
+     "cls": [
+      0.88,
+      0.72,
+      0.88,
+      0.72
+     ]
+    },
+    {
+     "prompts": [
+      "a misshapen tab"
+     ],
+     "kind": "cand",
+     "thr": 0.06878,
+     "plateau": [
+      0.06124,
+      0.07724
+     ],
+     "train_fp32": 0.8706,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8599,
+     "rot_fp16": 0.8265,
+     "objective": 0.8367,
+     "cls": [
+      0.846,
+      0.769,
+      0.849,
+      0.769
+     ]
+    },
+    {
+     "prompts": [
+      "a bent edge"
+     ],
+     "kind": "cand",
+     "thr": 0.06124,
+     "plateau": [
+      0.06124,
+      0.06124
+     ],
+     "train_fp32": 0.8636,
+     "rot_fp32": 0.822,
+     "train_fp16": 0.8529,
+     "rot_fp16": 0.8125,
+     "objective": 0.8183,
+     "cls": [
+      0.712,
+      0.532,
+      0.724,
+      0.545
+     ]
+    },
+    {
+     "prompts": [
+      "a deformed edge"
+     ],
+     "kind": "cand",
+     "thr": 0.01075,
+     "plateau": [
+      0.003,
+      0.04324
+     ],
+     "train_fp32": 0.8706,
+     "rot_fp32": 0.822,
+     "train_fp16": 0.8529,
+     "rot_fp16": 0.7985,
+     "objective": 0.8222,
+     "cls": [
+      0.821,
+      0.538,
+      0.827,
+      0.5
+     ]
+    },
+    {
+     "prompts": [
+      "a twisted tab"
+     ],
+     "kind": "cand",
+     "thr": 0.04324,
+     "plateau": [
+      0.04324,
+      0.04856
+     ],
+     "train_fp32": 0.8677,
+     "rot_fp32": 0.836,
+     "train_fp16": 0.857,
+     "rot_fp16": 0.8195,
+     "objective": 0.8296,
+     "cls": [
+      0.82,
+      0.647,
+      0.827,
+      0.673
+     ]
+    },
+    {
+     "prompts": [
+      "a crooked tab",
+      "a misshapen tab"
+     ],
+     "kind": "pair",
+     "thr": 0.06878,
+     "plateau": [
+      0.06124,
+      0.07724
+     ],
+     "train_fp32": 0.8706,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8599,
+     "rot_fp16": 0.8265,
+     "objective": 0.8367,
+     "cls": [
+      0.846,
+      0.769,
+      0.849,
+      0.769
+     ]
+    }
+   ],
+   "accepted": null
+  },
+  {
+   "cls": "bottle_contamination",
+   "current": [
+    "a foreign object"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a foreign object"
+     ],
+     "kind": "current",
+     "thr": 0.02719,
+     "plateau": [
+      0.02719,
+      0.02719
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.8265,
+     "objective": 0.8375,
+     "cls": [
+      0.861,
+      0.778,
+      0.817,
+      0.76
+     ]
+    },
+    {
+     "prompts": [
+      "a dark object"
+     ],
+     "kind": "cand",
+     "thr": 0.04324,
+     "plateau": [
+      0.04324,
+      0.04324
+     ],
+     "train_fp32": 0.8469,
+     "rot_fp32": 0.8395,
+     "train_fp16": 0.8401,
+     "rot_fp16": 0.823,
+     "objective": 0.8267,
+     "cls": [
+      0.76,
+      0.731,
+      0.742,
+      0.728
+     ]
+    },
+    {
+     "prompts": [
+      "debris"
+     ],
+     "kind": "cand",
+     "thr": 0.00425,
+     "plateau": [
+      0.003,
+      0.00602
+     ],
+     "train_fp32": 0.7794,
+     "rot_fp32": 0.7921,
+     "train_fp16": 0.7726,
+     "rot_fp16": 0.7768,
+     "objective": 0.7703,
+     "cls": [
+      0.306,
+      0.471,
+      0.308,
+      0.482
+     ]
+    },
+    {
+     "prompts": [
+      "a piece of debris"
+     ],
+     "kind": "cand",
+     "thr": 0.00425,
+     "plateau": [
+      0.003,
+      0.00602
+     ],
+     "train_fp32": 0.8038,
+     "rot_fp32": 0.803,
+     "train_fp16": 0.797,
+     "rot_fp16": 0.7864,
+     "objective": 0.7885,
+     "cls": [
+      0.316,
+      0.434,
+      0.323,
+      0.424
+     ]
+    },
+    {
+     "prompts": [
+      "dirt"
+     ],
+     "kind": "cand",
+     "thr": 0.0192,
+     "plateau": [
+      0.01709,
+      0.02156
+     ],
+     "train_fp32": 0.8124,
+     "rot_fp32": 0.7876,
+     "train_fp16": 0.8056,
+     "rot_fp16": 0.771,
+     "objective": 0.7821,
+     "cls": [
+      0.308,
+      0.308,
+      0.308,
+      0.308
+     ]
+    },
+    {
+     "prompts": [
+      "a particle"
+     ],
+     "kind": "cand",
+     "thr": 0.01522,
+     "plateau": [
+      0.01522,
+      0.01709
+     ],
+     "train_fp32": 0.8444,
+     "rot_fp32": 0.8196,
+     "train_fp16": 0.8377,
+     "rot_fp16": 0.803,
+     "objective": 0.8157,
+     "cls": [
+      0.636,
+      0.593,
+      0.636,
+      0.593
+     ]
+    },
+    {
+     "prompts": [
+      "a speck"
+     ],
+     "kind": "cand",
+     "thr": 0.02719,
+     "plateau": [
+      0.02719,
+      0.02719
+     ],
+     "train_fp32": 0.804,
+     "rot_fp32": 0.8117,
+     "train_fp16": 0.7961,
+     "rot_fp16": 0.7952,
+     "objective": 0.787,
+     "cls": [
+      0.474,
+      0.551,
+      0.472,
+      0.534
+     ]
+    },
+    {
+     "prompts": [
+      "a foreign particle"
+     ],
+     "kind": "cand",
+     "thr": 0.01709,
+     "plateau": [
+      0.01709,
+      0.01709
+     ],
+     "train_fp32": 0.8347,
+     "rot_fp32": 0.8224,
+     "train_fp16": 0.8198,
+     "rot_fp16": 0.8059,
+     "objective": 0.8077,
+     "cls": [
+      0.553,
+      0.609,
+      0.54,
+      0.614
+     ]
+    },
+    {
+     "prompts": [
+      "an object inside"
+     ],
+     "kind": "cand",
+     "thr": 0.04856,
+     "plateau": [
+      0.04856,
+      0.04856
+     ],
+     "train_fp32": 0.803,
+     "rot_fp32": 0.8229,
+     "train_fp16": 0.7976,
+     "rot_fp16": 0.8063,
+     "objective": 0.7994,
+     "cls": [
+      0.463,
+      0.606,
+      0.484,
+      0.581
+     ]
+    },
+    {
+     "prompts": [
+      "a dark spot"
+     ],
+     "kind": "cand",
+     "thr": 0.02421,
+     "plateau": [
+      0.02421,
+      0.02421
+     ],
+     "train_fp32": 0.7732,
+     "rot_fp32": 0.7729,
+     "train_fp16": 0.7577,
+     "rot_fp16": 0.7453,
+     "objective": 0.7558,
+     "cls": [
+      0.501,
+      0.51,
+      0.442,
+      0.492
+     ]
+    },
+    {
+     "prompts": [
+      "a fiber"
+     ],
+     "kind": "cand",
+     "thr": 0.00957,
+     "plateau": [
+      0.00957,
+      0.00957
+     ],
+     "train_fp32": 0.8362,
+     "rot_fp32": 0.8218,
+     "train_fp16": 0.8294,
+     "rot_fp16": 0.8053,
+     "objective": 0.8128,
+     "cls": [
+      0.543,
+      0.656,
+      0.553,
+      0.649
+     ]
+    },
+    {
+     "prompts": [
+      "a dark object",
+      "a particle"
+     ],
+     "kind": "pair",
+     "thr": 0.04324,
+     "plateau": [
+      0.04324,
+      0.04324
+     ],
+     "train_fp32": 0.8469,
+     "rot_fp32": 0.8395,
+     "train_fp16": 0.8401,
+     "rot_fp16": 0.823,
+     "objective": 0.8267,
+     "cls": [
+      0.743,
+      0.726,
+      0.751,
+      0.731
+     ]
+    }
+   ],
+   "accepted": null
+  },
+  {
+   "cls": "hazelnut_cut",
+   "current": [
+    "a cut mark"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a cut mark"
+     ],
+     "kind": "current",
+     "thr": 0.31076,
+     "plateau": [
+      0.31076,
+      0.31076
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.8372,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.8206,
+     "objective": 0.8374,
+     "cls": [
+      0.9,
+      0.788,
+      0.9,
+      0.778
+     ]
+    },
+    {
+     "prompts": [
+      "a cut"
+     ],
+     "kind": "cand",
+     "thr": 0.21942,
+     "plateau": [
+      0.21942,
+      0.24641
+     ],
+     "train_fp32": 0.8525,
+     "rot_fp32": 0.7887,
+     "train_fp16": 0.8444,
+     "rot_fp16": 0.7724,
+     "objective": 0.8006,
+     "cls": [
+      0.678,
+      0.375,
+      0.692,
+      0.381
+     ]
+    },
+    {
+     "prompts": [
+      "a slice"
+     ],
+     "kind": "cand",
+     "thr": 0.00378,
+     "plateau": [
+      0.003,
+      0.00536
+     ],
+     "train_fp32": 0.7332,
+     "rot_fp32": 0.7083,
+     "train_fp16": 0.7261,
+     "rot_fp16": 0.6956,
+     "objective": 0.7058,
+     "cls": [
+      0.197,
+      0.203,
+      0.194,
+      0.203
+     ]
+    },
+    {
+     "prompts": [
+      "a gash"
+     ],
+     "kind": "cand",
+     "thr": 0.10939,
+     "plateau": [
+      0.10939,
+      0.10939
+     ],
+     "train_fp32": 0.7959,
+     "rot_fp32": 0.7578,
+     "train_fp16": 0.7856,
+     "rot_fp16": 0.7536,
+     "objective": 0.7578,
+     "cls": [
+      0.39,
+      0.286,
+      0.39,
+      0.261
+     ]
+    },
+    {
+     "prompts": [
+      "a notch"
+     ],
+     "kind": "cand",
+     "thr": 0.07724,
+     "plateau": [
+      0.07724,
+      0.08674
+     ],
+     "train_fp32": 0.8306,
+     "rot_fp32": 0.8122,
+     "train_fp16": 0.8204,
+     "rot_fp16": 0.796,
+     "objective": 0.7977,
+     "cls": [
+      0.621,
+      0.642,
+      0.64,
+      0.644
+     ]
+    },
+    {
+     "prompts": [
+      "a knife cut"
+     ],
+     "kind": "cand",
+     "thr": 0.00676,
+     "plateau": [
+      0.00676,
+      0.00759
+     ],
+     "train_fp32": 0.8323,
+     "rot_fp32": 0.7838,
+     "train_fp16": 0.8255,
+     "rot_fp16": 0.7665,
+     "objective": 0.7897,
+     "cls": [
+      0.632,
+      0.493,
+      0.628,
+      0.476
+     ]
+    },
+    {
+     "prompts": [
+      "a sliced area"
+     ],
+     "kind": "cand",
+     "thr": 0.03429,
+     "plateau": [
+      0.02421,
+      0.04856
+     ],
+     "train_fp32": 0.7316,
+     "rot_fp32": 0.705,
+     "train_fp16": 0.7246,
+     "rot_fp16": 0.6923,
+     "objective": 0.7048,
+     "cls": [
+      0.181,
+      0.166,
+      0.177,
+      0.166
+     ]
+    },
+    {
+     "prompts": [
+      "a cut surface"
+     ],
+     "kind": "cand",
+     "thr": 0.0192,
+     "plateau": [
+      0.0192,
+      0.02156
+     ],
+     "train_fp32": 0.7335,
+     "rot_fp32": 0.7072,
+     "train_fp16": 0.7262,
+     "rot_fp16": 0.6945,
+     "objective": 0.7065,
+     "cls": [
+      0.2,
+      0.192,
+      0.199,
+      0.192
+     ]
+    },
+    {
+     "prompts": [
+      "a groove"
+     ],
+     "kind": "cand",
+     "thr": 0.10939,
+     "plateau": [
+      0.10939,
+      0.10939
+     ],
+     "train_fp32": 0.8398,
+     "rot_fp32": 0.7951,
+     "train_fp16": 0.8288,
+     "rot_fp16": 0.7782,
+     "objective": 0.7972,
+     "cls": [
+      0.494,
+      0.335,
+      0.515,
+      0.332
+     ]
+    },
+    {
+     "prompts": [
+      "a cut",
+      "a notch"
+     ],
+     "kind": "pair",
+     "thr": 0.21942,
+     "plateau": [
+      0.21942,
+      0.24641
+     ],
+     "train_fp32": 0.8525,
+     "rot_fp32": 0.7887,
+     "train_fp16": 0.8444,
+     "rot_fp16": 0.7724,
+     "objective": 0.8,
+     "cls": [
+      0.703,
+      0.381,
+      0.709,
+      0.377
+     ]
+    }
+   ],
+   "accepted": null
   }
  ],
  "cfg": {},
