@@ -1,0 +1,728 @@
+{
+ "bottle_broken_large": [
+  [
+   0.783,
+   "a shattered bottle neck",
+   0.013,
+   9,
+   4,
+   1
+  ],
+  [
+   0.692,
+   "a broken glass bottle rim",
+   0.155,
+   9,
+   7,
+   1
+  ],
+  [
+   0.643,
+   "a damaged bottle opening",
+   0.028,
+   9,
+   9,
+   1
+  ],
+  [
+   0.632,
+   "a large chipped piece of the bottle mouth",
+   0.041,
+   6,
+   3,
+   4
+  ],
+  [
+   0.621,
+   "broken large on a bottle",
+   0.021,
+   9,
+   10,
+   1
+  ],
+  [
+   0.615,
+   "a large crack on a bottle rim",
+   0.178,
+   8,
+   8,
+   2
+  ],
+  [
+   0.571,
+   "broken glass",
+   0.047,
+   8,
+   10,
+   2
+  ],
+  [
+   0.5,
+   "missing piece of glass rim",
+   0.249,
+   8,
+   14,
+   2
+  ]
+ ],
+ "bottle_broken_small": [
+  [
+   0.588,
+   "a chipped glass edge",
+   0.178,
+   5,
+   0,
+   7
+  ],
+  [
+   0.556,
+   "a small piece of broken glass",
+   0.106,
+   5,
+   1,
+   7
+  ],
+  [
+   0.522,
+   "a glass shard",
+   0.217,
+   6,
+   5,
+   6
+  ],
+  [
+   0.5,
+   "broken glass",
+   0.096,
+   4,
+   0,
+   8
+  ],
+  [
+   0.303,
+   "a small crack on the bottle rim",
+   0.15,
+   5,
+   16,
+   7
+  ],
+  [
+   0.176,
+   "broken small on a bottle",
+   0.02,
+   3,
+   19,
+   9
+  ],
+  [
+   0.154,
+   "a small chip on a bottle rim",
+   0.165,
+   1,
+   0,
+   11
+  ],
+  [
+   0,
+   "a nick in the glass rim",
+   1.0,
+   0,
+   0,
+   12
+  ]
+ ],
+ "bottle_contamination": [
+  [
+   0.333,
+   "a stain inside a glass bottle",
+   0.009,
+   8,
+   29,
+   3
+  ],
+  [
+   0.222,
+   "debris at the bottom of a bottle",
+   0.052,
+   2,
+   5,
+   9
+  ],
+  [
+   0.176,
+   "contamination on a bottle",
+   0.025,
+   3,
+   20,
+   8
+  ],
+  [
+   0.167,
+   "dirt inside a bottle",
+   0.08,
+   1,
+   0,
+   10
+  ],
+  [
+   0.167,
+   "an object in the bottle",
+   0.08,
+   1,
+   0,
+   10
+  ],
+  [
+   0.167,
+   "a foreign object inside a bottle",
+   0.065,
+   1,
+   0,
+   10
+  ],
+  [
+   0.154,
+   "a plastic piece in a bottle",
+   0.05,
+   1,
+   1,
+   10
+  ],
+  [
+   0.143,
+   "a dirty spot",
+   0.175,
+   1,
+   2,
+   10
+  ]
+ ],
+ "hazelnut_crack": [
+  [
+   0.5,
+   "a broken nut shell",
+   0.036,
+   6,
+   9,
+   3
+  ],
+  [
+   0.471,
+   "a cracked open hazelnut",
+   0.045,
+   4,
+   4,
+   5
+  ],
+  [
+   0.444,
+   "a split hazelnut",
+   0.032,
+   4,
+   5,
+   5
+  ],
+  [
+   0.333,
+   "hazelnut kernel visible through broken shell",
+   0.034,
+   6,
+   21,
+   3
+  ],
+  [
+   0.333,
+   "a cracked hazelnut shell",
+   0.201,
+   3,
+   6,
+   6
+  ],
+  [
+   0.316,
+   "a broken hazelnut shell",
+   0.228,
+   3,
+   7,
+   6
+  ],
+  [
+   0.222,
+   "crack on a hazelnut",
+   0.238,
+   2,
+   7,
+   7
+  ],
+  [
+   0.093,
+   "a crack",
+   0.083,
+   2,
+   32,
+   7
+  ]
+ ],
+ "hazelnut_cut": [
+  [
+   0.842,
+   "a cut mark",
+   0.408,
+   8,
+   0,
+   3
+  ],
+  [
+   0.762,
+   "a scratch",
+   0.162,
+   8,
+   2,
+   3
+  ],
+  [
+   0.583,
+   "a knife cut",
+   0.008,
+   7,
+   6,
+   4
+  ],
+  [
+   0.258,
+   "a narrow gash",
+   0.127,
+   4,
+   16,
+   7
+  ],
+  [
+   0.17,
+   "a slit in a nut shell",
+   0.056,
+   4,
+   32,
+   7
+  ],
+  [
+   0.16,
+   "a thin scratch on a hazelnut",
+   0.112,
+   2,
+   12,
+   9
+  ],
+  [
+   0.129,
+   "a cut line on a hazelnut shell",
+   0.173,
+   2,
+   18,
+   9
+  ],
+  [
+   0.1,
+   "cut on a hazelnut",
+   0.07,
+   2,
+   27,
+   9
+  ]
+ ],
+ "hazelnut_hole": [
+  [
+   0.8,
+   "a drilled hole",
+   0.28,
+   6,
+   0,
+   3
+  ],
+  [
+   0.714,
+   "a hole",
+   0.527,
+   5,
+   0,
+   4
+  ],
+  [
+   0.667,
+   "a dark round hole",
+   0.222,
+   6,
+   3,
+   3
+  ],
+  [
+   0.533,
+   "a worm hole in a nut",
+   0.098,
+   4,
+   2,
+   5
+  ],
+  [
+   0.526,
+   "hole on a hazelnut",
+   0.224,
+   5,
+   5,
+   4
+  ],
+  [
+   0.303,
+   "a puncture",
+   0.017,
+   5,
+   19,
+   4
+  ],
+  [
+   0.186,
+   "a small hole in a hazelnut shell",
+   0.089,
+   4,
+   30,
+   5
+  ],
+  [
+   0.148,
+   "a black dot",
+   0.038,
+   2,
+   16,
+   7
+  ]
+ ],
+ "hazelnut_print": [
+  [
+   0.471,
+   "white paint marks",
+   0.11,
+   4,
+   4,
+   5
+  ],
+  [
+   0.444,
+   "white letters",
+   0.007,
+   4,
+   5,
+   5
+  ],
+  [
+   0.381,
+   "white ink",
+   0.007,
+   8,
+   25,
+   1
+  ],
+  [
+   0.222,
+   "white text printed on a hazelnut",
+   0.028,
+   3,
+   15,
+   6
+  ],
+  [
+   0.2,
+   "writing",
+   0.014,
+   1,
+   0,
+   8
+  ],
+  [
+   0.2,
+   "white printed text",
+   0.026,
+   1,
+   0,
+   8
+  ],
+  [
+   0.2,
+   "text",
+   0.007,
+   1,
+   0,
+   8
+  ],
+  [
+   0,
+   "print on a hazelnut",
+   1.0,
+   0,
+   0,
+   9
+  ]
+ ],
+ "metal_nut_bent": [
+  [
+   0.571,
+   "a dark bent tab",
+   0.039,
+   6,
+   1,
+   8
+  ],
+  [
+   0.522,
+   "a damaged tab",
+   0.035,
+   6,
+   3,
+   8
+  ],
+  [
+   0.478,
+   "a bent prong of a metal nut",
+   0.137,
+   11,
+   21,
+   3
+  ],
+  [
+   0.417,
+   "a bent metal tab",
+   0.162,
+   5,
+   5,
+   9
+  ],
+  [
+   0.37,
+   "a twisted metal flap",
+   0.099,
+   5,
+   8,
+   9
+  ],
+  [
+   0.267,
+   "a deformed metal tab",
+   0.236,
+   4,
+   12,
+   10
+  ],
+  [
+   0.097,
+   "bent on a metal nut",
+   0.16,
+   3,
+   45,
+   11
+  ],
+  [
+   0.093,
+   "a bent edge",
+   0.07,
+   2,
+   27,
+   12
+  ]
+ ],
+ "metal_nut_color": [
+  [
+   0.737,
+   "a stain",
+   0.056,
+   7,
+   1,
+   4
+  ],
+  [
+   0.7,
+   "a dark stain",
+   0.055,
+   7,
+   2,
+   4
+  ],
+  [
+   0.556,
+   "a black paint spot",
+   0.128,
+   5,
+   2,
+   6
+  ],
+  [
+   0.5,
+   "paint",
+   0.022,
+   4,
+   1,
+   7
+  ],
+  [
+   0.353,
+   "a colored mark on metal",
+   0.166,
+   3,
+   3,
+   8
+  ],
+  [
+   0.143,
+   "color on a metal nut",
+   0.235,
+   1,
+   2,
+   10
+  ],
+  [
+   0.108,
+   "a paint stain on a metal nut",
+   0.14,
+   2,
+   24,
+   9
+  ],
+  [
+   0.083,
+   "a dark spot on metal",
+   0.083,
+   2,
+   35,
+   9
+  ]
+ ],
+ "metal_nut_flip": [
+  [
+   0.318,
+   "a polished metal part",
+   0.235,
+   7,
+   25,
+   5
+  ],
+  [
+   0,
+   "the back side of a metal nut",
+   1.0,
+   0,
+   0,
+   12
+  ],
+  [
+   0,
+   "flip on a metal nut",
+   1.0,
+   0,
+   0,
+   12
+  ],
+  [
+   0,
+   "an upside down metal nut",
+   1.0,
+   0,
+   0,
+   12
+  ],
+  [
+   0,
+   "a smooth shiny metal nut",
+   1.0,
+   0,
+   0,
+   12
+  ],
+  [
+   0,
+   "a nut",
+   1.0,
+   0,
+   0,
+   12
+  ],
+  [
+   0,
+   "a metal nut",
+   1.0,
+   0,
+   0,
+   12
+  ],
+  [
+   0,
+   "a flipped metal nut",
+   1.0,
+   0,
+   0,
+   12
+  ]
+ ],
+ "metal_nut_scratch": [
+  [
+   0.389,
+   "a dark scratch",
+   0.055,
+   7,
+   9,
+   13
+  ],
+  [
+   0.387,
+   "a scraped mark on a metal surface",
+   0.106,
+   6,
+   5,
+   14
+  ],
+  [
+   0.375,
+   "a thin scratch line on metal",
+   0.072,
+   6,
+   6,
+   14
+  ],
+  [
+   0.333,
+   "scratches",
+   0.078,
+   6,
+   10,
+   14
+  ],
+  [
+   0.292,
+   "a scuff mark",
+   0.061,
+   7,
+   21,
+   13
+  ],
+  [
+   0.123,
+   "scratch on a metal nut",
+   0.105,
+   5,
+   56,
+   15
+  ],
+  [
+   0.043,
+   "a scratch on a metal nut",
+   0.148,
+   1,
+   25,
+   19
+  ],
+  [
+   0,
+   "a scratched metal surface",
+   1.0,
+   0,
+   0,
+   20
+  ]
+ ]
+}

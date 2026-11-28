@@ -1,0 +1,30 @@
+# candidate positive prompts per class (each <= ~14 tokens)
+CANDS = {
+ "bottle_broken_large": ["broken large on a bottle", "a broken glass bottle rim", "a large chipped piece of the bottle mouth",
+    "a shattered bottle neck", "broken glass", "a large crack on a bottle rim", "missing piece of glass rim", "a damaged bottle opening"],
+ "bottle_broken_small": ["broken small on a bottle", "a small chip on a bottle rim", "a chipped glass edge", "a small piece of broken glass",
+    "a small crack on the bottle rim", "a nick in the glass rim", "a glass shard", "broken glass"],
+ "bottle_contamination": ["contamination on a bottle", "dirt inside a bottle", "a foreign object inside a bottle", "debris at the bottom of a bottle",
+    "a stain inside a glass bottle", "a plastic piece in a bottle", "a dirty spot", "an object in the bottle"],
+ "hazelnut_crack": ["crack on a hazelnut", "a cracked hazelnut shell", "a broken hazelnut shell", "a cracked open hazelnut",
+    "hazelnut kernel visible through broken shell", "a split hazelnut", "a crack", "a broken nut shell"],
+ "hazelnut_cut": ["cut on a hazelnut", "a cut line on a hazelnut shell", "a thin scratch on a hazelnut", "a slit in a nut shell",
+    "a knife cut", "a narrow gash", "a scratch", "a cut mark"],
+ "hazelnut_hole": ["hole on a hazelnut", "a small hole in a hazelnut shell", "a drilled hole", "a dark round hole",
+    "a hole", "a worm hole in a nut", "a puncture", "a black dot"],
+ "hazelnut_print": ["print on a hazelnut", "white text printed on a hazelnut", "white letters", "white printed text",
+    "white ink", "writing", "white paint marks", "text"],
+ "metal_nut_bent": ["bent on a metal nut", "a bent metal tab", "a bent prong of a metal nut", "a deformed metal tab",
+    "a bent edge", "a dark bent tab", "a twisted metal flap", "a damaged tab"],
+ "metal_nut_color": ["color on a metal nut", "a paint stain on a metal nut", "a dark stain", "a black paint spot",
+    "a colored mark on metal", "a stain", "a dark spot on metal", "paint"],
+ "metal_nut_flip": ["flip on a metal nut", "a metal nut", "an upside down metal nut", "a smooth shiny metal nut",
+    "the back side of a metal nut", "a flipped metal nut", "a polished metal part", "a nut"],
+ "metal_nut_scratch": ["scratch on a metal nut", "a scratch on a metal nut", "a thin scratch line on metal", "a scraped mark on a metal surface",
+    "scratches", "a scuff mark", "a dark scratch", "a scratched metal surface"],
+}
+NEGS = {
+ "bottle": ["a bottle", "a glass bottle rim", "the mouth of a bottle", "a black hole", "a clean bottle"],
+ "hazelnut": ["a hazelnut", "a whole hazelnut", "a smooth hazelnut shell", "the base of a hazelnut", "a brown nut"],
+ "metal_nut": ["a metal nut", "a metal tab", "a metal washer", "a round hole", "a clean metal surface"],
+}
