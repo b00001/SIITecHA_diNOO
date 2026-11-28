@@ -41,6 +41,8 @@ ARB_PAIRS = []             # v3: คู่แบบอื่นๆ ที่ใ�
 
 def _arbitrated(a, b):
     return a.split("_")[0] in [p.split("_")[0] for p in ARB_PARTS] or (a, b) in ARB_PAIRS or (b, a) in ARB_PAIRS
+DARK_DELTA = 25            # v4: มืดกว่าเปลือกกี่หน่วย (L ใน Lab)
+CRACK_GATE = (0.21, 0.1)  # v4: (เกณฑ์ต่ำ, สัดส่วนมืดขั้นต่ำในกรอบ) — รอยแตกคะแนนต่ำแต่ในกรอบมืดชัด -> รับ
 SIL_MODE = "evidence"            # v4: None / "evidence" / "evidence+yield" — ใช้รูปทรงน็อตเป็นหลักฐานขางอ
 SIL_LOW = 0.8              # v4: มีหลักฐาน -> กรอบขางอที่ทับบริเวณนั้นผ่านได้ที่เกณฑ์ x ค่านี้
 SIL_GATE_MULT = 99        # v4: ไม่มีหลักฐานจากรูปทรง -> ไม่รับกรอบขางอเลย (99 = ปิด)
@@ -282,13 +284,29 @@ def silhouette_blobs(image, size=512, min_px=20):
             for j in range(1, n) if a[cc == j].sum() >= min_px]
 
 
-def _anomaly256(image, part):
+def dark_map(image, delta, size=256):
+    """v4: บริเวณ "มืดกว่าเปลือก" ชัดเจน (รอยแตกเผยเนื้อในที่มืด) — 1 = มืดกว่าค่ากลางของเปลือกเกิน DARK_DELTA"""
+    im = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
+    L = cv2.cvtColor(im, cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32)
+    shell = cv2.resize(shell_mask(image), (size, size), interpolation=cv2.INTER_NEAREST) > 0
+    inner = cv2.erode(shell.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    med = np.median(L[inner]) if inner.any() else 128
+    return ((L < med - delta) & inner).astype(np.float32)
+
+
+def _anomaly256(image, part, mask_r):
     """แผนที่ความผิดปกติขนาด 256x256 (ตัดนอกวงกลม) หารด้วยค่ากลาง -> 1 = ปกติทั่วไป"""
     an = {"metal_nut": nut_anomaly, "bottle": bottle_anomaly, "hazelnut": hazelnut_anomaly}[part](image)
     an = cv2.resize(an.astype(np.float32), (256, 256), interpolation=cv2.INTER_AREA)
     yy, xx = np.mgrid[:256, :256]
-    an[(xx - 128) ** 2 + (yy - 128) ** 2 > (ANOM_MASK_R[part] * 256) ** 2] = 0
+    an[(xx - 128) ** 2 + (yy - 128) ** 2 > (mask_r * 256) ** 2] = 0
     return an / (np.median(an[an > 0]) + 1e-6)
+
+
+def box_mean(an, box, W, H):
+    x1, y1, x2, y2 = box
+    a = an[max(0, int(y1 * 256 / H)):int(y2 * 256 / H) + 1, max(0, int(x1 * 256 / W)):int(x2 * 256 / W) + 1]
+    return float(a.mean()) if a.size else 0.0
 
 
 def box_anomaly(an, box, W, H):
@@ -314,12 +332,13 @@ TWO_TIER = {
 # จึงเก็บไว้ใช้ซ้ำข้ามการกด Run (ฝากไว้ใน cv2 ซึ่งไม่ถูกล้างเมื่อกด Run ใหม่)
 # กุญแจรวม "โค้ดของฟังก์ชันช่วยทั้งหมด" ไว้ด้วย -> แก้โค้ดหรือค่าที่ส่งเข้าไป cache จะคำนวณใหม่เอง
 # ตั้ง CACHE = False ถ้าต้องการปิด
+# กติกา: ค่าคงที่ที่มีผลกับผลลัพธ์ต้องส่งเป็นพารามิเตอร์ของ cached(...) เสมอ (ห้ามอ่านตัวแปรนอกฟังก์ชัน)
 # ---------------------------------------------------------------------------
 CACHE = True
 _STORE = cv2.__dict__.setdefault("_siitec_team_cache", {})
 _HELPERS = ("object_mask", "nut_texture", "shell_mask", "find_print", "colour_pixels",
             "_flip_info", "_colour", "_shell", "_print", "_rot", "_refine_center", "nut_anomaly",
-            "bottle_anomaly", "hazelnut_anomaly", "_anomaly256", "box_anomaly", "silhouette_blobs")
+            "bottle_anomaly", "hazelnut_anomaly", "_anomaly256", "box_anomaly", "silhouette_blobs", "dark_map")
 
 
 def _code_hash(co):
@@ -385,7 +404,7 @@ def my_filter(image, detections):
     part = next(iter(labels)).split("_")[0] if labels else ""
     part = "metal_nut" if part == "metal" else part
     if any(c in labels for c in TWO_TIER):
-        anom = cached(_anomaly256, image, part)
+        anom = cached(_anomaly256, image, part, ANOM_MASK_R.get(part, 0.5))
 
     mask = None
     if any(l.startswith(ON_OBJECT) for l in labels):
@@ -399,6 +418,10 @@ def my_filter(image, detections):
         if c == "metal_nut_color" and col is not None and COLOR_MODE == "boost":
             if colour_in_box(col, d["box"]) >= COLOR_BOX_FRAC:
                 need = need * COLOR_BOOST      # กรอบที่มีสีจริง ยอมรับแม้ OWLv2 มั่นใจน้อยลง
+        if c == "hazelnut_crack" and CRACK_GATE and d["score"] < need:
+            lo, fmin = CRACK_GATE
+            if d["score"] >= lo and box_mean(cached(dark_map, image, DARK_DELTA), d["box"], w, h) >= fmin:
+                need = lo                      # v4: คะแนนต่ำ แต่ในกรอบมีบริเวณมืด (เนื้อในที่เผยออก) มากพอ
         if c in TWO_TIER and anom is not None and d["score"] < need:
             lo, amin = TWO_TIER[c]
             if d["score"] >= lo and box_anomaly(anom, d["box"], w, h) >= amin:
