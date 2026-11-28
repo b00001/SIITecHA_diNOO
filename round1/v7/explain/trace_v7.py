@@ -9,7 +9,7 @@ that runs a rare line (a line run <= 3 times in that call, e.g. `kept.append(d)`
 import sys, ast, json, pickle, hashlib, base64, collections
 import numpy as np, cv2
 
-V7 = "/home/user/siteckm/round1/v7/"
+V7 = "/home/user/siteckm/round1/v7_clean/"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "trace_data.json"
 FN = "script.py"
 SRC = open(V7 + "script.py").read()
@@ -256,8 +256,6 @@ for key in ORDER:
     sys.settrace(gtrace)
     out = ns["my_filter"](img, dets)
     drawn = ns["my_draw"](img, out, smp["answers"])
-    if key == "color":
-        ns["find_colour"](img, ns["cached"](ns["_colour"], img, ns["COLOR_S"]))
     sys.settrace(None)
     H, W = img.shape[:2]
     s = 420 / max(H, W)
