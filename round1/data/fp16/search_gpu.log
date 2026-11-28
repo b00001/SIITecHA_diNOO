@@ -1,0 +1,3 @@
+start {"train_fp32": 0.8737, "train_fp32_noisy": 0.853, "rot_fp32": 0.843, "rot_fp32_noisy": 0.8255, "train_fp16": 0.863, "train_fp16_noisy": 0.844, "rot_fp16": 0.8265, "rot_fp16_noisy": 0.825, "objective": 0.8369} (30s)
+round 1: objective=0.8369 (500s)
+FINAL {"THRESHOLD": {"bottle_broken_large": 0.013, "bottle_broken_small": 0.176, "bottle_contamination": 0.027, "hazelnut_crack": 0.28, "hazelnut_cut": 0.28, "hazelnut_hole": 0.27, "metal_nut_bent": 0.03888, "metal_nut_color": 0.052, "metal_nut_scratch": 0.0762}, "TWO_TIER": {"metal_nut_bent": [0.01168, 6], "metal_nut_color": [0.0364, 11], "bottle_broken_small": [0.119, 10.1], "hazelnut_cut": [0.196, 6]}}
