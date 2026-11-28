@@ -1,0 +1,158 @@
+---      set0 train_0050.jpg gt=['crack'] #4 s=0.100 anom=0.0 area=0.002 dark=0.000
+---      set0 train_0053.jpg gt=['cut', 'cut'] #4 s=0.101 anom=13.4 area=0.000 dark=0.000
+---      set0 train_0071.jpg gt=['crack'] #5 s=0.101 anom=2.5 area=0.104 dark=0.005
+---      set0 train_0096.jpg gt=['cut'] #5 s=0.101 anom=3.0 area=0.001 dark=0.000
+---      set1 train_0119.jpg gt=['good'] #2 s=0.101 anom=6.9 area=0.002 dark=0.000
+---      set1 train_0026.jpg gt=['cut'] #2 s=0.101 anom=8.7 area=0.001 dark=0.000
+---      set1 train_0136.jpg gt=['good'] #2 s=0.101 anom=9.1 area=0.000 dark=0.062
+---      set1 train_0007.jpg gt=['crack'] #4 s=0.102 anom=0.0 area=0.000 dark=0.086
+---      set1 train_0050.jpg gt=['crack'] #5 s=0.102 anom=0.0 area=0.000 dark=0.100
+---      set0 train_0088.jpg gt=['crack'] #3 s=0.102 anom=11.5 area=0.001 dark=0.044
+---      set0 train_0071.jpg gt=['crack'] #4 s=0.102 anom=5.8 area=0.001 dark=0.000
+---      set0 train_0088.jpg gt=['crack'] #2 s=0.103 anom=0.0 area=0.001 dark=0.089
+---      set1 train_0178.jpg gt=['print'] #1 s=0.103 anom=12.3 area=0.088 dark=0.020
+---      set0 train_0071.jpg gt=['crack'] #3 s=0.103 anom=2.9 area=0.019 dark=0.008
+---      set1 train_0109.jpg gt=['cut'] #5 s=0.103 anom=5.9 area=0.000 dark=0.000
+---      set0 train_0155.jpg gt=['good'] #4 s=0.103 anom=7.0 area=0.001 dark=0.000
+---      set0 train_0071.jpg gt=['crack'] #2 s=0.104 anom=0.6 area=0.000 dark=0.029
+---      set1 train_0170.jpg gt=['good'] #3 s=0.104 anom=3.9 area=0.001 dark=0.000
+---      set1 train_0118.jpg gt=['cut'] #2 s=0.105 anom=3.3 area=0.117 dark=0.003
+---      set1 train_0089.jpg gt=['hole'] #2 s=0.105 anom=7.2 area=0.002 dark=0.000
+---      set1 train_0078.jpg gt=['print'] #5 s=0.107 anom=0.0 area=0.001 dark=0.244
+---      set1 train_0109.jpg gt=['cut'] #4 s=0.108 anom=0.0 area=0.000 dark=0.389
+---      set1 train_0170.jpg gt=['good'] #2 s=0.108 anom=3.1 area=0.184 dark=0.010
+---      set1 train_0050.jpg gt=['crack'] #4 s=0.109 anom=0.0 area=0.001 dark=0.000
+---      set1 train_0001.jpg gt=['good'] #2 s=0.109 anom=1.5 area=0.000 dark=0.000
+---      set0 train_0109.jpg gt=['cut'] #5 s=0.109 anom=7.6 area=0.000 dark=0.033
+---      set0 train_0109.jpg gt=['cut'] #4 s=0.110 anom=0.0 area=0.000 dark=0.333
+---      set0 train_0084.jpg gt=['print'] #1 s=0.110 anom=17.6 area=0.056 dark=0.005
+---      set0 train_0176.jpg gt=['good'] #1 s=0.110 anom=2.2 area=0.132 dark=0.064
+---      set0 train_0053.jpg gt=['cut', 'cut'] #3 s=0.110 anom=3.3 area=0.141 dark=0.030
+---      set0 train_0003.jpg gt=['hole'] #1 s=0.110 anom=7.6 area=0.002 dark=0.110
+---      set1 train_0078.jpg gt=['print'] #4 s=0.111 anom=3.0 area=0.001 dark=0.000
+---      set1 train_0176.jpg gt=['good'] #2 s=0.111 anom=3.8 area=0.000 dark=0.000
+---      set1 train_0073.jpg gt=['hole'] #1 s=0.112 anom=1.6 area=0.146 dark=0.163
+---      set1 train_0083.jpg gt=['print'] #1 s=0.112 anom=2.2 area=0.001 dark=0.000
+---      set0 train_0153.jpg gt=['good'] #1 s=0.112 anom=2.4 area=0.164 dark=0.024
+---      set1 train_0071.jpg gt=['crack'] #4 s=0.112 anom=3.5 area=0.001 dark=0.000
+---      set0 train_0069.jpg gt=['hole'] #2 s=0.112 anom=3.6 area=0.090 dark=0.013
+---      set1 train_0119.jpg gt=['good'] #1 s=0.113 anom=3.0 area=0.093 dark=0.020
+---      set0 train_0096.jpg gt=['cut'] #4 s=0.114 anom=3.3 area=0.000 dark=0.062
+---      set0 train_0128.jpg gt=['cut'] #2 s=0.115 anom=4.8 area=0.015 dark=0.000
+---      set0 train_0050.jpg gt=['crack'] #3 s=0.115 anom=7.0 area=0.001 dark=0.010
+---      set1 train_0012.jpg gt=['hole'] #1 s=0.116 anom=0.0 area=0.001 dark=0.000
+---      set1 train_0078.jpg gt=['print'] #3 s=0.116 anom=1.5 area=0.000 dark=0.000
+---      set0 train_0155.jpg gt=['good'] #3 s=0.116 anom=3.4 area=0.000 dark=0.000
+---      set1 train_0006.jpg gt=['hole'] #1 s=0.116 anom=4.0 area=0.000 dark=0.000
+---      set1 train_0176.jpg gt=['good'] #1 s=0.117 anom=2.2 area=0.134 dark=0.060
+---      set0 train_0103.jpg gt=['good'] #1 s=0.117 anom=2.6 area=0.070 dark=0.086
+---      set1 train_0108.jpg gt=['cut', 'cut'] #3 s=0.117 anom=2.7 area=0.148 dark=0.011
+---      set1 train_0128.jpg gt=['cut'] #2 s=0.118 anom=0.0 area=0.001 dark=0.063
+---      set1 train_0096.jpg gt=['cut'] #2 s=0.118 anom=3.1 area=0.160 dark=0.001
+---      set0 train_0050.jpg gt=['crack'] #2 s=0.119 anom=10.9 area=0.036 dark=0.000
+---      set0 train_0170.jpg gt=['good'] #2 s=0.119 anom=3.1 area=0.184 dark=0.009
+---      set0 train_0012.jpg gt=['hole'] #2 s=0.121 anom=6.5 area=0.000 dark=0.000
+---      set1 train_0071.jpg gt=['crack'] #3 s=0.122 anom=5.2 area=0.002 dark=0.000
+---      set1 train_0084.jpg gt=['print'] #2 s=0.123 anom=2.0 area=0.148 dark=0.115
+---      set0 train_0119.jpg gt=['good'] #2 s=0.123 anom=6.9 area=0.002 dark=0.000
+HIT      set0 train_0053.jpg gt=['cut', 'cut'] #2 s=0.124 anom=0.8 area=0.003 dark=0.048
+---      set0 train_0136.jpg gt=['good'] #1 s=0.124 anom=4.5 area=0.119 dark=0.000
+---      set0 train_0007.jpg gt=['crack'] #4 s=0.126 anom=0.0 area=0.000 dark=0.086
+---      set1 train_0078.jpg gt=['print'] #2 s=0.126 anom=2.1 area=0.005 dark=0.162
+---      set1 train_0078.jpg gt=['print'] #1 s=0.128 anom=0.5 area=0.073 dark=0.084
+---      set1 train_0089.jpg gt=['hole'] #1 s=0.128 anom=2.4 area=0.074 dark=0.027
+HIT      set1 train_0053.jpg gt=['cut', 'cut'] #1 s=0.129 anom=11.2 area=0.021 dark=0.000
+---      set1 train_0088.jpg gt=['crack'] #5 s=0.129 anom=3.5 area=0.117 dark=0.001
+---      set1 train_0001.jpg gt=['good'] #1 s=0.130 anom=2.5 area=0.101 dark=0.007
+---      set0 train_0119.jpg gt=['good'] #1 s=0.131 anom=2.9 area=0.096 dark=0.024
+---      set0 train_0007.jpg gt=['crack'] #3 s=0.132 anom=14.8 area=0.000 dark=0.000
+---      set0 train_0007.jpg gt=['crack'] #2 s=0.133 anom=0.0 area=0.001 dark=0.000
+---      set1 train_0003.jpg gt=['hole'] #2 s=0.133 anom=1.2 area=0.000 dark=0.000
+---      set0 train_0056.jpg gt=['good'] #1 s=0.133 anom=1.7 area=0.122 dark=0.092
+---      set1 train_0088.jpg gt=['crack'] #4 s=0.134 anom=0.0 area=0.001 dark=0.089
+---      set0 train_0044.jpg gt=['crack'] #2 s=0.134 anom=12.4 area=0.001 dark=0.000
+---      set1 train_0003.jpg gt=['hole'] #1 s=0.134 anom=2.2 area=0.092 dark=0.422
+---      set0 train_0012.jpg gt=['hole'] #1 s=0.135 anom=0.0 area=0.001 dark=0.000
+---      set1 train_0085.jpg gt=['crack'] #1 s=0.135 anom=3.1 area=0.117 dark=0.042
+---      set0 train_0043.jpg gt=['print'] #1 s=0.136 anom=3.0 area=0.147 dark=0.014
+---      set0 train_0098.jpg gt=['crack'] #1 s=0.137 anom=11.6 area=0.002 dark=0.000
+---      set0 train_0078.jpg gt=['print'] #5 s=0.137 anom=2.3 area=0.002 dark=0.037
+---      set0 train_0026.jpg gt=['cut'] #3 s=0.137 anom=3.1 area=0.000 dark=0.000
+---      set1 train_0131.jpg gt=['hole'] #1 s=0.139 anom=1.7 area=0.100 dark=0.129
+---      set0 train_0089.jpg gt=['hole'] #2 s=0.139 anom=6.4 area=0.002 dark=0.000
+---      set0 train_0155.jpg gt=['good'] #2 s=0.140 anom=7.2 area=0.001 dark=0.000
+---      set1 train_0084.jpg gt=['print'] #1 s=0.141 anom=17.2 area=0.059 dark=0.005
+---      set0 train_0050.jpg gt=['crack'] #1 s=0.141 anom=3.0 area=0.001 dark=0.000
+---      set0 train_0070.jpg gt=['good'] #1 s=0.143 anom=2.6 area=0.138 dark=0.015
+---      set0 train_0078.jpg gt=['print'] #4 s=0.144 anom=2.5 area=0.003 dark=0.013
+---      set1 train_0045.jpg gt=['good'] #1 s=0.144 anom=2.7 area=0.153 dark=0.099
+---      set0 train_0088.jpg gt=['crack'] #1 s=0.144 anom=6.6 area=0.001 dark=0.089
+---      set0 train_0006.jpg gt=['hole'] #1 s=0.145 anom=4.0 area=0.000 dark=0.000
+---      set0 train_0085.jpg gt=['crack'] #1 s=0.145 anom=4.3 area=0.010 dark=0.016
+---      set1 train_0007.jpg gt=['crack'] #3 s=0.146 anom=14.7 area=0.000 dark=0.000
+---      set1 train_0050.jpg gt=['crack'] #3 s=0.146 anom=8.6 area=0.001 dark=0.009
+---      set0 train_0096.jpg gt=['cut'] #3 s=0.147 anom=5.7 area=0.000 dark=0.000
+---      set0 train_0086.jpg gt=['crack'] #3 s=0.148 anom=2.3 area=0.001 dark=0.045
+---      set0 train_0045.jpg gt=['good'] #1 s=0.149 anom=2.7 area=0.150 dark=0.098
+---      set1 train_0069.jpg gt=['hole'] #2 s=0.149 anom=3.5 area=0.091 dark=0.014
+---      set1 train_0163.jpg gt=['cut'] #2 s=0.149 anom=4.2 area=0.116 dark=0.002
+---      set0 train_0026.jpg gt=['cut'] #2 s=0.150 anom=2.7 area=0.016 dark=0.012
+---      set0 train_0096.jpg gt=['cut'] #2 s=0.150 anom=3.0 area=0.165 dark=0.000
+---      set1 train_0088.jpg gt=['crack'] #3 s=0.151 anom=12.6 area=0.001 dark=0.060
+HIT      set1 train_0026.jpg gt=['cut'] #1 s=0.153 anom=2.7 area=0.086 dark=0.089
+---      set1 train_0155.jpg gt=['good'] #2 s=0.154 anom=6.7 area=0.001 dark=0.000
+---      set1 train_0088.jpg gt=['crack'] #2 s=0.155 anom=7.6 area=0.039 dark=0.179
+---      set0 train_0086.jpg gt=['crack'] #2 s=0.158 anom=3.3 area=0.001 dark=0.000
+---      set0 train_0163.jpg gt=['cut'] #2 s=0.158 anom=4.2 area=0.116 dark=0.002
+---      set1 train_0050.jpg gt=['crack'] #2 s=0.161 anom=10.9 area=0.036 dark=0.000
+---      set0 train_0170.jpg gt=['good'] #1 s=0.161 anom=2.5 area=0.015 dark=0.032
+---      set0 train_0078.jpg gt=['print'] #3 s=0.162 anom=3.3 area=0.001 dark=0.000
+---      set0 train_0044.jpg gt=['crack'] #1 s=0.163 anom=3.9 area=0.027 dark=0.096
+---      set1 train_0044.jpg gt=['crack'] #1 s=0.164 anom=3.8 area=0.026 dark=0.104
+---      set1 train_0170.jpg gt=['good'] #1 s=0.165 anom=2.5 area=0.016 dark=0.030
+---      set0 train_0108.jpg gt=['cut', 'cut'] #3 s=0.167 anom=8.2 area=0.003 dark=0.040
+---      set0 train_0078.jpg gt=['print'] #2 s=0.168 anom=2.1 area=0.004 dark=0.181
+---      set0 train_0132.jpg gt=['good'] #1 s=0.170 anom=0.0 area=0.001 dark=0.321
+---      set0 train_0083.jpg gt=['print'] #1 s=0.172 anom=2.2 area=0.001 dark=0.000
+---      set1 train_0155.jpg gt=['good'] #1 s=0.172 anom=6.9 area=0.001 dark=0.000
+---      set0 train_0007.jpg gt=['crack'] #1 s=0.173 anom=14.7 area=0.001 dark=0.048
+---      set0 train_0015.jpg gt=['print'] #1 s=0.173 anom=17.4 area=0.059 dark=0.006
+---      set1 train_0071.jpg gt=['crack'] #2 s=0.174 anom=2.9 area=0.019 dark=0.002
+---      set1 train_0109.jpg gt=['cut'] #3 s=0.174 anom=3.2 area=0.125 dark=0.031
+---      set1 train_0050.jpg gt=['crack'] #1 s=0.176 anom=3.0 area=0.001 dark=0.000
+---      set1 train_0086.jpg gt=['crack'] #2 s=0.176 anom=3.3 area=0.001 dark=0.000
+---      set0 train_0073.jpg gt=['hole'] #1 s=0.182 anom=1.6 area=0.140 dark=0.168
+---      set1 train_0071.jpg gt=['crack'] #1 s=0.184 anom=2.5 area=0.000 dark=0.000
+---      set1 train_0088.jpg gt=['crack'] #1 s=0.185 anom=6.8 area=0.001 dark=0.081
+---      set1 train_0007.jpg gt=['crack'] #2 s=0.186 anom=14.6 area=0.001 dark=0.038
+---      set0 train_0089.jpg gt=['hole'] #1 s=0.188 anom=2.4 area=0.073 dark=0.027
+---      set0 train_0109.jpg gt=['cut'] #3 s=0.189 anom=3.1 area=0.125 dark=0.033
+HIT      set0 train_0026.jpg gt=['cut'] #1 s=0.195 anom=2.6 area=0.080 dark=0.102
+---      set0 train_0155.jpg gt=['good'] #1 s=0.195 anom=6.5 area=0.001 dark=0.000
+---      set0 train_0109.jpg gt=['cut'] #2 s=0.201 anom=3.2 area=0.000 dark=0.000
+---      set0 train_0078.jpg gt=['print'] #1 s=0.203 anom=3.5 area=0.005 dark=0.222
+---      set0 train_0071.jpg gt=['crack'] #1 s=0.206 anom=2.5 area=0.000 dark=0.000
+---      set1 train_0136.jpg gt=['good'] #1 s=0.207 anom=4.4 area=0.125 dark=0.001
+---      set1 train_0109.jpg gt=['cut'] #2 s=0.212 anom=3.1 area=0.000 dark=0.000
+---      set1 train_0086.jpg gt=['crack'] #1 s=0.213 anom=2.5 area=0.032 dark=0.055
+---      set1 train_0007.jpg gt=['crack'] #1 s=0.229 anom=0.0 area=0.001 dark=0.000
+---      set0 train_0086.jpg gt=['crack'] #1 s=0.233 anom=2.5 area=0.031 dark=0.057
+HIT KEPT set1 train_0011.jpg gt=['cut'] #1 s=0.273 anom=11.8 area=0.015 dark=0.000
+---      set1 train_0069.jpg gt=['hole'] #1 s=0.278 anom=1.7 area=0.046 dark=0.220
+---      set0 train_0069.jpg gt=['hole'] #1 s=0.279 anom=1.7 area=0.045 dark=0.225
+HIT KEPT set1 train_0108.jpg gt=['cut', 'cut'] #2 s=0.295 anom=3.4 area=0.041 dark=0.017
+HIT KEPT set1 train_0108.jpg gt=['cut', 'cut'] #1 s=0.344 anom=3.9 area=0.030 dark=0.014
+HIT KEPT set1 train_0163.jpg gt=['cut'] #1 s=0.346 anom=14.8 area=0.012 dark=0.000
+HIT KEPT set0 train_0108.jpg gt=['cut', 'cut'] #2 s=0.352 anom=3.4 area=0.041 dark=0.016
+HIT KEPT set0 train_0011.jpg gt=['cut'] #1 s=0.408 anom=11.7 area=0.015 dark=0.000
+HIT KEPT set0 train_0108.jpg gt=['cut', 'cut'] #1 s=0.425 anom=4.1 area=0.028 dark=0.015
+HIT KEPT set0 train_0053.jpg gt=['cut', 'cut'] #1 s=0.429 anom=11.1 area=0.021 dark=0.000
+HIT KEPT set0 train_0118.jpg gt=['cut'] #1 s=0.467 anom=5.1 area=0.033 dark=0.000
+HIT KEPT set0 train_0163.jpg gt=['cut'] #1 s=0.546 anom=14.9 area=0.012 dark=0.000
+HIT KEPT set1 train_0128.jpg gt=['cut'] #1 s=0.550 anom=9.1 area=0.027 dark=0.000
+HIT KEPT set1 train_0118.jpg gt=['cut'] #1 s=0.568 anom=5.1 area=0.032 dark=0.000
+HIT KEPT set0 train_0128.jpg gt=['cut'] #1 s=0.590 anom=9.1 area=0.028 dark=0.000
+HIT KEPT set0 train_0096.jpg gt=['cut'] #1 s=0.611 anom=4.4 area=0.015 dark=0.001
+HIT KEPT set1 train_0096.jpg gt=['cut'] #1 s=0.619 anom=4.4 area=0.016 dark=0.003
+HIT KEPT set0 train_0109.jpg gt=['cut'] #1 s=0.655 anom=3.9 area=0.028 dark=0.001
+HIT KEPT set1 train_0109.jpg gt=['cut'] #1 s=0.668 anom=3.9 area=0.029 dark=0.001

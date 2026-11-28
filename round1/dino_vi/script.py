@@ -1,6 +1,9 @@
 """SIITec Hackathon 2569 รอบคัดเลือก: ตัวกรองกรอบของ OWLv2
-DINO-V: โค้ดเดียวกับ v7_clean แต่ใช้ค่าตั้งที่ทนภาพหมุน/กลับด้าน
-  ทุกค่ารับเมื่อชุดฝึกขึ้น และชุดหมุนกับ cross-validation ไม่ลด (ดู NOTE.md)
+DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้นกับการหมุนภาพ (ดู NOTE.md)
+  - รอยแตกกรอบใหญ่ต้องเห็นเนื้อในสีมืด (CRACK_DARK)
+  - สีเปื้อน/รอยขีด ตรงนั้นต้องผิดปกติอย่างน้อยระดับหนึ่ง (ANOM_MIN)
+  - ขางอยอมให้สีเปื้อน (YIELD_TO)
+  ทุกกฎรับเมื่อชุดหมุนหรือชุดฝึกขึ้น และไม่มีชุดไหนรวมทั้ง cross-validation ลด
 
 ระบบของผู้จัดเรียก my_filter(image, detections) ทีละภาพ
   image       ภาพ RGB ขนาดจริง (numpy H×W×3 uint8)
@@ -20,7 +23,7 @@ DINO-V: โค้ดเดียวกับ v7_clean แต่ใช้ค่�
   8. ปรับกรอบ: WBF (รอยแตก) และขยายกรอบ (BOX_SCALE)
 
 ที่มาของทุกค่า: round1/EXPERIMENTS.md, v2–v5/EXPERIMENTS_v*.md, v6/NOTE.md, v7/NOTE.md, ALL_DATA.md,
-               dino_v/NOTE.md
+               dino_v/NOTE.md, dino_vi/NOTE.md
 """
 import numpy as np
 import cv2
