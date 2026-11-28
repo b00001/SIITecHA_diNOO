@@ -909,6 +909,258 @@
     }
    ],
    "accepted": null
+  },
+  {
+   "cls": "hazelnut_crack",
+   "current": [
+    "a hole in a shell"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a hole in a shell"
+     ],
+     "kind": "current",
+     "thr": 0.27672,
+     "plateau": [
+      0.27672,
+      0.31076
+     ],
+     "train_fp32": 0.8664,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8595,
+     "rot_fp16": 0.8265,
+     "objective": 0.837,
+     "cls": [
+      0.76,
+      0.816,
+      0.759,
+      0.83
+     ]
+    },
+    {
+     "prompts": [
+      "a split shell"
+     ],
+     "kind": "cand",
+     "thr": 0.13796,
+     "plateau": [
+      0.13796,
+      0.13796
+     ],
+     "train_fp32": 0.8545,
+     "rot_fp32": 0.8271,
+     "train_fp16": 0.8477,
+     "rot_fp16": 0.8143,
+     "objective": 0.8239,
+     "cls": [
+      0.608,
+      0.654,
+      0.619,
+      0.654
+     ]
+    },
+    {
+     "prompts": [
+      "a cracked shell"
+     ],
+     "kind": "cand",
+     "thr": 0.17398,
+     "plateau": [
+      0.17398,
+      0.17398
+     ],
+     "train_fp32": 0.8467,
+     "rot_fp32": 0.8346,
+     "train_fp16": 0.8399,
+     "rot_fp16": 0.8219,
+     "objective": 0.8224,
+     "cls": [
+      0.545,
+      0.736,
+      0.545,
+      0.732
+     ]
+    },
+    {
+     "prompts": [
+      "an opening in a shell"
+     ],
+     "kind": "cand",
+     "thr": 0.31076,
+     "plateau": [
+      0.31076,
+      0.31076
+     ],
+     "train_fp32": 0.8399,
+     "rot_fp32": 0.8306,
+     "train_fp16": 0.8438,
+     "rot_fp16": 0.8179,
+     "objective": 0.8205,
+     "cls": [
+      0.483,
+      0.689,
+      0.6,
+      0.658
+     ]
+    },
+    {
+     "prompts": [
+      "a crack"
+     ],
+     "kind": "cand",
+     "thr": 0.06124,
+     "plateau": [
+      0.05454,
+      0.07724
+     ],
+     "train_fp32": 0.8081,
+     "rot_fp32": 0.7915,
+     "train_fp16": 0.8013,
+     "rot_fp16": 0.7788,
+     "objective": 0.7817,
+     "cls": [
+      0.122,
+      0.276,
+      0.121,
+      0.276
+     ]
+    },
+    {
+     "prompts": [
+      "a broken shell"
+     ],
+     "kind": "cand",
+     "thr": 0.03851,
+     "plateau": [
+      0.03053,
+      0.04856
+     ],
+     "train_fp32": 0.8525,
+     "rot_fp32": 0.8243,
+     "train_fp16": 0.8456,
+     "rot_fp16": 0.8116,
+     "objective": 0.821,
+     "cls": [
+      0.607,
+      0.636,
+      0.604,
+      0.636
+     ]
+    },
+    {
+     "prompts": [
+      "a fracture"
+     ],
+     "kind": "cand",
+     "thr": 0.09741,
+     "plateau": [
+      0.09741,
+      0.09741
+     ],
+     "train_fp32": 0.8185,
+     "rot_fp32": 0.7907,
+     "train_fp16": 0.8224,
+     "rot_fp16": 0.778,
+     "objective": 0.7922,
+     "cls": [
+      0.29,
+      0.272,
+      0.312,
+      0.263
+     ]
+    },
+    {
+     "prompts": [
+      "a cracked open shell"
+     ],
+     "kind": "cand",
+     "thr": 0.12285,
+     "plateau": [
+      0.12285,
+      0.13796
+     ],
+     "train_fp32": 0.8577,
+     "rot_fp32": 0.8271,
+     "train_fp16": 0.8456,
+     "rot_fp16": 0.8143,
+     "objective": 0.8269,
+     "cls": [
+      0.633,
+      0.662,
+      0.628,
+      0.66
+     ]
+    },
+    {
+     "prompts": [
+      "a split"
+     ],
+     "kind": "cand",
+     "thr": 0.17398,
+     "plateau": [
+      0.17398,
+      0.17398
+     ],
+     "train_fp32": 0.8231,
+     "rot_fp32": 0.8224,
+     "train_fp16": 0.8162,
+     "rot_fp16": 0.8097,
+     "objective": 0.8036,
+     "cls": [
+      0.29,
+      0.556,
+      0.286,
+      0.56
+     ]
+    },
+    {
+     "prompts": [
+      "a gap in a shell"
+     ],
+     "kind": "cand",
+     "thr": 0.13796,
+     "plateau": [
+      0.13796,
+      0.13796
+     ],
+     "train_fp32": 0.8266,
+     "rot_fp32": 0.8028,
+     "train_fp16": 0.8247,
+     "rot_fp16": 0.7901,
+     "objective": 0.7977,
+     "cls": [
+      0.331,
+      0.392,
+      0.375,
+      0.401
+     ]
+    },
+    {
+     "prompts": [
+      "a cracked open shell",
+      "a split shell"
+     ],
+     "kind": "pair",
+     "thr": 0.13796,
+     "plateau": [
+      0.13796,
+      0.13796
+     ],
+     "train_fp32": 0.8525,
+     "rot_fp32": 0.8297,
+     "train_fp16": 0.8456,
+     "rot_fp16": 0.817,
+     "objective": 0.8238,
+     "cls": [
+      0.576,
+      0.696,
+      0.591,
+      0.696
+     ]
+    }
+   ],
+   "accepted": null
   }
  ],
  "cfg": {},
