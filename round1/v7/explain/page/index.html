@@ -1,0 +1,689 @@
+<title>เดินโค้ด v7</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: a debugger bench. Function list | code with the running line | picture + variables.
+   Orange = boxes the filter keeps (as in my_draw), green = answer boxes. */
+:root {
+  --bg: #f3f4f6; --panel: #ffffff; --ink: #1a202c; --muted: #5b6475; --line: #dde1e7;
+  --code-bg: #fafbfc; --visited: #eef1f5; --hl: #ffe9cf; --hl-edge: #d9730d;
+  --accent: #c9650a; --accent-soft: rgba(217, 115, 13, .13); --gt: #17845a; --cand: #7d879b; --evid: #6550c8;
+  --k: #8a3bb5; --s: #1d7148; --n: #1f64c8; --c: #8b93a3; --f: #0b6b86;
+  --sans: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "IBM Plex Sans Thai", ui-monospace, Menlo, Consolas, monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f131a; --panel: #161b24; --ink: #e5e8ee; --muted: #9aa3b3; --line: #283040;
+  --code-bg: #121720; --visited: #1a212c; --hl: #3b2915; --hl-edge: #f0953a;
+  --accent: #f0953a; --accent-soft: rgba(240, 149, 58, .17); --gt: #3cc48c; --cand: #6f798c; --evid: #9c8ef2;
+  --k: #c792ea; --s: #8fd4a8; --n: #7fb2ff; --c: #6f7889; --f: #6ccbe0; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f131a; --panel: #161b24; --ink: #e5e8ee; --muted: #9aa3b3; --line: #283040;
+  --code-bg: #121720; --visited: #1a212c; --hl: #3b2915; --hl-edge: #f0953a;
+  --accent: #f0953a; --accent-soft: rgba(240, 149, 58, .17); --gt: #3cc48c; --cand: #6f798c; --evid: #9c8ef2;
+  --k: #c792ea; --s: #8fd4a8; --n: #7fb2ff; --c: #6f7889; --f: #6ccbe0; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
+button, select, input { font: inherit; color: inherit; }
+button:focus-visible, select:focus-visible, input:focus-visible, .ln:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); }
+.wrap { max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; }
+.top h1 { font-size: 1.55rem; letter-spacing: -.01em; }
+.top p { margin: 2px 0 0; color: var(--muted); max-width: 70ch; }
+.eyebrow { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); }
+.samples { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: .86rem; }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 500; }
+.chip:disabled { opacity: .38; cursor: not-allowed; }
+
+/* three columns */
+.layout { display: grid; grid-template-columns: 236px minmax(0, 1fr) 390px; gap: 14px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.fnlist { padding: 10px 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 10px); max-height: calc(100vh - 30px); overflow: auto; }
+.grp { padding: 8px 8px 4px; }
+.grp h3 { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.grp small { display: block; font-size: .72rem; color: var(--muted); line-height: 1.35; }
+.fn { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; align-items: baseline; text-align: left;
+  border: 0; background: none; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.fn:hover { background: var(--visited); }
+.fn[aria-current="true"] { background: var(--accent-soft); }
+.fn .nm { font-family: var(--mono); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fn .th { grid-column: 1 / -1; font-size: .74rem; color: var(--muted); line-height: 1.3; }
+.fn .ct { font-family: var(--mono); font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fn.off .nm { color: var(--muted); }
+.fnselect { display: none; }
+
+.center { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.info { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.info .sig { font-family: var(--mono); font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+.info .th { font-size: 1.15rem; }
+.info dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.info dt { color: var(--muted); font-size: .82rem; padding-top: 1px; }
+.info dd { margin: 0; max-width: 78ch; }
+.links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .84rem; color: var(--muted); }
+.link { border: 1px solid var(--line); background: var(--code-bg); border-radius: 6px; padding: 1px 8px; font-family: var(--mono); font-size: .8rem; cursor: pointer; color: var(--ink); }
+.link:hover { border-color: var(--accent); }
+
+/* player */
+.player { padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 5; }
+.btns { display: flex; gap: 4px; }
+.pb { min-width: 38px; height: 34px; border: 1px solid var(--line); background: var(--code-bg); border-radius: 6px; cursor: pointer; display: grid; place-items: center; }
+.pb:hover { border-color: var(--accent); }
+.pb.play { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 64px; font-weight: 600; }
+.pb svg { width: 16px; height: 16px; fill: currentColor; }
+.scrub { flex: 1 1 180px; min-width: 120px; accent-color: var(--accent); }
+.status { font-family: var(--mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.speed { border: 1px solid var(--line); background: var(--code-bg); border-radius: 6px; padding: 4px 6px; font-size: .82rem; }
+
+.now { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; min-height: 74px; }
+.now .lnno { font-family: var(--mono); font-size: .78rem; color: var(--accent); font-weight: 600; letter-spacing: .02em; }
+.now .note { font-size: .98rem; }
+.now .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; color: var(--muted); }
+.tag { border-radius: 4px; padding: 0 6px; font-size: .74rem; font-family: var(--mono); background: var(--visited); color: var(--muted); }
+.tag.acc { background: var(--accent-soft); color: var(--accent); }
+
+/* code */
+.code { position: relative; background: var(--code-bg); overflow: auto; max-height: 64vh; padding: 6px 0; }
+.code ol { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: .82rem; line-height: 1.62; min-width: max-content; }
+.ln { display: grid; grid-template-columns: 50px 14px auto; padding-right: 16px; border-left: 3px solid transparent; cursor: pointer; }
+.ln .no { text-align: right; color: var(--c); padding-right: 10px; user-select: none; font-variant-numeric: tabular-nums; }
+.ln .dot { color: var(--accent); font-size: .7rem; line-height: 1.95; opacity: .7; }
+.ln .tx { white-space: pre; }
+.ln.vis { background: var(--visited); }
+.ln.cur { background: var(--hl); border-left-color: var(--hl-edge); }
+.ln.cur .no { color: var(--accent); font-weight: 600; }
+.ln.pick { outline: 1px dashed var(--accent); outline-offset: -1px; }
+.t-k { color: var(--k); } .t-s { color: var(--s); } .t-n { color: var(--n); } .t-c { color: var(--c); font-style: italic; } .t-f { color: var(--f); font-weight: 500; }
+
+/* side */
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pic { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pic h3, .vars h3 { font-size: .9rem; }
+.stage { position: relative; width: 100%; border-radius: 6px; overflow: hidden; background: #000; }
+.stage img { display: block; width: 100%; height: auto; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .76rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.picmeta { font-size: .82rem; color: var(--muted); }
+.picmeta b { color: var(--ink); font-weight: 500; }
+.vars { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.vlist { display: flex; flex-direction: column; gap: 6px; }
+.var { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.var.chg { border-color: var(--accent); background: var(--accent-soft); }
+.var .vh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.var .vn { font-family: var(--mono); font-weight: 600; font-size: .84rem; }
+.var .vt { font-family: var(--mono); font-size: .72rem; color: var(--muted); text-align: right; }
+.var .vv { font-family: var(--mono); font-size: .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.var img { max-width: 100%; width: 200px; image-rendering: auto; border-radius: 4px; cursor: zoom-in; align-self: flex-start; background: #000; }
+.var img.big { width: 100%; cursor: zoom-out; }
+.rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; font-family: var(--mono); font-size: .76rem; }
+.rows span:nth-child(2n) { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.ret { border: 1px solid var(--gt); }
+.empty { color: var(--muted); font-size: .85rem; }
+.help { font-size: .8rem; color: var(--muted); }
+kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
+
+
+/* view tabs + transform catalogue */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .n { font-family: var(--mono); font-size: .78rem; color: var(--muted); margin-left: 4px; }
+.tf { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; align-items: start; }
+.tfnav { padding: 10px 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 30px); overflow: auto; }
+.tfnav button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: none; text-align: left; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: .88rem; }
+.tfnav button:hover { background: var(--visited); }
+.tfnav .c { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.tfmain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tfintro { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tfintro p { margin: 0; max-width: 80ch; }
+.tfcat { font-size: 1.2rem; margin: 10px 2px 0; scroll-margin-top: 16px; }
+.tfcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 16px; }
+.tfcard h3 { font-size: 1.05rem; display: flex; gap: 10px; align-items: baseline; }
+.tfcard h3 .no { font-family: var(--mono); font-size: .8rem; color: var(--accent); }
+.tfcode { font-family: var(--mono); font-size: .8rem; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre; overflow-x: auto; margin: 0; }
+.tfwhere { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; color: var(--muted); }
+.tfdl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.tfdl dt { color: var(--muted); font-size: .82rem; padding-top: 1px; }
+.tfdl dd { margin: 0; max-width: 80ch; }
+.tfimgs { display: flex; flex-wrap: wrap; gap: 12px; }
+.tfimgs figure { margin: 0; display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.tfimgs img { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #000; }
+.tfimgs figcaption { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.tffacts { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 2px; }
+.tftable { overflow-x: auto; }
+.tftable table { border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.tftable th, .tftable td { border-bottom: 1px solid var(--line); padding: 5px 10px; text-align: left; }
+.tftable th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+@media (max-width: 900px) {
+  .tf { grid-template-columns: minmax(0, 1fr); }
+  .tfnav { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
+}
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 340px; }
+  .fnlist { display: none; }
+  .fnselect { display: block; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+}
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .player { position: static; }
+  .code { max-height: 56vh; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">round1 / v7 / script.py · 33 ฟังก์ชัน</div>
+      <h1>เดินโค้ด v7 ทีละบรรทัด</h1>
+      <p>โค้ดรันจริงกับภาพชุดฝึก 7 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ</p>
+    </div>
+    <div class="samples" id="samples" role="group" aria-label="ภาพตัวอย่าง"></div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabWalk" aria-selected="true" type="button">เดินโค้ดทีละบรรทัด<span class="n">33 ฟังก์ชัน</span></button>
+    <button class="tab" role="tab" id="tabTf" aria-selected="false" type="button">การแปลงภาพทั้งหมด<span class="n" id="tfCount">42 แบบ</span></button>
+  </div>
+
+  <div id="viewTf" class="tf" hidden>
+    <nav class="tfnav card" id="tfNav" aria-label="หมวดการแปลงภาพ"></nav>
+    <div class="tfmain" id="tfMain"><div class="tfintro card"><p>กำลังโหลด…</p></div></div>
+  </div>
+
+  <div id="viewWalk">
+  <select class="fnselect" id="fnSelect" aria-label="เลือกฟังก์ชัน"></select>
+
+  <div class="layout">
+    <nav class="fnlist card" id="fnList" aria-label="ฟังก์ชันทั้งหมด"></nav>
+
+    <main class="center">
+      <section class="info card" id="info"></section>
+
+      <section class="player card" aria-label="ตัวเล่น">
+        <div class="btns">
+          <button class="pb" id="bFirst" title="กลับไปขั้นแรก (Home)"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+          <button class="pb" id="bPrev" title="ถอยหนึ่งขั้น (←)"><svg viewBox="0 0 16 16"><path d="M12 2v12L4 8z"/></svg></button>
+          <button class="pb play" id="bPlay" title="เล่น / หยุด (Space)">เล่น</button>
+          <button class="pb" id="bNext" title="ไปหนึ่งขั้น (→)"><svg viewBox="0 0 16 16"><path d="M4 2v12l8-6z"/></svg></button>
+          <button class="pb" id="bLast" title="ไปขั้นสุดท้าย (End)"><svg viewBox="0 0 16 16"><path d="M2 2v12l8-6zM11 2h2v12h-2z"/></svg></button>
+        </div>
+        <input class="scrub" id="scrub" type="range" min="0" max="0" value="0" aria-label="ขั้นที่">
+        <select class="speed" id="speed" aria-label="ความเร็ว">
+          <option value="0.5">ช้า ×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option>
+        </select>
+        <span class="status" id="status"></span>
+      </section>
+
+      <section class="now card" id="now" aria-live="polite"></section>
+
+      <section class="code card" id="codeBox"><ol id="code"></ol></section>
+      <p class="help">กด <kbd>Space</kbd> เล่น/หยุด · <kbd>←</kbd> <kbd>→</kbd> ทีละขั้น · คลิกบรรทัดในโค้ดเพื่อกระโดดไปครั้งถัดไปที่บรรทัดนั้นทำงาน · ลูปยาวแสดง 3 รอบแรก รอบสุดท้าย และรอบที่มีเหตุการณ์ (เช่น เก็บกรอบ) รอบที่เหลือรวมเป็น "ข้าม"</p>
+    </main>
+
+    <aside class="side">
+      <section class="pic card" id="pic"></section>
+      <section class="vars card"><h3>ตัวแปร</h3><div class="vlist" id="vars"></div></section>
+    </aside>
+  </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  let D = null;
+  const S = { fn: "my_filter", sample: "bent", i: 0, playing: false, timer: null, pick: null };
+  const OVERLAY = new Set(["my_filter", "wbf_refine", "iou", "box_frac", "box_mean", "box_anomaly", "colour_in_box", "find_print", "find_colour", "silhouette_blobs"]);
+  const short = (l) => l.replace(/^(metal_nut_|hazelnut_|bottle_)/, "");
+  const fmt = (x) => (Math.abs(x) >= 100 ? Math.round(x) : Math.round(x * 1000) / 1000).toString();
+
+  try { const saved = JSON.parse(localStorage.getItem("v7walk") || "null"); if (saved) { S.fn = saved.fn; S.sample = saved.sample; } } catch (e) {}
+
+  fetch("trace.json").then(r => r.json()).then(data => {
+    D = data;
+    if (!D.funcs[S.fn]) S.fn = "my_filter";
+    if (!D.calls[S.fn][S.sample]) S.sample = D.funcs[S.fn].pref;
+    buildNav(); bindKeys(); select(S.fn, S.sample); route();
+  }).catch((e) => { console.error(e); $("info").textContent = "โหลดข้อมูลไม่ได้ ลองเปิดหน้านี้ใหม่"; });
+
+  // ------------------------------------------------------------ navigation
+  function buildNav() {
+    const nav = $("fnList"), sel = $("fnSelect");
+    for (const g of D.groups) {
+      const box = el("div", "grp");
+      box.append(el("h3", null, g.name), el("small", null, g.note));
+      nav.append(box);
+      const og = document.createElement("optgroup"); og.label = g.name; sel.append(og);
+      const fns = Object.keys(D.funcs).filter(f => D.funcs[f].group === g.id).sort((a, b) => D.funcs[a].start - D.funcs[b].start);
+      for (const f of fns) {
+        const b = el("button", "fn"); b.type = "button"; b.dataset.fn = f;
+        b.append(el("span", "nm", f), el("span", "ct", ""), el("span", "th", D.funcs[f].title));
+        b.addEventListener("click", () => select(f, S.sample));
+        nav.append(b);
+        const o = document.createElement("option"); o.value = f; o.textContent = `${f} · ${D.funcs[f].title}`; og.append(o);
+      }
+    }
+    sel.addEventListener("change", () => select(sel.value, S.sample));
+    const sw = $("samples");
+    for (const k of D.order) {
+      const b = el("button", "chip", D.sampleNames[k]); b.type = "button"; b.dataset.s = k;
+      b.addEventListener("click", () => select(S.fn, k));
+      sw.append(b);
+    }
+  }
+
+  function select(fn, sample) {
+    stop();
+    S.fn = fn;
+    S.sample = D.calls[fn][sample] ? sample : D.funcs[fn].pref;
+    S.i = 0; S.pick = null;
+    try { localStorage.setItem("v7walk", JSON.stringify({ fn: S.fn, sample: S.sample })); } catch (e) {}
+    for (const b of document.querySelectorAll(".fn")) {
+      const f = b.dataset.fn, c = D.calls[f][S.sample];
+      b.setAttribute("aria-current", f === fn ? "true" : "false");
+      b.classList.toggle("off", !c);
+      b.querySelector(".ct").textContent = c ? `×${c.count}` : "–";
+    }
+    $("fnSelect").value = fn;
+    for (const b of document.querySelectorAll(".chip")) {
+      b.setAttribute("aria-pressed", b.dataset.s === S.sample ? "true" : "false");
+      b.disabled = !D.calls[fn][b.dataset.s];
+      b.title = b.disabled ? "ฟังก์ชันนี้ไม่ถูกเรียกกับภาพนี้" : D.samples[b.dataset.s].file;
+    }
+    renderInfo(); renderCode();
+    const n = steps().length; $("scrub").max = n - 1;
+    render();
+    const box = $("codeBox"); box.scrollTop = 0;
+  }
+
+  const steps = () => D.calls[S.fn][S.sample].steps;
+
+  // ------------------------------------------------------------ function info
+  function renderInfo() {
+    const f = D.funcs[S.fn], c = D.calls[S.fn][S.sample], box = $("info");
+    box.replaceChildren();
+    const head = f.src[0].trim().replace(/:$/, "").replace(/^def /, "");
+    box.append(el("div", "eyebrow", `${D.groups.find(g => g.id === f.group).name} · บรรทัด ${f.start}–${f.end}`));
+    box.append(el("div", "sig", head), el("div", "th", f.title));
+    const dl = el("dl");
+    for (const [k, v] of [["ทำอะไร", f.what], ["รับ / คืน", f.io], ["ที่มา", f.why]]) { dl.append(el("dt", null, k), el("dd", null, v)); }
+    box.append(dl);
+    const links = el("div", "links");
+    links.append(el("span", null, `ในภาพนี้ถูกเรียก ${c.count} ครั้ง (แสดงครั้งแรก)`));
+    if (f.callers.length) {
+      links.append(el("span", null, "· เรียกจาก"));
+      for (const p of f.callers) { const b = el("button", "link", p); b.type = "button"; b.addEventListener("click", () => select(p, S.sample)); links.append(b); }
+    }
+    box.append(links);
+  }
+
+  // ------------------------------------------------------------ code view
+  const KW = new Set("def return if elif else for while in not and or is None True False lambda import from as with try except finally raise pass continue break global nonlocal del yield assert class".split(" "));
+  function tokens(line, state) {
+    const out = []; let i = 0; const n = line.length; let prev = "";
+    const push = (t, s) => { if (s) out.push([t, s]); };
+    if (state.doc) {
+      const j = line.indexOf('"""');
+      if (j < 0) { push("s", line); return out; }
+      push("s", line.slice(0, j + 3)); i = j + 3; state.doc = false;
+    }
+    let plain = "";
+    const flush = () => { push("", plain); plain = ""; };
+    while (i < n) {
+      const ch = line[i];
+      if (ch === "#") { flush(); push("c", line.slice(i)); break; }
+      if (ch === '"' || ch === "'") {
+        flush();
+        const q = line.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+        let j = i + q.length;
+        while (j < n && !line.startsWith(q, j)) { if (line[j] === "\\") j++; j++; }
+        if (j >= n && q.length === 3) { push("s", line.slice(i)); state.doc = true; break; }
+        j = Math.min(n, j + q.length); push("s", line.slice(i, j)); i = j; continue;
+      }
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i; while (j < n && /\w/.test(line[j])) j++;
+        const w = line.slice(i, j); flush();
+        push(KW.has(w) ? "k" : (prev === "def" ? "f" : ""), w); prev = w; i = j; continue;
+      }
+      if (/[0-9]/.test(ch) && !/\w/.test(line[i - 1] || "")) {
+        let j = i; while (j < n && /[0-9.e_]/.test(line[j])) j++;
+        flush(); push("n", line.slice(i, j)); i = j; continue;
+      }
+      plain += ch; i++;
+    }
+    flush();
+    return out;
+  }
+  function renderCode() {
+    const f = D.funcs[S.fn], ol = $("code"); ol.replaceChildren();
+    const state = { doc: false };
+    f.src.forEach((src, k) => {
+      const no = f.start + k, li = el("li", "ln"); li.dataset.no = no; li.tabIndex = -1;
+      const tx = el("span", "tx");
+      for (const [t, s] of tokens(src, state)) { const sp = el("span", t ? "t-" + t : null, s); tx.append(sp); }
+      li.append(el("span", "no", no), el("span", "dot", f.lines[no] ? "●" : ""), tx);
+      li.addEventListener("click", () => jumpToLine(no));
+      ol.append(li);
+    });
+  }
+  function jumpToLine(no) {
+    stop();
+    const st = steps();
+    let k = st.findIndex((s, j) => j > S.i && s.line === no);
+    if (k < 0) k = st.findIndex(s => s.line === no);
+    S.pick = no;
+    if (k >= 0) S.i = k;
+    render();
+  }
+
+  // ------------------------------------------------------------ state
+  function stateAt(i) {
+    const st = steps(), vars = {}, order = [];
+    for (let k = 0; k <= i; k++) for (const [n, v] of Object.entries(st[k].vars)) { if (!(n in vars)) order.push(n); vars[n] = v; }
+    return { vars, order };
+  }
+
+  function render() {
+    const st = steps(), s = st[S.i], f = D.funcs[S.fn];
+    $("scrub").value = S.i;
+    $("status").textContent = `ขั้น ${S.i + 1} / ${st.length} · บรรทัด ${s.line}`;
+    // code highlight
+    const seen = new Set(); for (let k = 0; k <= S.i; k++) seen.add(st[k].line);
+    let curEl = null;
+    for (const li of $("code").children) {
+      const no = +li.dataset.no;
+      li.classList.toggle("cur", no === s.line);
+      li.classList.toggle("vis", seen.has(no) && no !== s.line);
+      li.classList.toggle("pick", S.pick === no && no !== s.line);
+      if (no === s.line) curEl = li;
+    }
+    if (curEl) keepVisible(curEl);
+    renderNow(s, f);
+    const { vars, order } = stateAt(S.i);
+    renderVars(vars, order, s);
+    renderPic(vars, s);
+    $("bPlay").textContent = S.playing ? "หยุด" : (S.i >= st.length - 1 ? "เล่นใหม่" : "เล่น");
+  }
+  function keepVisible(li) {
+    const box = $("codeBox"), top = li.offsetTop, h = li.offsetHeight;
+    if (top < box.scrollTop + 30 || top + h > box.scrollTop + box.clientHeight - 30) box.scrollTop = top - box.clientHeight / 3;
+  }
+
+  function renderNow(s, f) {
+    const box = $("now"); box.replaceChildren();
+    const src = (f.src[s.line - f.start] || "").trim();
+    let label = `บรรทัด ${s.line}`;
+    if (s.ev === "call") label += " · เริ่มฟังก์ชัน";
+    if (s.ev === "return") label += " · คืนค่า";
+    box.append(el("div", "lnno", label));
+    let note = f.lines[s.line];
+    if (s.ev === "call") note = "รับค่าที่ส่งเข้ามา (ดูตัวแปรทางขวา)";
+    else if (s.ev === "return") note = "ฟังก์ชันจบ ส่งค่ากลับไปให้ผู้เรียก";
+    box.append(el("div", "note", note || src));
+    const meta = el("div", "meta");
+    if (s.rep) meta.append(el("span", "tag", `บรรทัดนี้วนในตัวเอง ${s.rep} รอบ`));
+    if (s.skip) meta.append(el("span", "tag", `ข้าม ${s.skip} ขั้นของรอบที่ซ้ำ`));
+    const calls = { ...(s.skipCalls || {}), ...s.calls };
+    for (const [g, n] of Object.entries(calls)) {
+      const b = el("button", "link", `${g}() ×${n}`); b.type = "button"; b.title = "เปิดฟังก์ชันนี้";
+      b.addEventListener("click", () => select(g, S.sample)); meta.append(b);
+    }
+    if (Object.keys(calls).length) meta.prepend(el("span", null, "เรียก"));
+    if (meta.childNodes.length) box.append(meta);
+  }
+
+  // ------------------------------------------------------------ variables
+  function valueNode(name, v) {
+    const wrap = el("div");
+    if (v.t === "arr") {
+      if (v.img) {
+        const im = document.createElement("img"); im.src = D.thumbs[v.img]; im.alt = `${name} ${v.shape.join("×")}`;
+        im.addEventListener("click", () => im.classList.toggle("big"));
+        wrap.append(im);
+      }
+      const bits = [];
+      if (v.min != null) bits.push(`ต่ำสุด ${fmt(v.min)} · สูงสุด ${fmt(v.max)} · เฉลี่ย ${fmt(v.mean)}`);
+      if (v.r) bits.push(v.r);
+      if (bits.length) wrap.append(el("div", "vv", bits.join("\n")));
+      return wrap;
+    }
+    if (v.t === "det") { wrap.append(el("div", "vv", `${short(v.label)}  คะแนน ${v.score}\nกรอบ [${v.box.map(fmt).join(", ")}]`)); return wrap; }
+    if (v.t === "dets") {
+      const rows = el("div", "rows");
+      const items = v.items.slice().sort((a, b) => b.score - a.score).slice(0, 6);
+      for (const d of items) { rows.append(el("span", null, short(d.label)), el("span", null, d.score.toFixed(4))); }
+      wrap.append(el("div", "vv", `${v.n} กรอบ · คะแนนสูงสุด 6 อันดับ`), rows);
+      return wrap;
+    }
+    if (v.t === "byclass") {
+      const rows = el("div", "rows"); let n = 0;
+      for (const [k, arr] of Object.entries(v.items)) { n++; rows.append(el("span", null, short(k)), el("span", null, arr.length ? arr.map(d => d.score.toFixed(4)).join(", ") : "ว่าง")); }
+      wrap.append(el("div", "vv", n ? `${n} แบบ` : "ว่าง"), rows);
+      return wrap;
+    }
+    if (v.t === "boxes") { wrap.append(el("div", "vv", `${v.items.length} กรอบ\n` + v.items.map(b => `[${b.map(fmt).join(", ")}]`).join("\n"))); return wrap; }
+    if (v.t === "box") { wrap.append(el("div", "vv", `[${v.v.map(fmt).join(", ")}]`)); return wrap; }
+    wrap.append(el("div", "vv", v.r));
+    return wrap;
+  }
+  function typeLabel(v) {
+    if (v.t === "arr") return `${v.shape.join("×")} ${v.dtype}`;
+    if (v.t === "det") return "กรอบ";
+    if (v.t === "dets") return `list[${v.n}]`;
+    if (v.t === "byclass") return "dict ตามแบบ";
+    if (v.t === "boxes") return `list[${v.items.length}]`;
+    if (v.t === "box") return "กรอบ";
+    if (v.n != null) return `${v.n} รายการ`;
+    return "";
+  }
+  function renderVars(vars, order, s) {
+    const box = $("vars"); box.replaceChildren();
+    if (s.ev === "return" && s.ret) {
+      const r = el("div", "var ret");
+      const h = el("div", "vh"); h.append(el("span", "vn", "ค่าที่คืน"), el("span", "vt", typeLabel(s.ret)));
+      r.append(h, valueNode("return", s.ret)); box.append(r);
+    }
+    const changed = new Set(Object.keys(s.vars));
+    const names = order.filter(n => changed.has(n)).concat(order.filter(n => !changed.has(n)));
+    if (!names.length) { box.append(el("div", "empty", "ยังไม่มีตัวแปร")); return; }
+    for (const n of names) {
+      const v = vars[n], d = el("div", "var" + (changed.has(n) ? " chg" : ""));
+      const h = el("div", "vh"); h.append(el("span", "vn", n), el("span", "vt", (changed.has(n) ? "เปลี่ยน · " : "") + typeLabel(v)));
+      d.append(h, valueNode(n, v)); box.append(d);
+    }
+  }
+
+  // ------------------------------------------------------------ picture
+  const NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
+  function renderPic(vars, s) {
+    const smp = D.samples[S.sample], box = $("pic"); box.replaceChildren();
+    box.append(el("h3", null, `ภาพตัวอย่าง: ${D.sampleNames[S.sample]}`));
+    const stage = el("div", "stage");
+    const img = document.createElement("img"); img.src = smp.img; img.alt = `${smp.file} (${smp.category})`;
+    stage.append(img);
+    const W = smp.W, H = smp.H, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" });
+    const fs = Math.max(14, W * 0.032);
+    const rect = (b, color, width, dash, op, text) => {
+      const [x1, y1, x2, y2] = b;
+      svg.append(svgEl("rect", { x: x1, y: y1, width: Math.max(1, x2 - x1), height: Math.max(1, y2 - y1), fill: "none", stroke: color,
+        "stroke-width": width, "stroke-dasharray": dash || "", opacity: op, "vector-effect": "non-scaling-stroke" }));
+      if (text) {
+        const t = svgEl("text", { x: x1 + 4, y: Math.max(fs, y1 - 6), fill: color, "font-size": fs, "font-family": "IBM Plex Mono, monospace", "font-weight": 600,
+          stroke: "rgba(0,0,0,.65)", "stroke-width": fs * 0.12, "paint-order": "stroke" });
+        t.textContent = text; svg.append(t);
+      }
+    };
+    const css = getComputedStyle(document.documentElement);
+    const C = { gt: css.getPropertyValue("--gt").trim(), acc: css.getPropertyValue("--accent").trim(), cand: "#c9cfdb", evid: css.getPropertyValue("--evid").trim() };
+    for (const g of smp.gt) rect(g.box, C.gt, 2, "7 5", 1, null);
+    const legend = [["เฉลย", C.gt, true]];
+    if (OVERLAY.has(S.fn)) {
+      const drawSet = (v, color, width, op, labelled) => {
+        if (!v) return;
+        if (v.t === "det") rect(v.box, color, width, null, op, labelled ? `${short(v.label)} ${v.score.toFixed(3)}` : null);
+        else if (v.t === "dets") for (const d of v.items) rect(d.box, color, width, null, op, labelled ? short(d.label) : null);
+        else if (v.t === "byclass") for (const arr of Object.values(v.items)) for (const d of arr) rect(d.box, color, width, null, op, labelled ? `${short(d.label)} ${d.score.toFixed(3)}` : null);
+        else if (v.t === "boxes") for (const b of v.items) rect(b, color, width, "4 3", op, null);
+        else if (v.t === "box") rect(v.v, color, width, null, op, null);
+      };
+      if (vars.detections) { drawSet(vars.detections, C.cand, 1, 0.35, false); legend.push(["กรอบที่ OWLv2 เสนอ", C.cand, false]); }
+      for (const n of ["sil", "group", "near", "cands"]) if (vars[n]) { drawSet(vars[n], C.evid, 2, 0.95, false); }
+      if (vars.sil || vars.group || vars.near) legend.push(["หลักฐาน / กลุ่มที่รวม", C.evid, false]);
+      const keep = vars.out || vars.by_class, keepKeys = new Set();
+      if (keep) {
+        const all = keep.t === "byclass" ? Object.values(keep.items).flat() : (keep.items || []);
+        for (const d of all) keepKeys.add(JSON.stringify(d.box));
+        drawSet(keep, C.acc, 3, 1, true); legend.push(["กรอบที่เก็บ", C.acc, false]);
+      }
+      for (const n of ["a", "b", "box", "d", "p"]) if (vars[n] && ["det", "box"].includes(vars[n].t)) {
+        const same = vars[n].t === "det" && keepKeys.has(JSON.stringify(vars[n].box));
+        drawSet(vars[n], C.acc, n === "d" ? 4 : 3, 1, n === "d" && !same);
+      }
+      if (vars.d) legend.push(["กรอบที่กำลังพิจารณา (d)", C.acc, false]);
+      if (s.ev === "return" && s.ret) drawSet(s.ret, C.acc, 4, 1, true);
+    }
+    stage.append(svg); box.append(stage);
+    const lg = el("div", "legend");
+    for (const [t, c, dash] of legend) { const sp = el("span"); const i = el("i"); i.style.borderTopColor = c; if (dash) i.style.borderTopStyle = "dashed"; sp.append(i, document.createTextNode(t)); lg.append(sp); }
+    box.append(lg);
+    const meta = el("div", "picmeta");
+    const gt = smp.gt.length ? smp.gt.map(g => short(g.label)).join(", ") : "ไม่มี (ภาพปกติ)";
+    const out = smp.out.length ? smp.out.map(o => `${short(o.label)} ${o.score.toFixed(3)}`).join(", ") : "ไม่มี";
+    meta.append(el("b", null, smp.file), document.createTextNode(` · ${smp.category} · เฉลย: ${gt} · ผลของ v7: ${out}`));
+    box.append(meta);
+    if (!OVERLAY.has(S.fn)) box.append(el("div", "help", "ฟังก์ชันนี้ทำงานกับภาพหรือแผนที่ภายใน ดูภาพระหว่างทางในรายการตัวแปร (คลิกภาพเพื่อขยาย)"));
+  }
+
+
+  // ------------------------------------------------------------ views
+  const HEAD = {
+    walk: "โค้ดรันจริงกับภาพชุดฝึก 7 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ",
+    tf: "ทุกการแปลงภาพที่ใช้ใน v7 จัดเป็นหมวด แต่ละแบบมีโค้ด บรรทัดที่ใช้ ภาพจริงก่อน/หลัง และบอกว่าผลถูกเอาไปใช้ต่อที่ไหน",
+  };
+  let TF = null;
+  function showView(v) {
+    const tf = v === "tf";
+    $("viewTf").hidden = !tf; $("viewWalk").hidden = tf;
+    $("samples").hidden = tf;
+    $("tabTf").setAttribute("aria-selected", tf ? "true" : "false");
+    $("tabWalk").setAttribute("aria-selected", tf ? "false" : "true");
+    document.querySelector(".top p").textContent = HEAD[tf ? "tf" : "walk"];
+    if (tf) { stopOnly(); if (!TF) loadTf(); }
+  }
+  function route() { showView(location.hash === "#transforms" ? "tf" : "walk"); }
+  $("tabWalk").addEventListener("click", () => { if (location.hash === "#transforms") location.hash = "walk"; else route(); });
+  $("tabTf").addEventListener("click", () => { location.hash = "transforms"; });
+  window.addEventListener("hashchange", route);
+
+  function loadTf() {
+    fetch("transforms.json").then(r => r.json()).then(data => { TF = data; renderTf(); })
+      .catch((e) => { console.error(e); $("tfMain").replaceChildren(el("p", null, "โหลดข้อมูลการแปลงภาพไม่ได้ ลองเปิดหน้านี้ใหม่")); });
+  }
+  function renderTf() {
+    const main = $("tfMain"), nav = $("tfNav"); main.replaceChildren(); nav.replaceChildren();
+    $("tfCount").textContent = `${TF.items.length} แบบ`;
+    const intro = el("div", "tfintro card");
+    intro.append(el("p", null, "ภาพทุกภาพคำนวณจากภาพชุดฝึกจริงด้วยโค้ด v7 · ปุ่มชื่อฟังก์ชันพาไปดูบรรทัดนั้นทำงานจริงในแท็บเดินโค้ด"),
+                 el("p", "help", "ลำดับหมวดเรียงตามที่ภาพไหลผ่านโค้ด: แปลงสี → ปรับขนาด → เบลอ → ตัดเกณฑ์ → ปรับ mask → หารูปร่าง → แยกก้อน → หมุน/คลี่ → เทียบกับตัวเอง → ย่อเป็นตัวเลขในกรอบ"));
+    main.append(intro);
+    let k = 0;
+    for (const c of TF.cats) {
+      const items = TF.items.filter(x => x.cat === c.id);
+      if (!items.length) continue;
+      const h = el("h2", "tfcat", c.name); h.id = "cat-" + c.id; main.append(h);
+      const nb = el("button"); nb.type = "button"; nb.append(el("span", null, c.name), el("span", "c", items.length));
+      nb.addEventListener("click", () => h.scrollIntoView({ behavior: "smooth", block: "start" }));
+      nav.append(nb);
+      for (const it of items) { k++; main.append(tfCard(it, k)); }
+    }
+  }
+  function tfCard(it, k) {
+    const card = el("section", "tfcard card");
+    const h = el("h3"); h.append(el("span", "no", String(k).padStart(2, "0")), el("span", null, it.title)); card.append(h);
+    card.append(el("pre", "tfcode", it.code));
+    const w = el("div", "tfwhere"); w.append(el("span", null, "ใช้ที่"));
+    for (const [fn, line] of it.where) {
+      const b = el("button", "link", `${fn} · ${line}`); b.type = "button"; b.title = "ดูบรรทัดนี้ทำงานจริง";
+      b.addEventListener("click", () => goLine(fn, line)); w.append(b);
+    }
+    card.append(w);
+    const dl = el("dl", "tfdl");
+    dl.append(el("dt", null, "ทำอะไร"), el("dd", null, it.what), el("dt", null, "ใช้ต่อ"), el("dd", null, it.use));
+    card.append(dl);
+    if (it.imgs.length) {
+      const row = el("div", "tfimgs");
+      for (const im of it.imgs) {
+        const f = el("figure"), img = document.createElement("img");
+        img.src = im.src; img.alt = im.cap; img.loading = "lazy";
+        img.addEventListener("load", () => { f.style.width = img.naturalWidth + "px"; });
+        f.append(img, el("figcaption", null, im.cap)); row.append(f);
+      }
+      card.append(row);
+    }
+    if (it.facts.length) { const ul = el("ul", "tffacts"); for (const t of it.facts) ul.append(el("li", null, t)); card.append(ul); }
+    if (it.table) {
+      const wrap = el("div", "tftable"), t = el("table"), tr = el("tr");
+      for (const x of it.table.head) tr.append(el("th", null, x));
+      t.append(tr);
+      for (const r of it.table.rows) { const row = el("tr"); for (const x of r) row.append(el("td", null, x)); t.append(row); }
+      wrap.append(t); card.append(wrap);
+    }
+    return card;
+  }
+  function goLine(fn, line) {
+    if (!D || !D.funcs[fn]) return;
+    location.hash = "walk";
+    showView("walk");
+    select(fn, S.sample);
+    jumpToLine(line);
+    $("info").scrollIntoView({ block: "start" });
+  }
+
+  // ------------------------------------------------------------ player
+  function step(dlt) { const n = steps().length; S.i = Math.max(0, Math.min(n - 1, S.i + dlt)); render(); }
+  function stop() { S.playing = false; clearTimeout(S.timer); }
+  function tick() {
+    if (!S.playing) return;
+    const n = steps().length;
+    if (S.i >= n - 1) { S.playing = false; render(); return; }
+    S.i++; render();
+    const base = steps()[S.i].skip ? 900 : 520;
+    S.timer = setTimeout(tick, base / +$("speed").value);
+  }
+  function togglePlay() {
+    if (S.playing) { S.playing = false; clearTimeout(S.timer); render(); return; }
+    if (S.i >= steps().length - 1) S.i = 0;
+    S.playing = true; render(); S.timer = setTimeout(tick, 300 / +$("speed").value);
+  }
+  $("bPlay").addEventListener("click", togglePlay);
+  $("bPrev").addEventListener("click", () => { stopOnly(); step(-1); });
+  $("bNext").addEventListener("click", () => { stopOnly(); step(1); });
+  $("bFirst").addEventListener("click", () => { stopOnly(); S.i = 0; render(); });
+  $("bLast").addEventListener("click", () => { stopOnly(); S.i = steps().length - 1; render(); });
+  $("scrub").addEventListener("input", (e) => { stopOnly(); S.i = +e.target.value; render(); });
+  function stopOnly() { S.playing = false; clearTimeout(S.timer); }
+  function bindKeys() {
+    document.addEventListener("keydown", (e) => {
+      if (e.target.closest("select, input") || $("viewWalk").hidden) return;
+      if (e.key === " ") { e.preventDefault(); togglePlay(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stopOnly(); step(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stopOnly(); step(-1); }
+      else if (e.key === "Home") { stopOnly(); S.i = 0; render(); }
+      else if (e.key === "End") { stopOnly(); S.i = steps().length - 1; render(); }
+    });
+  }
+})();
+</script>
