@@ -4,3 +4,8 @@
 
 - `page/index.html` + `page/trace.json` = หน้าเว็บ (เปิดผ่าน http server เช่น `python -m http.server` ในโฟลเดอร์ `page/`)
 - สร้างใหม่: `pick_samples.py` (เลือกภาพ) → `trace_v7.py trace_data.json` (บันทึกทีละบรรทัดด้วย sys.settrace) → `build_data.py` (รวมคำอธิบายจาก `explain_text.py`)
+
+## เปิดบน GitHub
+สำเนาสำหรับ GitHub Pages อยู่ที่ `docs/` (สร้างด้วย `python round1/v7/explain/build_docs.py` ทุกครั้งที่แก้ `page/`)
+เปิด Pages: Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `claude/pensive-meitner-0gkq09` โฟลเดอร์ `/docs` → Save
+แล้วเปิดที่ https://b00001.github.io/SIITecHA_diNOO/ (แท็บการแปลงภาพ: https://b00001.github.io/SIITecHA_diNOO/#transforms)
