@@ -1,0 +1,8 @@
+./                                       x0.85  train=0.7653 rot=0.7646 pooled=0.7646
+./                                       x1.0   train=0.8650 rot=0.8287 pooled=0.8468
+./                                       x1.18  train=0.7956 rot=0.7520 pooled=0.7748
+prompts parse errors: none · classes with prompts: 11
+Run 1: 12.5s · training score 0.8650
+Run 2: 0.1s · training score 0.8650
+  ret = ret.dtype.type(ret / rcount)
+odd pictures: no crash
