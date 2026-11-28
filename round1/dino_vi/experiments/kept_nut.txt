@@ -1,0 +1,80 @@
+metal_nut_bent         FP set0 train_0065.jpg gt=['color'] s=0.019 col=0.001 anom=10.8 area=0.029
+metal_nut_bent         FP set1 train_0020.jpg gt=['color'] s=0.022 col=0.000 anom=5.7 area=0.142
+metal_nut_bent         FP set1 train_0171.jpg gt=['bent'] s=0.041 col=0.000 anom=4.2 area=0.092
+metal_nut_bent         TP set0 train_0028.jpg gt=['bent'] s=0.062 col=0.000 anom=7.1 area=0.080
+metal_nut_bent         TP set0 train_0032.jpg gt=['bent'] s=0.046 col=0.000 anom=11.2 area=0.024
+metal_nut_bent         TP set0 train_0040.jpg gt=['bent'] s=0.034 col=0.000 anom=8.3 area=0.036
+metal_nut_bent         TP set0 train_0058.jpg gt=['bent'] s=0.066 col=0.000 anom=4.0 area=0.098
+metal_nut_bent         TP set0 train_0060.jpg gt=['bent'] s=0.050 col=0.001 anom=6.8 area=0.074
+metal_nut_bent         TP set0 train_0115.jpg gt=['bent'] s=0.018 col=0.000 anom=5.0 area=0.047
+metal_nut_bent         TP set0 train_0125.jpg gt=['bent'] s=0.024 col=0.000 anom=8.0 area=0.029
+metal_nut_bent         TP set0 train_0129.jpg gt=['bent'] s=0.083 col=0.000 anom=13.4 area=0.070
+metal_nut_bent         TP set0 train_0169.jpg gt=['bent'] s=0.129 col=0.000 anom=15.3 area=0.044
+metal_nut_bent         TP set0 train_0171.jpg gt=['bent'] s=0.048 col=0.000 anom=3.2 area=0.185
+metal_nut_bent         TP set0 train_0175.jpg gt=['bent'] s=0.079 col=0.000 anom=8.4 area=0.085
+metal_nut_bent         TP set1 train_0028.jpg gt=['bent'] s=0.054 col=0.000 anom=6.9 area=0.090
+metal_nut_bent         TP set1 train_0032.jpg gt=['bent'] s=0.037 col=0.000 anom=11.3 area=0.022
+metal_nut_bent         TP set1 train_0040.jpg gt=['bent'] s=0.013 col=0.000 anom=8.8 area=0.026
+metal_nut_bent         TP set1 train_0058.jpg gt=['bent'] s=0.075 col=0.000 anom=4.0 area=0.093
+metal_nut_bent         TP set1 train_0060.jpg gt=['bent'] s=0.057 col=0.001 anom=7.1 area=0.072
+metal_nut_bent         TP set1 train_0115.jpg gt=['bent'] s=0.027 col=0.000 anom=5.3 area=0.043
+metal_nut_bent         TP set1 train_0125.jpg gt=['bent'] s=0.029 col=0.000 anom=8.4 area=0.030
+metal_nut_bent         TP set1 train_0129.jpg gt=['bent'] s=0.097 col=0.000 anom=12.1 area=0.071
+metal_nut_bent         TP set1 train_0169.jpg gt=['bent'] s=0.119 col=0.000 anom=15.2 area=0.043
+metal_nut_bent         TP set1 train_0175.jpg gt=['bent'] s=0.047 col=0.000 anom=8.9 area=0.082
+metal_nut_color        FP set1 train_0090.jpg gt=['bent', 'bent'] s=0.058 col=0.001 anom=1.0 area=0.022
+metal_nut_color        TP set0 train_0008.jpg gt=['color'] s=0.151 col=0.029 anom=5.2 area=0.019
+metal_nut_color        TP set0 train_0025.jpg gt=['color'] s=0.040 col=0.059 anom=7.9 area=0.030
+metal_nut_color        TP set0 train_0047.jpg gt=['color'] s=0.043 col=0.001 anom=12.7 area=0.015
+metal_nut_color        TP set0 train_0054.jpg gt=['color'] s=0.092 col=0.220 anom=7.1 area=0.036
+metal_nut_color        TP set0 train_0065.jpg gt=['color'] s=0.060 col=0.002 anom=12.1 area=0.015
+metal_nut_color        TP set0 train_0097.jpg gt=['color'] s=0.145 col=0.320 anom=5.0 area=0.033
+metal_nut_color        TP set0 train_0116.jpg gt=['color'] s=0.027 col=0.049 anom=5.4 area=0.025
+metal_nut_color        TP set0 train_0122.jpg gt=['color'] s=0.056 col=0.025 anom=7.1 area=0.034
+metal_nut_color        TP set0 train_0138.jpg gt=['color'] s=0.097 col=0.001 anom=3.9 area=0.116
+metal_nut_color        TP set0 train_0166.jpg gt=['color'] s=0.059 col=0.007 anom=5.5 area=0.037
+metal_nut_color        TP set1 train_0008.jpg gt=['color'] s=0.188 col=0.027 anom=5.2 area=0.017
+metal_nut_color        TP set1 train_0025.jpg gt=['color'] s=0.044 col=0.061 anom=8.2 area=0.029
+metal_nut_color        TP set1 train_0047.jpg gt=['color'] s=0.039 col=0.000 anom=12.7 area=0.015
+metal_nut_color        TP set1 train_0054.jpg gt=['color'] s=0.087 col=0.189 anom=6.8 area=0.041
+metal_nut_color        TP set1 train_0065.jpg gt=['color'] s=0.054 col=0.002 anom=12.4 area=0.015
+metal_nut_color        TP set1 train_0097.jpg gt=['color'] s=0.282 col=0.283 anom=4.9 area=0.037
+metal_nut_color        TP set1 train_0116.jpg gt=['color'] s=0.158 col=0.053 anom=5.5 area=0.023
+metal_nut_color        TP set1 train_0166.jpg gt=['color'] s=0.092 col=0.006 anom=5.7 area=0.033
+metal_nut_scratch      FP set0 train_0090.jpg gt=['bent', 'bent'] s=0.106 col=0.000 anom=0.7 area=0.021
+metal_nut_scratch      FP set0 train_0112.jpg gt=['good'] s=0.086 col=0.000 anom=2.7 area=0.028
+metal_nut_scratch      FP set0 train_0130.jpg gt=['good'] s=0.080 col=0.000 anom=3.8 area=0.033
+metal_nut_scratch      FP set0 train_0144.jpg gt=['scratch', 'scratch'] s=0.117 col=0.000 anom=2.9 area=0.243
+metal_nut_scratch      FP set0 train_0146.jpg gt=['good'] s=0.078 col=0.002 anom=3.9 area=0.057
+metal_nut_scratch      FP set1 train_0112.jpg gt=['good'] s=0.081 col=0.000 anom=3.6 area=0.025
+metal_nut_scratch      FP set1 train_0144.jpg gt=['scratch', 'scratch'] s=0.091 col=0.000 anom=2.9 area=0.241
+metal_nut_scratch      TP set0 train_0038.jpg gt=['scratch', 'scratch'] s=0.136 col=0.000 anom=3.5 area=0.034
+metal_nut_scratch      TP set0 train_0038.jpg gt=['scratch', 'scratch'] s=0.161 col=0.000 anom=3.2 area=0.043
+metal_nut_scratch      TP set0 train_0105.jpg gt=['scratch'] s=0.141 col=0.000 anom=2.4 area=0.108
+metal_nut_scratch      TP set0 train_0120.jpg gt=['scratch', 'scratch'] s=0.093 col=0.000 anom=2.6 area=0.044
+metal_nut_scratch      TP set0 train_0134.jpg gt=['scratch'] s=0.139 col=0.001 anom=2.8 area=0.182
+metal_nut_scratch      TP set0 train_0140.jpg gt=['scratch', 'scratch', 'scratch'] s=0.168 col=0.001 anom=4.7 area=0.036
+metal_nut_scratch      TP set0 train_0140.jpg gt=['scratch', 'scratch', 'scratch'] s=0.173 col=0.000 anom=2.6 area=0.055
+metal_nut_scratch      TP set0 train_0144.jpg gt=['scratch', 'scratch'] s=0.082 col=0.000 anom=3.1 area=0.052
+metal_nut_scratch      TP set0 train_0147.jpg gt=['scratch', 'scratch'] s=0.088 col=0.000 anom=3.8 area=0.030
+metal_nut_scratch      TP set0 train_0152.jpg gt=['scratch', 'scratch'] s=0.132 col=0.000 anom=2.0 area=0.030
+metal_nut_scratch      TP set0 train_0152.jpg gt=['scratch', 'scratch'] s=0.229 col=0.001 anom=3.1 area=0.226
+metal_nut_scratch      TP set0 train_0165.jpg gt=['scratch'] s=0.175 col=0.000 anom=4.8 area=0.047
+metal_nut_scratch      TP set0 train_0167.jpg gt=['scratch', 'scratch'] s=0.078 col=0.000 anom=2.4 area=0.028
+metal_nut_scratch      TP set0 train_0167.jpg gt=['scratch', 'scratch'] s=0.176 col=0.000 anom=3.0 area=0.128
+metal_nut_scratch      TP set0 train_0172.jpg gt=['scratch'] s=0.077 col=0.000 anom=3.3 area=0.038
+metal_nut_scratch      TP set1 train_0038.jpg gt=['scratch', 'scratch'] s=0.085 col=0.000 anom=3.4 area=0.037
+metal_nut_scratch      TP set1 train_0038.jpg gt=['scratch', 'scratch'] s=0.123 col=0.000 anom=3.3 area=0.049
+metal_nut_scratch      TP set1 train_0105.jpg gt=['scratch'] s=0.127 col=0.000 anom=2.5 area=0.101
+metal_nut_scratch      TP set1 train_0120.jpg gt=['scratch', 'scratch'] s=0.078 col=0.000 anom=3.1 area=0.045
+metal_nut_scratch      TP set1 train_0120.jpg gt=['scratch', 'scratch'] s=0.100 col=0.000 anom=2.6 area=0.045
+metal_nut_scratch      TP set1 train_0134.jpg gt=['scratch'] s=0.129 col=0.001 anom=2.9 area=0.186
+metal_nut_scratch      TP set1 train_0140.jpg gt=['scratch', 'scratch', 'scratch'] s=0.114 col=0.000 anom=4.7 area=0.037
+metal_nut_scratch      TP set1 train_0140.jpg gt=['scratch', 'scratch', 'scratch'] s=0.136 col=0.000 anom=2.8 area=0.054
+metal_nut_scratch      TP set1 train_0147.jpg gt=['scratch', 'scratch'] s=0.087 col=0.000 anom=3.7 area=0.031
+metal_nut_scratch      TP set1 train_0152.jpg gt=['scratch', 'scratch'] s=0.095 col=0.001 anom=1.7 area=0.030
+metal_nut_scratch      TP set1 train_0152.jpg gt=['scratch', 'scratch'] s=0.267 col=0.001 anom=3.1 area=0.224
+metal_nut_scratch      TP set1 train_0165.jpg gt=['scratch'] s=0.110 col=0.000 anom=5.0 area=0.042
+metal_nut_scratch      TP set1 train_0167.jpg gt=['scratch', 'scratch'] s=0.087 col=0.000 anom=1.7 area=0.027
+metal_nut_scratch      TP set1 train_0167.jpg gt=['scratch', 'scratch'] s=0.114 col=0.000 anom=2.9 area=0.127
+metal_nut_scratch      TP set1 train_0172.jpg gt=['scratch'] s=0.077 col=0.000 anom=3.3 area=0.050

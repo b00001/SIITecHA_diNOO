@@ -1,0 +1,6 @@
+start train=0.8650 rot=0.8287 cv=0.0000  (24s)
+ACCEPT {"cls": "bottle_contamination", "change": "SIZE_RANGE (0.03, 0.5)->(0.042, 0.5)", "train": 0.8539, "rot": 0.8326, "d_train": -0.0111, "d_rot": 0.0038}
+ACCEPT {"cls": "hazelnut_crack", "change": "threshold x1.025", "train": 0.8482, "rot": 0.8357, "d_train": -0.0057, "d_rot": 0.0031}
+round 1: train=0.8482 rot=0.8357 cv=0.0000  (177s)
+round 2: train=0.8482 rot=0.8357 cv=0.0000  (338s)
+FINAL {"THRESHOLD": {"bottle_broken_large": 0.013, "bottle_broken_small": 0.176, "bottle_contamination": 0.027, "hazelnut_crack": 0.287, "hazelnut_cut": 0.28, "hazelnut_hole": 0.27, "metal_nut_bent": 0.03888, "metal_nut_color": 0.052, "metal_nut_scratch": 0.0762}, "TWO_TIER": {"metal_nut_bent": [0.01168, 6], "metal_nut_color": [0.0364, 11], "bottle_broken_small": [0.119, 10.1], "hazelnut_cut": [0.196, 6]}, "TOP_K": {"metal_nut_scratch": 2, "hazelnut_cut": 2}, "BOX_SCALE": {"bottle_contamination": 1.4, "metal_nut_bent": 1.4}, "SIZE_RANGE": {"hazelnut_crack": [0.025, 0.9], "bottle_broken_large": [0.03, 0.9], "bottle_contamination": [0.042, 0.5], "metal_nut_color": [0.01, 0.5], "metal_nut_scratch": [0.02, 0.5]}, "RADIUS": {"bottle_broken_small": [0.12, 0.45], "metal_nut_bent": [0.18, 0.5], "metal_nut_color": [0.0, 0.4], "metal_nut_scratch": [0.12, 0.5]}, "STANDOUT": {}}

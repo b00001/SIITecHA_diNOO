@@ -1,0 +1,733 @@
+miss set0 train_0001.jpg gt=['good'] rank=1 score=0.041 area=0.0986 no-spot
+miss set0 train_0001.jpg gt=['good'] rank=2 score=0.034 area=0.0003 no-spot
+HIT  set0 train_0003.jpg gt=['hole'] rank=1 score=0.349 area=0.0024 r/box=0.22 circ=0.75 fill=0.49
+miss set0 train_0003.jpg gt=['hole'] rank=2 score=0.163 area=0.0006 r/box=0.43 circ=0.75 fill=0.49
+miss set0 train_0003.jpg gt=['hole'] rank=3 score=0.028 area=0.0004 no-spot
+miss set0 train_0003.jpg gt=['hole'] rank=4 score=0.025 area=0.0866 r/box=0.22 circ=0.22 fill=0.23
+miss set0 train_0003.jpg gt=['hole'] rank=5 score=0.022 area=0.0002 no-spot
+HIT  set0 train_0006.jpg gt=['hole'] rank=1 score=0.343 area=0.0143 r/box=0.45 circ=0.44 fill=0.48
+miss set0 train_0006.jpg gt=['hole'] rank=2 score=0.039 area=0.0003 no-spot
+miss set0 train_0006.jpg gt=['hole'] rank=3 score=0.025 area=0.0003 no-spot
+miss set0 train_0006.jpg gt=['hole'] rank=4 score=0.017 area=0.1650 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=1 score=0.119 area=0.0005 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=2 score=0.113 area=0.0007 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=3 score=0.093 area=0.0004 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=4 score=0.092 area=0.0005 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=5 score=0.082 area=0.0012 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=6 score=0.082 area=0.0005 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=7 score=0.055 area=0.2378 r/box=0.39 circ=0.11 fill=0.07
+miss set0 train_0007.jpg gt=['crack'] rank=8 score=0.047 area=0.0005 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=9 score=0.046 area=0.0002 no-spot
+miss set0 train_0007.jpg gt=['crack'] rank=10 score=0.042 area=0.0005 no-spot
+miss set0 train_0010.jpg gt=['good'] rank=1 score=0.027 area=0.1033 r/box=0.22 circ=0.18 fill=0.31
+miss set0 train_0010.jpg gt=['good'] rank=2 score=0.017 area=0.0005 no-spot
+miss set0 train_0011.jpg gt=['cut'] rank=1 score=0.123 area=0.0149 no-spot
+miss set0 train_0011.jpg gt=['cut'] rank=2 score=0.029 area=0.0003 no-spot
+miss set0 train_0011.jpg gt=['cut'] rank=3 score=0.027 area=0.1514 no-spot
+miss set0 train_0011.jpg gt=['cut'] rank=4 score=0.025 area=0.0001 no-spot
+HIT  set0 train_0012.jpg gt=['hole'] rank=1 score=0.478 area=0.0104 r/box=0.38 circ=0.73 fill=0.71
+miss set0 train_0012.jpg gt=['hole'] rank=2 score=0.149 area=0.0004 no-spot
+miss set0 train_0012.jpg gt=['hole'] rank=3 score=0.094 area=0.0010 no-spot
+miss set0 train_0012.jpg gt=['hole'] rank=4 score=0.053 area=0.0005 no-spot
+miss set0 train_0012.jpg gt=['hole'] rank=5 score=0.039 area=0.0003 no-spot
+miss set0 train_0012.jpg gt=['hole'] rank=6 score=0.031 area=0.0018 no-spot
+miss set0 train_0012.jpg gt=['hole'] rank=7 score=0.030 area=0.1111 r/box=0.04 circ=0.70 fill=0.58
+miss set0 train_0012.jpg gt=['hole'] rank=8 score=0.028 area=0.4357 r/box=0.06 circ=0.73 fill=0.71
+miss set0 train_0012.jpg gt=['hole'] rank=9 score=0.027 area=0.0006 no-spot
+miss set0 train_0012.jpg gt=['hole'] rank=10 score=0.026 area=0.0004 no-spot
+miss set0 train_0014.jpg gt=['good'] rank=1 score=0.092 area=0.0033 r/box=0.18 circ=0.64 fill=0.53
+miss set0 train_0014.jpg gt=['good'] rank=2 score=0.071 area=0.0018 no-spot
+miss set0 train_0014.jpg gt=['good'] rank=3 score=0.048 area=0.1186 r/box=0.04 circ=0.64 fill=0.53
+miss set0 train_0015.jpg gt=['print'] rank=1 score=0.048 area=0.1846 no-spot
+miss set0 train_0015.jpg gt=['print'] rank=2 score=0.035 area=0.0595 no-spot
+miss set0 train_0015.jpg gt=['print'] rank=3 score=0.019 area=0.0026 no-spot
+miss set0 train_0015.jpg gt=['print'] rank=4 score=0.017 area=0.0029 no-spot
+miss set0 train_0018.jpg gt=['good'] rank=1 score=0.038 area=0.0002 no-spot
+miss set0 train_0018.jpg gt=['good'] rank=2 score=0.033 area=0.1098 r/box=0.10 circ=0.50 fill=0.37
+miss set0 train_0018.jpg gt=['good'] rank=3 score=0.029 area=0.0002 no-spot
+miss set0 train_0018.jpg gt=['good'] rank=4 score=0.020 area=0.0004 no-spot
+miss set0 train_0018.jpg gt=['good'] rank=5 score=0.017 area=0.0004 r/box=0.38 circ=0.82 fill=0.62
+miss set0 train_0018.jpg gt=['good'] rank=6 score=0.015 area=0.0012 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=1 score=0.069 area=0.0801 r/box=0.25 circ=0.27 fill=0.14
+miss set0 train_0026.jpg gt=['cut'] rank=2 score=0.059 area=0.1242 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=3 score=0.044 area=0.0003 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=4 score=0.036 area=0.0007 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=5 score=0.033 area=0.0010 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=6 score=0.027 area=0.0163 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=7 score=0.022 area=0.0001 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=8 score=0.021 area=0.0003 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=9 score=0.021 area=0.0007 no-spot
+miss set0 train_0026.jpg gt=['cut'] rank=10 score=0.020 area=0.0004 no-spot
+HIT  set0 train_0041.jpg gt=['hole'] rank=1 score=0.318 area=0.0222 r/box=0.35 circ=0.42 fill=0.61
+miss set0 train_0041.jpg gt=['hole'] rank=2 score=0.090 area=0.0063 r/box=0.67 circ=0.42 fill=0.61
+miss set0 train_0041.jpg gt=['hole'] rank=3 score=0.077 area=0.1682 r/box=0.15 circ=0.42 fill=0.61
+miss set0 train_0041.jpg gt=['hole'] rank=4 score=0.072 area=0.0019 no-spot
+miss set0 train_0041.jpg gt=['hole'] rank=5 score=0.026 area=0.0066 no-spot
+miss set0 train_0041.jpg gt=['hole'] rank=6 score=0.025 area=0.0001 no-spot
+miss set0 train_0041.jpg gt=['hole'] rank=7 score=0.024 area=0.0028 no-spot
+miss set0 train_0041.jpg gt=['hole'] rank=8 score=0.018 area=0.0003 no-spot
+miss set0 train_0041.jpg gt=['hole'] rank=9 score=0.016 area=0.0002 no-spot
+miss set0 train_0041.jpg gt=['hole'] rank=10 score=0.016 area=0.0221 no-spot
+miss set0 train_0043.jpg gt=['print'] rank=1 score=0.057 area=0.1470 no-spot
+miss set0 train_0043.jpg gt=['print'] rank=2 score=0.025 area=0.0741 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=1 score=0.268 area=0.0002 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=2 score=0.261 area=0.0002 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=3 score=0.249 area=0.0003 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=4 score=0.212 area=0.0266 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=5 score=0.195 area=0.0002 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=6 score=0.185 area=0.0002 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=7 score=0.185 area=0.0001 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=8 score=0.170 area=0.0001 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=9 score=0.154 area=0.0004 no-spot
+miss set0 train_0044.jpg gt=['crack'] rank=10 score=0.150 area=0.0001 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=1 score=0.047 area=0.1503 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=2 score=0.022 area=0.0033 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=3 score=0.019 area=0.0006 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=4 score=0.018 area=0.0039 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=5 score=0.018 area=0.0308 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=6 score=0.017 area=0.0004 no-spot
+miss set0 train_0045.jpg gt=['good'] rank=7 score=0.015 area=0.0022 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=1 score=0.265 area=0.0004 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=2 score=0.139 area=0.0001 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=3 score=0.132 area=0.0002 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=4 score=0.121 area=0.0002 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=5 score=0.117 area=0.0001 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=6 score=0.117 area=0.0001 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=7 score=0.104 area=0.0002 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=8 score=0.093 area=0.0364 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=9 score=0.092 area=0.0005 no-spot
+miss set0 train_0050.jpg gt=['crack'] rank=10 score=0.088 area=0.0001 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=1 score=0.127 area=0.0141 r/box=0.59 circ=0.34 fill=0.20
+miss set0 train_0051.jpg gt=['crack'] rank=2 score=0.063 area=0.0028 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=3 score=0.031 area=0.0002 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=4 score=0.024 area=0.0050 r/box=0.59 circ=0.45 fill=0.28
+miss set0 train_0051.jpg gt=['crack'] rank=5 score=0.023 area=0.0015 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=6 score=0.020 area=0.0026 r/box=0.25 circ=0.55 fill=0.33
+miss set0 train_0051.jpg gt=['crack'] rank=7 score=0.020 area=0.0002 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=8 score=0.018 area=0.0054 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=9 score=0.015 area=0.0017 no-spot
+miss set0 train_0051.jpg gt=['crack'] rank=10 score=0.015 area=0.0024 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=1 score=0.119 area=0.0208 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=2 score=0.098 area=0.1412 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=3 score=0.058 area=0.0032 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=4 score=0.037 area=0.0003 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=5 score=0.033 area=0.0007 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=6 score=0.033 area=0.0003 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=7 score=0.026 area=0.0005 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=8 score=0.024 area=0.0003 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=9 score=0.024 area=0.0007 no-spot
+miss set0 train_0053.jpg gt=['cut', 'cut'] rank=10 score=0.021 area=0.0009 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=1 score=0.048 area=0.0019 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=2 score=0.044 area=0.1216 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=3 score=0.035 area=0.0026 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=4 score=0.034 area=0.0016 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=5 score=0.032 area=0.0012 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=6 score=0.026 area=0.0006 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=7 score=0.019 area=0.0004 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=8 score=0.019 area=0.0005 no-spot
+miss set0 train_0056.jpg gt=['good'] rank=9 score=0.016 area=0.0014 no-spot
+HIT  set0 train_0069.jpg gt=['hole'] rank=1 score=0.280 area=0.0449 r/box=0.32 circ=0.42 fill=0.47
+miss set0 train_0069.jpg gt=['hole'] rank=2 score=0.074 area=0.0897 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=3 score=0.062 area=0.0004 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=4 score=0.051 area=0.0009 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=5 score=0.049 area=0.4898 r/box=0.10 circ=0.42 fill=0.47
+miss set0 train_0069.jpg gt=['hole'] rank=6 score=0.046 area=0.0032 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=7 score=0.035 area=0.0001 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=8 score=0.033 area=0.0003 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=9 score=0.032 area=0.0030 no-spot
+miss set0 train_0069.jpg gt=['hole'] rank=10 score=0.025 area=0.0010 no-spot
+miss set0 train_0070.jpg gt=['good'] rank=1 score=0.034 area=0.1384 no-spot
+miss set0 train_0070.jpg gt=['good'] rank=2 score=0.024 area=0.0011 no-spot
+miss set0 train_0070.jpg gt=['good'] rank=3 score=0.019 area=0.0010 no-spot
+miss set0 train_0070.jpg gt=['good'] rank=4 score=0.019 area=0.4973 r/box=0.05 circ=0.24 fill=0.29
+miss set0 train_0070.jpg gt=['good'] rank=5 score=0.017 area=0.0004 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=1 score=0.183 area=0.0843 r/box=0.14 circ=0.62 fill=0.39
+miss set0 train_0071.jpg gt=['crack'] rank=2 score=0.128 area=0.0002 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=3 score=0.126 area=0.0003 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=4 score=0.122 area=0.0010 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=5 score=0.111 area=0.0003 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=6 score=0.082 area=0.0003 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=7 score=0.080 area=0.0003 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=8 score=0.077 area=0.0002 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=9 score=0.077 area=0.0005 no-spot
+miss set0 train_0071.jpg gt=['crack'] rank=10 score=0.076 area=0.1044 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=1 score=0.162 area=0.0202 r/box=0.46 circ=0.26 fill=0.30
+miss set0 train_0073.jpg gt=['hole'] rank=2 score=0.144 area=0.0001 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=3 score=0.134 area=0.0001 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=4 score=0.119 area=0.0001 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=5 score=0.113 area=0.0001 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=6 score=0.078 area=0.0002 no-spot
+HIT  set0 train_0073.jpg gt=['hole'] rank=7 score=0.052 area=0.1400 r/box=0.17 circ=0.26 fill=0.30
+miss set0 train_0073.jpg gt=['hole'] rank=8 score=0.037 area=0.0001 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=9 score=0.032 area=0.0001 no-spot
+miss set0 train_0073.jpg gt=['hole'] rank=10 score=0.024 area=0.0003 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=1 score=0.151 area=0.0005 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=2 score=0.110 area=0.0004 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=3 score=0.098 area=0.0044 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=4 score=0.092 area=0.0008 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=5 score=0.090 area=0.0151 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=6 score=0.070 area=0.0038 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=7 score=0.064 area=0.0002 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=8 score=0.061 area=0.0054 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=9 score=0.057 area=0.0734 no-spot
+miss set0 train_0078.jpg gt=['print'] rank=10 score=0.056 area=0.0003 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=1 score=0.089 area=0.0025 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=2 score=0.039 area=0.1070 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=3 score=0.028 area=0.0022 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=4 score=0.027 area=0.0010 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=5 score=0.025 area=0.0001 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=6 score=0.022 area=0.0009 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=7 score=0.022 area=0.0118 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=8 score=0.021 area=0.0013 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=9 score=0.020 area=0.0015 no-spot
+miss set0 train_0083.jpg gt=['print'] rank=10 score=0.018 area=0.0001 no-spot
+miss set0 train_0084.jpg gt=['print'] rank=1 score=0.081 area=0.1451 r/box=0.14 circ=0.23 fill=0.18
+miss set0 train_0084.jpg gt=['print'] rank=2 score=0.051 area=0.0028 no-spot
+miss set0 train_0084.jpg gt=['print'] rank=3 score=0.039 area=0.0118 no-spot
+miss set0 train_0084.jpg gt=['print'] rank=4 score=0.029 area=0.0560 no-spot
+miss set0 train_0084.jpg gt=['print'] rank=5 score=0.015 area=0.0013 no-spot
+miss set0 train_0085.jpg gt=['crack'] rank=1 score=0.084 area=0.0005 r/box=0.69 circ=0.65 fill=0.45
+miss set0 train_0085.jpg gt=['crack'] rank=2 score=0.056 area=0.0052 r/box=0.28 circ=0.65 fill=0.45
+miss set0 train_0085.jpg gt=['crack'] rank=3 score=0.047 area=0.0012 r/box=0.32 circ=0.53 fill=0.34
+miss set0 train_0085.jpg gt=['crack'] rank=4 score=0.037 area=0.0003 no-spot
+miss set0 train_0085.jpg gt=['crack'] rank=5 score=0.034 area=0.0004 no-spot
+miss set0 train_0085.jpg gt=['crack'] rank=6 score=0.034 area=0.1227 r/box=0.05 circ=0.65 fill=0.45
+miss set0 train_0085.jpg gt=['crack'] rank=7 score=0.023 area=0.0141 no-spot
+miss set0 train_0085.jpg gt=['crack'] rank=8 score=0.019 area=0.0002 no-spot
+miss set0 train_0085.jpg gt=['crack'] rank=9 score=0.019 area=0.0092 no-spot
+miss set0 train_0085.jpg gt=['crack'] rank=10 score=0.016 area=0.0001 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=1 score=0.244 area=0.0312 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=2 score=0.083 area=0.0013 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=3 score=0.060 area=0.0063 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=4 score=0.052 area=0.0004 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=5 score=0.051 area=0.1490 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=6 score=0.049 area=0.0048 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=7 score=0.045 area=0.0080 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=8 score=0.041 area=0.0016 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=9 score=0.031 area=0.0021 no-spot
+miss set0 train_0086.jpg gt=['crack'] rank=10 score=0.030 area=0.0018 no-spot
+miss set0 train_0087.jpg gt=['print'] rank=1 score=0.070 area=0.1588 no-spot
+miss set0 train_0087.jpg gt=['print'] rank=2 score=0.039 area=0.0004 no-spot
+miss set0 train_0087.jpg gt=['print'] rank=3 score=0.026 area=0.0241 no-spot
+miss set0 train_0087.jpg gt=['print'] rank=4 score=0.022 area=0.0205 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=1 score=0.187 area=0.0420 r/box=0.07 circ=0.54 fill=0.38
+miss set0 train_0088.jpg gt=['crack'] rank=2 score=0.175 area=0.0006 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=3 score=0.169 area=0.0011 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=4 score=0.089 area=0.0013 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=5 score=0.080 area=0.0004 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=6 score=0.056 area=0.1135 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=7 score=0.037 area=0.0035 r/box=0.22 circ=0.54 fill=0.38
+miss set0 train_0088.jpg gt=['crack'] rank=8 score=0.029 area=0.0001 no-spot
+miss set0 train_0088.jpg gt=['crack'] rank=9 score=0.028 area=0.0030 r/box=0.13 circ=0.73 fill=0.53
+miss set0 train_0088.jpg gt=['crack'] rank=10 score=0.026 area=0.0003 no-spot
+miss set0 train_0089.jpg gt=['hole'] rank=1 score=0.242 area=0.0126 r/box=0.27 circ=0.52 fill=0.48
+miss set0 train_0089.jpg gt=['hole'] rank=2 score=0.165 area=0.0024 r/box=0.57 circ=0.52 fill=0.48
+miss set0 train_0089.jpg gt=['hole'] rank=3 score=0.096 area=0.1430 no-spot
+HIT  set0 train_0089.jpg gt=['hole'] rank=4 score=0.040 area=0.0726 r/box=0.11 circ=0.52 fill=0.48
+miss set0 train_0089.jpg gt=['hole'] rank=5 score=0.036 area=0.0003 no-spot
+miss set0 train_0089.jpg gt=['hole'] rank=6 score=0.031 area=0.0007 no-spot
+miss set0 train_0089.jpg gt=['hole'] rank=7 score=0.029 area=0.0008 no-spot
+miss set0 train_0093.jpg gt=['good'] rank=1 score=0.044 area=0.1465 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=1 score=0.185 area=0.0150 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=2 score=0.105 area=0.1650 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=3 score=0.071 area=0.0002 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=4 score=0.065 area=0.0002 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=5 score=0.060 area=0.0001 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=6 score=0.049 area=0.0003 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=7 score=0.048 area=0.0003 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=8 score=0.046 area=0.0002 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=9 score=0.032 area=0.0003 no-spot
+miss set0 train_0096.jpg gt=['cut'] rank=10 score=0.030 area=0.0003 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=1 score=0.161 area=0.0001 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=2 score=0.142 area=0.0001 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=3 score=0.083 area=0.0001 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=4 score=0.071 area=0.0039 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=5 score=0.067 area=0.0001 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=6 score=0.053 area=0.0002 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=7 score=0.052 area=0.1540 r/box=0.23 circ=0.23 fill=0.14
+miss set0 train_0098.jpg gt=['crack'] rank=8 score=0.045 area=0.0001 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=9 score=0.044 area=0.0002 no-spot
+miss set0 train_0098.jpg gt=['crack'] rank=10 score=0.042 area=0.0001 no-spot
+miss set0 train_0103.jpg gt=['good'] rank=1 score=0.059 area=0.0704 r/box=0.04 circ=0.80 fill=0.67
+miss set0 train_0103.jpg gt=['good'] rank=2 score=0.024 area=0.0014 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=1 score=0.079 area=0.0285 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=2 score=0.072 area=0.1425 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=3 score=0.061 area=0.0412 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=4 score=0.042 area=0.0033 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=5 score=0.037 area=0.0005 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=6 score=0.034 area=0.0005 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=7 score=0.031 area=0.0032 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=8 score=0.021 area=0.0004 no-spot
+miss set0 train_0108.jpg gt=['cut', 'cut'] rank=9 score=0.015 area=0.0002 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=1 score=0.101 area=0.1251 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=2 score=0.086 area=0.0003 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=3 score=0.069 area=0.0002 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=4 score=0.059 area=0.0003 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=5 score=0.054 area=0.0283 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=6 score=0.048 area=0.0003 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=7 score=0.039 area=0.0005 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=8 score=0.035 area=0.0004 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=9 score=0.031 area=0.0004 no-spot
+miss set0 train_0109.jpg gt=['cut'] rank=10 score=0.027 area=0.0018 no-spot
+HIT  set0 train_0110.jpg gt=['hole'] rank=1 score=0.415 area=0.0152 r/box=0.41 circ=0.47 fill=0.53
+miss set0 train_0110.jpg gt=['hole'] rank=2 score=0.047 area=0.1393 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=3 score=0.036 area=0.0001 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=4 score=0.022 area=0.0004 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=5 score=0.020 area=0.0005 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=6 score=0.020 area=0.0013 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=7 score=0.019 area=0.0020 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=8 score=0.019 area=0.0012 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=9 score=0.019 area=0.0032 no-spot
+miss set0 train_0110.jpg gt=['hole'] rank=10 score=0.018 area=0.0002 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=1 score=0.034 area=0.0033 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=2 score=0.032 area=0.0034 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=3 score=0.030 area=0.1000 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=4 score=0.026 area=0.0014 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=5 score=0.024 area=0.0017 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=6 score=0.024 area=0.0005 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=7 score=0.022 area=0.0037 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=8 score=0.022 area=0.0032 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=9 score=0.019 area=0.0007 no-spot
+miss set0 train_0113.jpg gt=['print'] rank=10 score=0.015 area=0.0004 no-spot
+miss set0 train_0118.jpg gt=['cut'] rank=1 score=0.042 area=0.1129 no-spot
+miss set0 train_0118.jpg gt=['cut'] rank=2 score=0.035 area=0.0327 no-spot
+miss set0 train_0118.jpg gt=['cut'] rank=3 score=0.026 area=0.0003 no-spot
+miss set0 train_0119.jpg gt=['good'] rank=1 score=0.031 area=0.0956 no-spot
+miss set0 train_0119.jpg gt=['good'] rank=2 score=0.025 area=0.0017 no-spot
+miss set0 train_0119.jpg gt=['good'] rank=3 score=0.024 area=0.0023 no-spot
+miss set0 train_0119.jpg gt=['good'] rank=4 score=0.016 area=0.0007 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=1 score=0.082 area=0.0275 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=2 score=0.039 area=0.0002 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=3 score=0.030 area=0.0005 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=4 score=0.026 area=0.0002 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=5 score=0.021 area=0.1114 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=6 score=0.019 area=0.0007 no-spot
+miss set0 train_0128.jpg gt=['cut'] rank=7 score=0.016 area=0.0002 no-spot
+miss set0 train_0131.jpg gt=['hole'] rank=1 score=0.216 area=0.0119 r/box=0.10 circ=0.68 fill=0.51
+miss set0 train_0131.jpg gt=['hole'] rank=2 score=0.148 area=0.0025 r/box=0.22 circ=0.68 fill=0.51
+miss set0 train_0131.jpg gt=['hole'] rank=3 score=0.042 area=0.1680 no-spot
+miss set0 train_0131.jpg gt=['hole'] rank=4 score=0.025 area=0.0001 no-spot
+HIT  set0 train_0131.jpg gt=['hole'] rank=5 score=0.022 area=0.1038 r/box=0.04 circ=0.68 fill=0.51
+miss set0 train_0132.jpg gt=['good'] rank=1 score=0.059 area=0.1426 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=2 score=0.053 area=0.0003 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=3 score=0.035 area=0.0164 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=4 score=0.033 area=0.0001 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=5 score=0.026 area=0.0026 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=6 score=0.024 area=0.0012 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=7 score=0.021 area=0.0008 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=8 score=0.021 area=0.0015 no-spot
+miss set0 train_0132.jpg gt=['good'] rank=9 score=0.017 area=0.0004 no-spot
+miss set0 train_0136.jpg gt=['good'] rank=1 score=0.065 area=0.0002 no-spot
+miss set0 train_0136.jpg gt=['good'] rank=2 score=0.036 area=0.1190 no-spot
+miss set0 train_0136.jpg gt=['good'] rank=3 score=0.032 area=0.0001 no-spot
+miss set0 train_0149.jpg gt=['good'] rank=1 score=0.069 area=0.0004 no-spot
+miss set0 train_0149.jpg gt=['good'] rank=2 score=0.040 area=0.1279 no-spot
+miss set0 train_0153.jpg gt=['good'] rank=1 score=0.031 area=0.1638 no-spot
+miss set0 train_0153.jpg gt=['good'] rank=2 score=0.016 area=0.0007 no-spot
+miss set0 train_0154.jpg gt=['print'] rank=1 score=0.044 area=0.0848 no-spot
+miss set0 train_0154.jpg gt=['print'] rank=2 score=0.036 area=0.0009 r/box=0.58 circ=0.66 fill=0.35
+miss set0 train_0154.jpg gt=['print'] rank=3 score=0.026 area=0.0008 no-spot
+miss set0 train_0154.jpg gt=['print'] rank=4 score=0.019 area=0.0001 no-spot
+miss set0 train_0154.jpg gt=['print'] rank=5 score=0.017 area=0.0006 no-spot
+miss set0 train_0154.jpg gt=['print'] rank=6 score=0.017 area=0.0025 r/box=0.35 circ=0.57 fill=0.34
+miss set0 train_0154.jpg gt=['print'] rank=7 score=0.016 area=0.0183 no-spot
+miss set0 train_0154.jpg gt=['print'] rank=8 score=0.016 area=0.4157 r/box=0.03 circ=0.57 fill=0.34
+miss set0 train_0155.jpg gt=['good'] rank=1 score=0.033 area=0.0014 no-spot
+miss set0 train_0155.jpg gt=['good'] rank=2 score=0.022 area=0.0003 no-spot
+miss set0 train_0155.jpg gt=['good'] rank=3 score=0.021 area=0.0010 no-spot
+miss set0 train_0155.jpg gt=['good'] rank=4 score=0.016 area=0.0573 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=1 score=0.136 area=0.0125 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=2 score=0.051 area=0.1164 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=3 score=0.047 area=0.0003 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=4 score=0.034 area=0.0002 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=5 score=0.018 area=0.4506 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=6 score=0.016 area=0.0012 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=7 score=0.015 area=0.0013 no-spot
+miss set0 train_0163.jpg gt=['cut'] rank=8 score=0.015 area=0.0018 no-spot
+miss set0 train_0164.jpg gt=['good'] rank=1 score=0.058 area=0.1511 no-spot
+miss set0 train_0164.jpg gt=['good'] rank=2 score=0.018 area=0.0058 no-spot
+miss set0 train_0164.jpg gt=['good'] rank=3 score=0.017 area=0.0001 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=1 score=0.063 area=0.1845 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=2 score=0.041 area=0.0147 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=3 score=0.037 area=0.0017 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=4 score=0.029 area=0.0009 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=5 score=0.022 area=0.0009 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=6 score=0.020 area=0.0013 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=7 score=0.018 area=0.0004 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=8 score=0.017 area=0.0013 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=9 score=0.017 area=0.0004 no-spot
+miss set0 train_0170.jpg gt=['good'] rank=10 score=0.015 area=0.0003 no-spot
+miss set0 train_0174.jpg gt=['good'] rank=1 score=0.062 area=0.1261 no-spot
+miss set0 train_0174.jpg gt=['good'] rank=2 score=0.045 area=0.0004 no-spot
+miss set0 train_0174.jpg gt=['good'] rank=3 score=0.037 area=0.0003 no-spot
+miss set0 train_0174.jpg gt=['good'] rank=4 score=0.022 area=0.0004 no-spot
+miss set0 train_0174.jpg gt=['good'] rank=5 score=0.017 area=0.4299 no-spot
+miss set0 train_0176.jpg gt=['good'] rank=1 score=0.037 area=0.0006 no-spot
+miss set0 train_0176.jpg gt=['good'] rank=2 score=0.032 area=0.0018 no-spot
+miss set0 train_0176.jpg gt=['good'] rank=3 score=0.030 area=0.1325 r/box=0.02 circ=0.82 fill=0.60
+miss set0 train_0176.jpg gt=['good'] rank=4 score=0.024 area=0.0005 no-spot
+miss set0 train_0178.jpg gt=['print'] rank=1 score=0.094 area=0.1420 r/box=0.02 circ=0.71 fill=0.60
+miss set0 train_0178.jpg gt=['print'] rank=2 score=0.027 area=0.0963 no-spot
+miss set0 train_0178.jpg gt=['print'] rank=3 score=0.019 area=0.0005 no-spot
+miss set0 train_0178.jpg gt=['print'] rank=4 score=0.016 area=0.0026 no-spot
+miss set1 train_0001.jpg gt=['good'] rank=1 score=0.047 area=0.1006 no-spot
+miss set1 train_0001.jpg gt=['good'] rank=2 score=0.045 area=0.0003 no-spot
+miss set1 train_0001.jpg gt=['good'] rank=3 score=0.016 area=0.0009 no-spot
+miss set1 train_0001.jpg gt=['good'] rank=4 score=0.015 area=0.0013 no-spot
+HIT  set1 train_0003.jpg gt=['hole'] rank=1 score=0.334 area=0.0024 r/box=0.22 circ=0.75 fill=0.49
+miss set1 train_0003.jpg gt=['hole'] rank=2 score=0.044 area=0.0920 r/box=0.24 circ=0.30 fill=0.24
+miss set1 train_0003.jpg gt=['hole'] rank=3 score=0.023 area=0.0003 no-spot
+miss set1 train_0003.jpg gt=['hole'] rank=4 score=0.021 area=0.0006 r/box=0.44 circ=0.75 fill=0.49
+HIT  set1 train_0006.jpg gt=['hole'] rank=1 score=0.299 area=0.0140 r/box=0.45 circ=0.43 fill=0.49
+miss set1 train_0006.jpg gt=['hole'] rank=2 score=0.029 area=0.1683 no-spot
+miss set1 train_0006.jpg gt=['hole'] rank=3 score=0.026 area=0.0002 no-spot
+miss set1 train_0006.jpg gt=['hole'] rank=4 score=0.024 area=0.0003 no-spot
+miss set1 train_0006.jpg gt=['hole'] rank=5 score=0.019 area=0.0005 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=1 score=0.121 area=0.0007 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=2 score=0.116 area=0.0004 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=3 score=0.107 area=0.0005 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=4 score=0.096 area=0.0005 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=5 score=0.096 area=0.0013 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=6 score=0.095 area=0.0004 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=7 score=0.067 area=0.2423 r/box=0.38 circ=0.11 fill=0.07
+miss set1 train_0007.jpg gt=['crack'] rank=8 score=0.066 area=0.0008 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=9 score=0.054 area=0.0002 no-spot
+miss set1 train_0007.jpg gt=['crack'] rank=10 score=0.051 area=0.0005 no-spot
+miss set1 train_0010.jpg gt=['good'] rank=1 score=0.029 area=0.0934 r/box=0.23 circ=0.21 fill=0.32
+miss set1 train_0011.jpg gt=['cut'] rank=1 score=0.134 area=0.0147 no-spot
+miss set1 train_0011.jpg gt=['cut'] rank=2 score=0.051 area=0.1490 no-spot
+miss set1 train_0011.jpg gt=['cut'] rank=3 score=0.048 area=0.0003 no-spot
+miss set1 train_0011.jpg gt=['cut'] rank=4 score=0.022 area=0.0003 no-spot
+miss set1 train_0011.jpg gt=['cut'] rank=5 score=0.018 area=0.0005 no-spot
+miss set1 train_0011.jpg gt=['cut'] rank=6 score=0.016 area=0.4980 r/box=0.01 circ=0.70 fill=0.51
+miss set1 train_0011.jpg gt=['cut'] rank=7 score=0.015 area=0.0001 no-spot
+miss set1 train_0011.jpg gt=['cut'] rank=8 score=0.015 area=0.0004 no-spot
+HIT  set1 train_0012.jpg gt=['hole'] rank=1 score=0.413 area=0.0104 r/box=0.38 circ=0.73 fill=0.71
+miss set1 train_0012.jpg gt=['hole'] rank=2 score=0.064 area=0.0004 no-spot
+miss set1 train_0012.jpg gt=['hole'] rank=3 score=0.049 area=0.0010 no-spot
+miss set1 train_0012.jpg gt=['hole'] rank=4 score=0.031 area=0.4335 r/box=0.06 circ=0.73 fill=0.71
+miss set1 train_0012.jpg gt=['hole'] rank=5 score=0.023 area=0.1071 r/box=0.05 circ=0.56 fill=0.41
+miss set1 train_0012.jpg gt=['hole'] rank=6 score=0.022 area=0.0004 no-spot
+miss set1 train_0012.jpg gt=['hole'] rank=7 score=0.020 area=0.0003 no-spot
+miss set1 train_0014.jpg gt=['good'] rank=1 score=0.074 area=0.0036 r/box=0.17 circ=0.62 fill=0.50
+miss set1 train_0014.jpg gt=['good'] rank=2 score=0.043 area=0.0018 r/box=0.25 circ=0.62 fill=0.50
+miss set1 train_0014.jpg gt=['good'] rank=3 score=0.042 area=0.1181 r/box=0.04 circ=0.62 fill=0.50
+miss set1 train_0015.jpg gt=['print'] rank=1 score=0.061 area=0.1816 no-spot
+miss set1 train_0015.jpg gt=['print'] rank=2 score=0.036 area=0.0589 no-spot
+miss set1 train_0015.jpg gt=['print'] rank=3 score=0.021 area=0.0034 no-spot
+miss set1 train_0015.jpg gt=['print'] rank=4 score=0.018 area=0.0031 no-spot
+miss set1 train_0015.jpg gt=['print'] rank=5 score=0.016 area=0.0012 no-spot
+miss set1 train_0018.jpg gt=['good'] rank=1 score=0.059 area=0.0002 no-spot
+miss set1 train_0018.jpg gt=['good'] rank=2 score=0.032 area=0.1033 r/box=0.10 circ=0.50 fill=0.37
+miss set1 train_0018.jpg gt=['good'] rank=3 score=0.018 area=0.0013 no-spot
+miss set1 train_0018.jpg gt=['good'] rank=4 score=0.018 area=0.0013 no-spot
+miss set1 train_0026.jpg gt=['cut'] rank=1 score=0.084 area=0.1126 no-spot
+miss set1 train_0026.jpg gt=['cut'] rank=2 score=0.043 area=0.0003 no-spot
+miss set1 train_0026.jpg gt=['cut'] rank=3 score=0.042 area=0.0860 r/box=0.24 circ=0.27 fill=0.14
+miss set1 train_0026.jpg gt=['cut'] rank=4 score=0.029 area=0.0004 no-spot
+miss set1 train_0026.jpg gt=['cut'] rank=5 score=0.017 area=0.4892 r/box=0.08 circ=0.27 fill=0.14
+miss set1 train_0026.jpg gt=['cut'] rank=6 score=0.016 area=0.0009 no-spot
+miss set1 train_0026.jpg gt=['cut'] rank=7 score=0.015 area=0.0008 no-spot
+miss set1 train_0026.jpg gt=['cut'] rank=8 score=0.015 area=0.0008 no-spot
+HIT  set1 train_0041.jpg gt=['hole'] rank=1 score=0.271 area=0.0210 r/box=0.38 circ=0.38 fill=0.57
+miss set1 train_0041.jpg gt=['hole'] rank=2 score=0.143 area=0.1677 r/box=0.16 circ=0.38 fill=0.57
+miss set1 train_0041.jpg gt=['hole'] rank=3 score=0.110 area=0.0060 r/box=0.70 circ=0.38 fill=0.57
+miss set1 train_0041.jpg gt=['hole'] rank=4 score=0.059 area=0.0002 no-spot
+miss set1 train_0041.jpg gt=['hole'] rank=5 score=0.055 area=0.0022 no-spot
+miss set1 train_0041.jpg gt=['hole'] rank=6 score=0.029 area=0.0002 no-spot
+miss set1 train_0041.jpg gt=['hole'] rank=7 score=0.025 area=0.0002 no-spot
+miss set1 train_0041.jpg gt=['hole'] rank=8 score=0.023 area=0.0002 no-spot
+miss set1 train_0041.jpg gt=['hole'] rank=9 score=0.022 area=0.0147 no-spot
+miss set1 train_0041.jpg gt=['hole'] rank=10 score=0.022 area=0.0001 no-spot
+miss set1 train_0043.jpg gt=['print'] rank=1 score=0.038 area=0.1432 no-spot
+miss set1 train_0043.jpg gt=['print'] rank=2 score=0.016 area=0.0824 no-spot
+miss set1 train_0043.jpg gt=['print'] rank=3 score=0.016 area=0.0005 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=1 score=0.264 area=0.0002 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=2 score=0.261 area=0.0002 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=3 score=0.258 area=0.0003 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=4 score=0.208 area=0.0002 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=5 score=0.197 area=0.0001 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=6 score=0.194 area=0.0002 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=7 score=0.180 area=0.0001 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=8 score=0.172 area=0.0001 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=9 score=0.171 area=0.0002 no-spot
+miss set1 train_0044.jpg gt=['crack'] rank=10 score=0.169 area=0.0001 no-spot
+miss set1 train_0045.jpg gt=['good'] rank=1 score=0.039 area=0.1528 no-spot
+miss set1 train_0045.jpg gt=['good'] rank=2 score=0.036 area=0.0023 no-spot
+miss set1 train_0045.jpg gt=['good'] rank=3 score=0.024 area=0.0034 no-spot
+miss set1 train_0045.jpg gt=['good'] rank=4 score=0.023 area=0.0006 no-spot
+miss set1 train_0045.jpg gt=['good'] rank=5 score=0.019 area=0.0029 no-spot
+miss set1 train_0045.jpg gt=['good'] rank=6 score=0.016 area=0.0068 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=1 score=0.238 area=0.0003 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=2 score=0.162 area=0.0002 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=3 score=0.153 area=0.0001 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=4 score=0.116 area=0.0363 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=5 score=0.113 area=0.0003 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=6 score=0.112 area=0.0001 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=7 score=0.110 area=0.0002 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=8 score=0.107 area=0.0013 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=9 score=0.094 area=0.0014 no-spot
+miss set1 train_0050.jpg gt=['crack'] rank=10 score=0.094 area=0.4975 r/box=0.13 circ=0.22 fill=0.13
+miss set1 train_0051.jpg gt=['crack'] rank=1 score=0.139 area=0.0138 r/box=0.61 circ=0.34 fill=0.20
+miss set1 train_0051.jpg gt=['crack'] rank=2 score=0.029 area=0.0049 r/box=0.59 circ=0.45 fill=0.28
+miss set1 train_0051.jpg gt=['crack'] rank=3 score=0.025 area=0.0003 no-spot
+miss set1 train_0051.jpg gt=['crack'] rank=4 score=0.020 area=0.0779 r/box=0.30 circ=0.20 fill=0.19
+miss set1 train_0051.jpg gt=['crack'] rank=5 score=0.019 area=0.0017 no-spot
+miss set1 train_0051.jpg gt=['crack'] rank=6 score=0.019 area=0.0032 no-spot
+miss set1 train_0051.jpg gt=['crack'] rank=7 score=0.019 area=0.0009 no-spot
+miss set1 train_0051.jpg gt=['crack'] rank=8 score=0.016 area=0.0015 r/box=0.38 circ=0.55 fill=0.33
+miss set1 train_0051.jpg gt=['crack'] rank=9 score=0.016 area=0.0001 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=1 score=0.040 area=0.0004 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=2 score=0.035 area=0.0009 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=3 score=0.033 area=0.2546 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=4 score=0.029 area=0.0207 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=5 score=0.026 area=0.0003 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=6 score=0.025 area=0.0004 no-spot
+miss set1 train_0053.jpg gt=['cut', 'cut'] rank=7 score=0.018 area=0.0028 no-spot
+miss set1 train_0056.jpg gt=['good'] rank=1 score=0.043 area=0.1192 r/box=0.02 circ=0.75 fill=0.59
+miss set1 train_0056.jpg gt=['good'] rank=2 score=0.034 area=0.0017 no-spot
+miss set1 train_0056.jpg gt=['good'] rank=3 score=0.032 area=0.0021 no-spot
+miss set1 train_0056.jpg gt=['good'] rank=4 score=0.024 area=0.0016 no-spot
+miss set1 train_0056.jpg gt=['good'] rank=5 score=0.019 area=0.0011 no-spot
+miss set1 train_0056.jpg gt=['good'] rank=6 score=0.016 area=0.0005 no-spot
+HIT  set1 train_0069.jpg gt=['hole'] rank=1 score=0.361 area=0.0457 r/box=0.32 circ=0.42 fill=0.47
+miss set1 train_0069.jpg gt=['hole'] rank=2 score=0.061 area=0.0912 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=3 score=0.059 area=0.4897 r/box=0.10 circ=0.42 fill=0.47
+miss set1 train_0069.jpg gt=['hole'] rank=4 score=0.051 area=0.0004 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=5 score=0.040 area=0.0026 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=6 score=0.036 area=0.0034 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=7 score=0.035 area=0.0001 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=8 score=0.030 area=0.0043 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=9 score=0.027 area=0.0011 no-spot
+miss set1 train_0069.jpg gt=['hole'] rank=10 score=0.026 area=0.0003 no-spot
+miss set1 train_0070.jpg gt=['good'] rank=1 score=0.026 area=0.1402 no-spot
+miss set1 train_0070.jpg gt=['good'] rank=2 score=0.017 area=0.0011 no-spot
+miss set1 train_0070.jpg gt=['good'] rank=3 score=0.016 area=0.0011 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=1 score=0.131 area=0.0003 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=2 score=0.130 area=0.0860 r/box=0.14 circ=0.62 fill=0.39
+miss set1 train_0071.jpg gt=['crack'] rank=3 score=0.099 area=0.0009 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=4 score=0.088 area=0.0003 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=5 score=0.082 area=0.0002 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=6 score=0.079 area=0.0005 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=7 score=0.072 area=0.0004 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=8 score=0.068 area=0.1040 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=9 score=0.068 area=0.0003 no-spot
+miss set1 train_0071.jpg gt=['crack'] rank=10 score=0.057 area=0.0006 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=1 score=0.156 area=0.0213 r/box=0.46 circ=0.24 fill=0.30
+miss set1 train_0073.jpg gt=['hole'] rank=2 score=0.109 area=0.0001 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=3 score=0.103 area=0.0002 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=4 score=0.086 area=0.0001 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=5 score=0.085 area=0.0001 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=6 score=0.056 area=0.0002 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=7 score=0.046 area=0.1260 no-spot
+miss set1 train_0073.jpg gt=['hole'] rank=8 score=0.035 area=0.0001 no-spot
+HIT  set1 train_0073.jpg gt=['hole'] rank=9 score=0.033 area=0.1463 r/box=0.17 circ=0.24 fill=0.30
+miss set1 train_0073.jpg gt=['hole'] rank=10 score=0.016 area=0.0003 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=1 score=0.151 area=0.0005 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=2 score=0.148 area=0.0004 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=3 score=0.081 area=0.0002 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=4 score=0.073 area=0.0007 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=5 score=0.054 area=0.0003 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=6 score=0.052 area=0.0004 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=7 score=0.051 area=0.0734 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=8 score=0.049 area=0.0046 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=9 score=0.044 area=0.0002 no-spot
+miss set1 train_0078.jpg gt=['print'] rank=10 score=0.041 area=0.0003 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=1 score=0.078 area=0.0025 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=2 score=0.070 area=0.0005 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=3 score=0.042 area=0.0008 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=4 score=0.035 area=0.1093 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=5 score=0.029 area=0.0004 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=6 score=0.023 area=0.0119 no-spot
+miss set1 train_0083.jpg gt=['print'] rank=7 score=0.021 area=0.0083 no-spot
+miss set1 train_0084.jpg gt=['print'] rank=1 score=0.082 area=0.1477 r/box=0.14 circ=0.23 fill=0.18
+miss set1 train_0084.jpg gt=['print'] rank=2 score=0.041 area=0.0028 no-spot
+miss set1 train_0084.jpg gt=['print'] rank=3 score=0.037 area=0.0114 no-spot
+miss set1 train_0084.jpg gt=['print'] rank=4 score=0.031 area=0.0593 no-spot
+miss set1 train_0084.jpg gt=['print'] rank=5 score=0.021 area=0.0009 no-spot
+miss set1 train_0084.jpg gt=['print'] rank=6 score=0.020 area=0.0006 no-spot
+miss set1 train_0084.jpg gt=['print'] rank=7 score=0.018 area=0.0013 no-spot
+miss set1 train_0085.jpg gt=['crack'] rank=1 score=0.102 area=0.0005 r/box=0.66 circ=0.65 fill=0.45
+miss set1 train_0085.jpg gt=['crack'] rank=2 score=0.068 area=0.0046 r/box=0.30 circ=0.65 fill=0.45
+miss set1 train_0085.jpg gt=['crack'] rank=3 score=0.062 area=0.0006 r/box=0.51 circ=0.53 fill=0.34
+miss set1 train_0085.jpg gt=['crack'] rank=4 score=0.054 area=0.1174 r/box=0.05 circ=0.65 fill=0.45
+miss set1 train_0085.jpg gt=['crack'] rank=5 score=0.038 area=0.0001 no-spot
+miss set1 train_0085.jpg gt=['crack'] rank=6 score=0.028 area=0.0004 no-spot
+miss set1 train_0085.jpg gt=['crack'] rank=7 score=0.025 area=0.0003 no-spot
+miss set1 train_0085.jpg gt=['crack'] rank=8 score=0.025 area=0.4249 r/box=0.02 circ=0.65 fill=0.45
+miss set1 train_0085.jpg gt=['crack'] rank=9 score=0.025 area=0.0557 r/box=0.06 circ=0.65 fill=0.45
+miss set1 train_0085.jpg gt=['crack'] rank=10 score=0.020 area=0.0087 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=1 score=0.155 area=0.0315 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=2 score=0.040 area=0.0004 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=3 score=0.030 area=0.0030 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=4 score=0.030 area=0.1460 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=5 score=0.025 area=0.0005 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=6 score=0.023 area=0.0007 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=7 score=0.021 area=0.0009 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=8 score=0.020 area=0.0017 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=9 score=0.019 area=0.0013 no-spot
+miss set1 train_0086.jpg gt=['crack'] rank=10 score=0.019 area=0.0002 no-spot
+miss set1 train_0087.jpg gt=['print'] rank=1 score=0.061 area=0.1574 r/box=0.01 circ=0.75 fill=0.59
+miss set1 train_0087.jpg gt=['print'] rank=2 score=0.032 area=0.0005 no-spot
+miss set1 train_0087.jpg gt=['print'] rank=3 score=0.026 area=0.0503 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=1 score=0.169 area=0.0394 r/box=0.07 circ=0.54 fill=0.38
+miss set1 train_0088.jpg gt=['crack'] rank=2 score=0.133 area=0.0012 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=3 score=0.129 area=0.0006 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=4 score=0.083 area=0.0004 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=5 score=0.083 area=0.0013 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=6 score=0.046 area=0.1168 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=7 score=0.033 area=0.0023 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=8 score=0.028 area=0.0027 r/box=0.23 circ=0.54 fill=0.38
+miss set1 train_0088.jpg gt=['crack'] rank=9 score=0.023 area=0.0003 no-spot
+miss set1 train_0088.jpg gt=['crack'] rank=10 score=0.022 area=0.0096 r/box=0.10 circ=0.71 fill=0.51
+miss set1 train_0089.jpg gt=['hole'] rank=1 score=0.189 area=0.0129 r/box=0.27 circ=0.53 fill=0.46
+miss set1 train_0089.jpg gt=['hole'] rank=2 score=0.170 area=0.0026 r/box=0.55 circ=0.53 fill=0.46
+miss set1 train_0089.jpg gt=['hole'] rank=3 score=0.088 area=0.1436 no-spot
+HIT  set1 train_0089.jpg gt=['hole'] rank=4 score=0.040 area=0.0738 r/box=0.11 circ=0.53 fill=0.46
+miss set1 train_0089.jpg gt=['hole'] rank=5 score=0.031 area=0.0003 no-spot
+miss set1 train_0089.jpg gt=['hole'] rank=6 score=0.025 area=0.0007 no-spot
+miss set1 train_0093.jpg gt=['good'] rank=1 score=0.036 area=0.1453 no-spot
+miss set1 train_0093.jpg gt=['good'] rank=2 score=0.025 area=0.5282 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=1 score=0.139 area=0.0159 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=2 score=0.073 area=0.1602 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=3 score=0.063 area=0.0002 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=4 score=0.062 area=0.0002 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=5 score=0.048 area=0.0001 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=6 score=0.041 area=0.0003 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=7 score=0.033 area=0.0006 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=8 score=0.029 area=0.0003 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=9 score=0.025 area=0.0003 no-spot
+miss set1 train_0096.jpg gt=['cut'] rank=10 score=0.020 area=0.0021 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=1 score=0.097 area=0.0001 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=2 score=0.082 area=0.0001 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=3 score=0.065 area=0.1490 r/box=0.23 circ=0.23 fill=0.14
+miss set1 train_0098.jpg gt=['crack'] rank=4 score=0.057 area=0.0017 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=5 score=0.054 area=0.0046 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=6 score=0.054 area=0.0002 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=7 score=0.052 area=0.0001 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=8 score=0.050 area=0.0001 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=9 score=0.046 area=0.0001 no-spot
+miss set1 train_0098.jpg gt=['crack'] rank=10 score=0.045 area=0.0001 no-spot
+miss set1 train_0103.jpg gt=['good'] rank=1 score=0.051 area=0.0703 r/box=0.05 circ=0.80 fill=0.65
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=1 score=0.093 area=0.0298 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=2 score=0.082 area=0.0414 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=3 score=0.060 area=0.1479 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=4 score=0.036 area=0.0032 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=5 score=0.032 area=0.0008 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=6 score=0.028 area=0.0017 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=7 score=0.028 area=0.0024 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=8 score=0.019 area=0.0021 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=9 score=0.016 area=0.0001 no-spot
+miss set1 train_0108.jpg gt=['cut', 'cut'] rank=10 score=0.016 area=0.0004 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=1 score=0.125 area=0.1253 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=2 score=0.085 area=0.0002 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=3 score=0.071 area=0.0002 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=4 score=0.057 area=0.0291 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=5 score=0.055 area=0.0003 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=6 score=0.049 area=0.0003 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=7 score=0.037 area=0.0004 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=8 score=0.036 area=0.0004 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=9 score=0.032 area=0.0004 no-spot
+miss set1 train_0109.jpg gt=['cut'] rank=10 score=0.029 area=0.0007 no-spot
+HIT  set1 train_0110.jpg gt=['hole'] rank=1 score=0.374 area=0.0150 r/box=0.40 circ=0.47 fill=0.54
+miss set1 train_0110.jpg gt=['hole'] rank=2 score=0.039 area=0.1344 no-spot
+miss set1 train_0110.jpg gt=['hole'] rank=3 score=0.022 area=0.0001 no-spot
+miss set1 train_0110.jpg gt=['hole'] rank=4 score=0.019 area=0.0001 no-spot
+miss set1 train_0110.jpg gt=['hole'] rank=5 score=0.018 area=0.0005 no-spot
+miss set1 train_0110.jpg gt=['hole'] rank=6 score=0.017 area=0.0005 no-spot
+miss set1 train_0110.jpg gt=['hole'] rank=7 score=0.016 area=0.0004 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=1 score=0.030 area=0.0036 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=2 score=0.025 area=0.0033 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=3 score=0.025 area=0.1002 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=4 score=0.023 area=0.0041 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=5 score=0.020 area=0.0034 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=6 score=0.019 area=0.0019 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=7 score=0.017 area=0.0019 no-spot
+miss set1 train_0113.jpg gt=['print'] rank=8 score=0.015 area=0.0008 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=1 score=0.068 area=0.1169 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=2 score=0.068 area=0.0324 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=3 score=0.036 area=0.0002 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=4 score=0.030 area=0.0003 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=5 score=0.026 area=0.4777 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=6 score=0.021 area=0.0002 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=7 score=0.020 area=0.0002 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=8 score=0.020 area=0.0003 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=9 score=0.018 area=0.0003 no-spot
+miss set1 train_0118.jpg gt=['cut'] rank=10 score=0.015 area=0.0003 no-spot
+miss set1 train_0119.jpg gt=['good'] rank=1 score=0.038 area=0.0934 no-spot
+miss set1 train_0119.jpg gt=['good'] rank=2 score=0.029 area=0.0020 no-spot
+miss set1 train_0119.jpg gt=['good'] rank=3 score=0.025 area=0.0016 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=1 score=0.078 area=0.0273 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=2 score=0.048 area=0.1145 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=3 score=0.043 area=0.0007 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=4 score=0.030 area=0.0003 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=5 score=0.024 area=0.0003 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=6 score=0.018 area=0.0004 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=7 score=0.015 area=0.0002 no-spot
+miss set1 train_0128.jpg gt=['cut'] rank=8 score=0.015 area=0.0052 no-spot
+miss set1 train_0131.jpg gt=['hole'] rank=1 score=0.196 area=0.0024 r/box=0.21 circ=0.68 fill=0.51
+miss set1 train_0131.jpg gt=['hole'] rank=2 score=0.167 area=0.0122 r/box=0.09 circ=0.68 fill=0.51
+miss set1 train_0131.jpg gt=['hole'] rank=3 score=0.050 area=0.1739 no-spot
+miss set1 train_0131.jpg gt=['hole'] rank=4 score=0.031 area=0.0001 no-spot
+HIT  set1 train_0131.jpg gt=['hole'] rank=5 score=0.028 area=0.1003 r/box=0.05 circ=0.68 fill=0.51
+miss set1 train_0131.jpg gt=['hole'] rank=6 score=0.020 area=0.0029 no-spot
+miss set1 train_0131.jpg gt=['hole'] rank=7 score=0.019 area=0.0297 no-spot
+miss set1 train_0131.jpg gt=['hole'] rank=8 score=0.019 area=0.0003 no-spot
+miss set1 train_0131.jpg gt=['hole'] rank=9 score=0.018 area=0.0017 no-spot
+miss set1 train_0131.jpg gt=['hole'] rank=10 score=0.017 area=0.9734 r/box=0.01 circ=0.68 fill=0.51
+miss set1 train_0132.jpg gt=['good'] rank=1 score=0.052 area=0.0003 no-spot
+miss set1 train_0132.jpg gt=['good'] rank=2 score=0.045 area=0.1465 no-spot
+miss set1 train_0132.jpg gt=['good'] rank=3 score=0.026 area=0.0003 no-spot
+miss set1 train_0132.jpg gt=['good'] rank=4 score=0.018 area=0.0002 no-spot
+miss set1 train_0132.jpg gt=['good'] rank=5 score=0.018 area=0.0034 no-spot
+miss set1 train_0132.jpg gt=['good'] rank=6 score=0.016 area=0.0156 no-spot
+miss set1 train_0136.jpg gt=['good'] rank=1 score=0.129 area=0.0002 no-spot
+miss set1 train_0136.jpg gt=['good'] rank=2 score=0.050 area=0.1253 no-spot
+miss set1 train_0136.jpg gt=['good'] rank=3 score=0.043 area=0.0001 no-spot
+miss set1 train_0136.jpg gt=['good'] rank=4 score=0.016 area=0.0004 no-spot
+miss set1 train_0136.jpg gt=['good'] rank=5 score=0.015 area=0.0003 no-spot
+miss set1 train_0149.jpg gt=['good'] rank=1 score=0.031 area=0.0004 no-spot
+miss set1 train_0149.jpg gt=['good'] rank=2 score=0.022 area=0.1298 no-spot
+miss set1 train_0153.jpg gt=['good'] rank=1 score=0.039 area=0.1479 no-spot
+miss set1 train_0153.jpg gt=['good'] rank=2 score=0.020 area=0.0005 no-spot
+miss set1 train_0154.jpg gt=['print'] rank=1 score=0.061 area=0.0013 r/box=0.54 circ=0.54 fill=0.29
+miss set1 train_0154.jpg gt=['print'] rank=2 score=0.030 area=0.0014 r/box=0.48 circ=0.58 fill=0.34
+miss set1 train_0154.jpg gt=['print'] rank=3 score=0.025 area=0.0901 no-spot
+miss set1 train_0154.jpg gt=['print'] rank=4 score=0.022 area=0.0008 no-spot
+miss set1 train_0154.jpg gt=['print'] rank=5 score=0.021 area=0.0006 no-spot
+miss set1 train_0154.jpg gt=['print'] rank=6 score=0.017 area=0.4115 r/box=0.03 circ=0.58 fill=0.34
+miss set1 train_0155.jpg gt=['good'] rank=1 score=0.023 area=0.0013 no-spot
+miss set1 train_0155.jpg gt=['good'] rank=2 score=0.016 area=0.0008 no-spot
+miss set1 train_0155.jpg gt=['good'] rank=3 score=0.015 area=0.0003 no-spot
+miss set1 train_0163.jpg gt=['cut'] rank=1 score=0.115 area=0.0122 no-spot
+miss set1 train_0163.jpg gt=['cut'] rank=2 score=0.079 area=0.1165 no-spot
+miss set1 train_0163.jpg gt=['cut'] rank=3 score=0.030 area=0.0003 no-spot
+miss set1 train_0163.jpg gt=['cut'] rank=4 score=0.021 area=0.0003 no-spot
+miss set1 train_0163.jpg gt=['cut'] rank=5 score=0.015 area=0.0001 no-spot
+miss set1 train_0164.jpg gt=['good'] rank=1 score=0.073 area=0.1520 no-spot
+miss set1 train_0164.jpg gt=['good'] rank=2 score=0.019 area=0.0063 no-spot
+miss set1 train_0164.jpg gt=['good'] rank=3 score=0.017 area=0.0001 no-spot
+miss set1 train_0164.jpg gt=['good'] rank=4 score=0.017 area=0.0004 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=1 score=0.067 area=0.1838 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=2 score=0.046 area=0.0164 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=3 score=0.030 area=0.0009 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=4 score=0.028 area=0.0023 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=5 score=0.024 area=0.0019 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=6 score=0.024 area=0.0004 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=7 score=0.021 area=0.0004 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=8 score=0.020 area=0.0009 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=9 score=0.018 area=0.0004 no-spot
+miss set1 train_0170.jpg gt=['good'] rank=10 score=0.016 area=0.0023 no-spot
+miss set1 train_0174.jpg gt=['good'] rank=1 score=0.064 area=0.1227 no-spot
+miss set1 train_0174.jpg gt=['good'] rank=2 score=0.032 area=0.0003 no-spot
+miss set1 train_0174.jpg gt=['good'] rank=3 score=0.030 area=0.0003 no-spot
+miss set1 train_0174.jpg gt=['good'] rank=4 score=0.019 area=0.0004 no-spot
+miss set1 train_0174.jpg gt=['good'] rank=5 score=0.015 area=0.4269 no-spot
+miss set1 train_0176.jpg gt=['good'] rank=1 score=0.035 area=0.1340 r/box=0.02 circ=0.82 fill=0.60
+miss set1 train_0176.jpg gt=['good'] rank=2 score=0.018 area=0.0005 no-spot
+miss set1 train_0176.jpg gt=['good'] rank=3 score=0.017 area=0.0020 no-spot
+miss set1 train_0178.jpg gt=['print'] rank=1 score=0.095 area=0.1483 r/box=0.02 circ=0.71 fill=0.60
+miss set1 train_0178.jpg gt=['print'] rank=2 score=0.028 area=0.0019 no-spot
+miss set1 train_0178.jpg gt=['print'] rank=3 score=0.024 area=0.0881 no-spot
+miss set1 train_0178.jpg gt=['print'] rank=4 score=0.020 area=0.0010 no-spot
+miss set1 train_0178.jpg gt=['print'] rank=5 score=0.016 area=0.0008 no-spot

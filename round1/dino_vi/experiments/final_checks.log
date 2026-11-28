@@ -1,0 +1,7 @@
+./                                       x0.85  train=0.7662 rot=0.7811 pooled=0.7734
+./                                       x1.0   train=0.8737 rot=0.8430 pooled=0.8585
+./                                       x1.18  train=0.8041 rot=0.7659 pooled=0.7857
+prompts parse errors: none · classes with prompts: 11
+Run 1: 12.2s · training score 0.8737
+Run 2: 0.1s · training score 0.8737
+odd pictures: no crash
