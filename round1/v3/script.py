@@ -20,7 +20,7 @@ import cv2
 # เกณฑ์ความมั่นใจของแต่ละแบบ (ได้จากการไล่หาค่าที่ F1 ดีที่สุดของแต่ละแบบในชุดฝึก)
 THRESHOLD = {
     "bottle_broken_large":  0.013,
-    "bottle_broken_small":  0.16,
+    "bottle_broken_small":  0.176,
     "bottle_contamination": 0.027,
     "hazelnut_crack":       0.28,
     "hazelnut_cut":         0.28,
@@ -29,7 +29,7 @@ THRESHOLD = {
     "metal_nut_bent":       0.0486,
     "metal_nut_color":      0.052,
     "metal_nut_flip":       1.0,     # ไม่ใช้กรอบจาก OWLv2 — ใช้ OpenCV แทน (ดู nut_texture)
-    "metal_nut_scratch":    0.068,
+    "metal_nut_scratch":    0.0762,
 }
 
 # แต่ละแบบเก็บได้กี่กรอบต่อภาพ (ชุดฝึก: ส่วนใหญ่ 1 จุด, รอยขีดข่วนมีได้ถึง 3)

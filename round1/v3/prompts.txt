@@ -35,4 +35,4 @@ a stain                              # คราบ
 a polished metal part                # (ใส่ไว้เพื่อให้ระบบมีกรอบส่งเข้า my_filter)
 
 [metal_nut_scratch]        # น็อต: รอยขีดข่วน
-a scraped mark on a metal surface    # v3: รอยถลอกบนผิวโลหะ
+a rubbed mark on metal               # v3: รอยถูบนโลหะ (pooled 0.61 -> 0.68)
