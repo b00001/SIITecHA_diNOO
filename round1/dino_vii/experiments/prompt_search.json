@@ -1,0 +1,916 @@
+{
+ "log": [
+  {
+   "cls": "bottle_broken_small",
+   "current": [
+    "a chipped glass edge"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a chipped glass edge"
+     ],
+     "kind": "current",
+     "thr": 0.17398,
+     "plateau": [
+      0.17398,
+      0.17398
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.863,
+     "rot_fp16": 0.8265,
+     "objective": 0.8375,
+     "cls": [
+      0.661,
+      0.638,
+      0.664,
+      0.633
+     ]
+    },
+    {
+     "prompts": [
+      "a cracked glass edge"
+     ],
+     "kind": "cand",
+     "thr": 0.15493,
+     "plateau": [
+      0.15493,
+      0.15493
+     ],
+     "train_fp32": 0.8623,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8517,
+     "rot_fp16": 0.8265,
+     "objective": 0.835,
+     "cls": [
+      0.593,
+      0.667,
+      0.596,
+      0.656
+     ]
+    },
+    {
+     "prompts": [
+      "a jagged glass edge"
+     ],
+     "kind": "cand",
+     "thr": 0.19538,
+     "plateau": [
+      0.19538,
+      0.19538
+     ],
+     "train_fp32": 0.8623,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8517,
+     "rot_fp16": 0.8265,
+     "objective": 0.8336,
+     "cls": [
+      0.588,
+      0.661,
+      0.59,
+      0.667
+     ]
+    },
+    {
+     "prompts": [
+      "a chip"
+     ],
+     "kind": "cand",
+     "thr": 0.00477,
+     "plateau": [
+      0.003,
+      0.00759
+     ],
+     "train_fp32": 0.8063,
+     "rot_fp32": 0.7736,
+     "train_fp16": 0.797,
+     "rot_fp16": 0.7571,
+     "objective": 0.7749,
+     "cls": [
+      0.104,
+      0.113,
+      0.103,
+      0.112
+     ]
+    },
+    {
+     "prompts": [
+      "a small chip"
+     ],
+     "kind": "cand",
+     "thr": 0.00477,
+     "plateau": [
+      0.003,
+      0.00759
+     ],
+     "train_fp32": 0.8058,
+     "rot_fp32": 0.7736,
+     "train_fp16": 0.7965,
+     "rot_fp16": 0.7571,
+     "objective": 0.7731,
+     "cls": [
+      0.099,
+      0.111,
+      0.097,
+      0.113
+     ]
+    },
+    {
+     "prompts": [
+      "a chipped rim"
+     ],
+     "kind": "cand",
+     "thr": 0.10939,
+     "plateau": [
+      0.10939,
+      0.12285
+     ],
+     "train_fp32": 0.7625,
+     "rot_fp32": 0.751,
+     "train_fp16": 0.7536,
+     "rot_fp16": 0.7345,
+     "objective": 0.739,
+     "cls": [
+      0.061,
+      0.0,
+      0.061,
+      0.007
+     ]
+    },
+    {
+     "prompts": [
+      "a broken rim"
+     ],
+     "kind": "cand",
+     "thr": 0.04324,
+     "plateau": [
+      0.003,
+      0.7
+     ],
+     "train_fp32": 0.7436,
+     "rot_fp32": 0.7137,
+     "train_fp16": 0.7292,
+     "rot_fp16": 0.6972,
+     "objective": 0.7132,
+     "cls": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "prompts": [
+      "a notch in the rim"
+     ],
+     "kind": "cand",
+     "thr": 0.12285,
+     "plateau": [
+      0.12285,
+      0.12285
+     ],
+     "train_fp32": 0.7543,
+     "rot_fp32": 0.7442,
+     "train_fp16": 0.7479,
+     "rot_fp16": 0.7263,
+     "objective": 0.7323,
+     "cls": [
+      0.05,
+      0.154,
+      0.051,
+      0.161
+     ]
+    },
+    {
+     "prompts": [
+      "a damaged rim"
+     ],
+     "kind": "cand",
+     "thr": 0.04324,
+     "plateau": [
+      0.003,
+      0.7
+     ],
+     "train_fp32": 0.7605,
+     "rot_fp32": 0.7418,
+     "train_fp16": 0.7538,
+     "rot_fp16": 0.7252,
+     "objective": 0.7369,
+     "cls": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "prompts": [
+      "a glass chip"
+     ],
+     "kind": "cand",
+     "thr": 0.13796,
+     "plateau": [
+      0.13796,
+      0.13796
+     ],
+     "train_fp32": 0.8574,
+     "rot_fp32": 0.8229,
+     "train_fp16": 0.8492,
+     "rot_fp16": 0.8064,
+     "objective": 0.8254,
+     "cls": [
+      0.556,
+      0.545,
+      0.535,
+      0.545
+     ]
+    },
+    {
+     "prompts": [
+      "a nick"
+     ],
+     "kind": "cand",
+     "thr": 0.00957,
+     "plateau": [
+      0.00957,
+      0.00957
+     ],
+     "train_fp32": 0.7847,
+     "rot_fp32": 0.7611,
+     "train_fp16": 0.7758,
+     "rot_fp16": 0.7461,
+     "objective": 0.7581,
+     "cls": [
+      0.121,
+      0.102,
+      0.102,
+      0.098
+     ]
+    },
+    {
+     "prompts": [
+      "a small crack"
+     ],
+     "kind": "cand",
+     "thr": 0.17398,
+     "plateau": [
+      0.17398,
+      0.17398
+     ],
+     "train_fp32": 0.8598,
+     "rot_fp32": 0.8253,
+     "train_fp16": 0.8492,
+     "rot_fp16": 0.8087,
+     "objective": 0.8221,
+     "cls": [
+      0.548,
+      0.546,
+      0.556,
+      0.534
+     ]
+    },
+    {
+     "prompts": [
+      "a broken edge"
+     ],
+     "kind": "cand",
+     "thr": 0.08674,
+     "plateau": [
+      0.08674,
+      0.09741
+     ],
+     "train_fp32": 0.845,
+     "rot_fp32": 0.8253,
+     "train_fp16": 0.8347,
+     "rot_fp16": 0.8087,
+     "objective": 0.8189,
+     "cls": [
+      0.552,
+      0.572,
+      0.548,
+      0.554
+     ]
+    },
+    {
+     "prompts": [
+      "a cracked glass edge",
+      "a jagged glass edge"
+     ],
+     "kind": "pair",
+     "thr": 0.19538,
+     "plateau": [
+      0.19538,
+      0.19538
+     ],
+     "train_fp32": 0.8623,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8517,
+     "rot_fp16": 0.8265,
+     "objective": 0.8336,
+     "cls": [
+      0.588,
+      0.661,
+      0.59,
+      0.667
+     ]
+    }
+   ],
+   "accepted": null
+  },
+  {
+   "cls": "hazelnut_hole",
+   "current": [
+    "a drilled hole"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a drilled hole"
+     ],
+     "kind": "current",
+     "thr": 0.24641,
+     "plateau": [
+      0.24641,
+      0.24641
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8527,
+     "rot_fp16": 0.8381,
+     "objective": 0.8381,
+     "cls": [
+      0.775,
+      0.8,
+      0.771,
+      0.8
+     ]
+    },
+    {
+     "prompts": [
+      "a hole"
+     ],
+     "kind": "cand",
+     "thr": 0.39191,
+     "plateau": [
+      0.39191,
+      0.39191
+     ],
+     "train_fp32": 0.8454,
+     "rot_fp32": 0.8352,
+     "train_fp16": 0.835,
+     "rot_fp16": 0.8303,
+     "objective": 0.8229,
+     "cls": [
+      0.625,
+      0.706,
+      0.625,
+      0.673
+     ]
+    },
+    {
+     "prompts": [
+      "a small hole"
+     ],
+     "kind": "cand",
+     "thr": 0.39191,
+     "plateau": [
+      0.39191,
+      0.39191
+     ],
+     "train_fp32": 0.8454,
+     "rot_fp32": 0.8352,
+     "train_fp16": 0.835,
+     "rot_fp16": 0.8303,
+     "objective": 0.8194,
+     "cls": [
+      0.622,
+      0.648,
+      0.628,
+      0.673
+     ]
+    },
+    {
+     "prompts": [
+      "a round hole"
+     ],
+     "kind": "cand",
+     "thr": 0.24641,
+     "plateau": [
+      0.24641,
+      0.24641
+     ],
+     "train_fp32": 0.8355,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8245,
+     "rot_fp16": 0.8381,
+     "objective": 0.8204,
+     "cls": [
+      0.573,
+      0.8,
+      0.58,
+      0.8
+     ]
+    },
+    {
+     "prompts": [
+      "a dark round hole"
+     ],
+     "kind": "cand",
+     "thr": 0.21942,
+     "plateau": [
+      0.21942,
+      0.24641
+     ],
+     "train_fp32": 0.8424,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8318,
+     "rot_fp16": 0.8381,
+     "objective": 0.8224,
+     "cls": [
+      0.601,
+      0.779,
+      0.617,
+      0.788
+     ]
+    },
+    {
+     "prompts": [
+      "a bore hole"
+     ],
+     "kind": "cand",
+     "thr": 0.15493,
+     "plateau": [
+      0.15493,
+      0.17398
+     ],
+     "train_fp32": 0.8347,
+     "rot_fp32": 0.843,
+     "train_fp16": 0.8245,
+     "rot_fp16": 0.8381,
+     "objective": 0.8195,
+     "cls": [
+      0.575,
+      0.787,
+      0.575,
+      0.779
+     ]
+    },
+    {
+     "prompts": [
+      "a puncture"
+     ],
+     "kind": "cand",
+     "thr": 0.01355,
+     "plateau": [
+      0.01207,
+      0.01522
+     ],
+     "train_fp32": 0.7677,
+     "rot_fp32": 0.7295,
+     "train_fp16": 0.7731,
+     "rot_fp16": 0.7175,
+     "objective": 0.7343,
+     "cls": [
+      0.264,
+      0.16,
+      0.278,
+      0.152
+     ]
+    },
+    {
+     "prompts": [
+      "a pinhole"
+     ],
+     "kind": "cand",
+     "thr": 0.01522,
+     "plateau": [
+      0.01522,
+      0.01709
+     ],
+     "train_fp32": 0.772,
+     "rot_fp32": 0.7355,
+     "train_fp16": 0.7645,
+     "rot_fp16": 0.7356,
+     "objective": 0.735,
+     "cls": [
+      0.344,
+      0.291,
+      0.351,
+      0.297
+     ]
+    },
+    {
+     "prompts": [
+      "a hole with cracks"
+     ],
+     "kind": "cand",
+     "thr": 0.24641,
+     "plateau": [
+      0.24641,
+      0.24641
+     ],
+     "train_fp32": 0.8159,
+     "rot_fp32": 0.7634,
+     "train_fp16": 0.8056,
+     "rot_fp16": 0.7683,
+     "objective": 0.775,
+     "cls": [
+      0.434,
+      0.283,
+      0.43,
+      0.288
+     ]
+    },
+    {
+     "prompts": [
+      "a burrow hole"
+     ],
+     "kind": "cand",
+     "thr": 0.24641,
+     "plateau": [
+      0.24641,
+      0.24641
+     ],
+     "train_fp32": 0.8454,
+     "rot_fp32": 0.8254,
+     "train_fp16": 0.835,
+     "rot_fp16": 0.8122,
+     "objective": 0.8142,
+     "cls": [
+      0.597,
+      0.604,
+      0.614,
+      0.558
+     ]
+    },
+    {
+     "prompts": [
+      "a dark spot"
+     ],
+     "kind": "cand",
+     "thr": 0.07724,
+     "plateau": [
+      0.07724,
+      0.08674
+     ],
+     "train_fp32": 0.787,
+     "rot_fp32": 0.7495,
+     "train_fp16": 0.7774,
+     "rot_fp16": 0.7452,
+     "objective": 0.7516,
+     "cls": [
+      0.323,
+      0.272,
+      0.326,
+      0.254
+     ]
+    },
+    {
+     "prompts": [
+      "a worm hole"
+     ],
+     "kind": "cand",
+     "thr": 0.27672,
+     "plateau": [
+      0.27672,
+      0.27672
+     ],
+     "train_fp32": 0.8355,
+     "rot_fp32": 0.8271,
+     "train_fp16": 0.8255,
+     "rot_fp16": 0.8221,
+     "objective": 0.814,
+     "cls": [
+      0.551,
+      0.667,
+      0.556,
+      0.687
+     ]
+    },
+    {
+     "prompts": [
+      "a hole",
+      "a dark round hole"
+     ],
+     "kind": "pair",
+     "thr": 0.39191,
+     "plateau": [
+      0.39191,
+      0.39191
+     ],
+     "train_fp32": 0.8454,
+     "rot_fp32": 0.8352,
+     "train_fp16": 0.835,
+     "rot_fp16": 0.8303,
+     "objective": 0.8194,
+     "cls": [
+      0.625,
+      0.681,
+      0.625,
+      0.69
+     ]
+    }
+   ],
+   "accepted": null
+  },
+  {
+   "cls": "metal_nut_scratch",
+   "current": [
+    "a rubbed mark on metal"
+   ],
+   "tried": [
+    {
+     "prompts": [
+      "a rubbed mark on metal"
+     ],
+     "kind": "current",
+     "thr": 0.07724,
+     "plateau": [
+      0.07724,
+      0.07724
+     ],
+     "train_fp32": 0.8737,
+     "rot_fp32": 0.84,
+     "train_fp16": 0.8599,
+     "rot_fp16": 0.8265,
+     "objective": 0.8361,
+     "cls": [
+      0.753,
+      0.782,
+      0.74,
+      0.745
+     ]
+    },
+    {
+     "prompts": [
+      "a scraped mark on a metal surface"
+     ],
+     "kind": "cand",
+     "thr": 0.06878,
+     "plateau": [
+      0.06878,
+      0.06878
+     ],
+     "train_fp32": 0.8707,
+     "rot_fp32": 0.8299,
+     "train_fp16": 0.8617,
+     "rot_fp16": 0.8202,
+     "objective": 0.8312,
+     "cls": [
+      0.721,
+      0.696,
+      0.72,
+      0.668
+     ]
+    },
+    {
+     "prompts": [
+      "a scratch"
+     ],
+     "kind": "cand",
+     "thr": 0.03851,
+     "plateau": [
+      0.03851,
+      0.03851
+     ],
+     "train_fp32": 0.854,
+     "rot_fp32": 0.8135,
+     "train_fp16": 0.8445,
+     "rot_fp16": 0.8031,
+     "objective": 0.8138,
+     "cls": [
+      0.531,
+      0.488,
+      0.531,
+      0.488
+     ]
+    },
+    {
+     "prompts": [
+      "scratch marks"
+     ],
+     "kind": "cand",
+     "thr": 0.03851,
+     "plateau": [
+      0.03851,
+      0.03851
+     ],
+     "train_fp32": 0.8424,
+     "rot_fp32": 0.8106,
+     "train_fp16": 0.8347,
+     "rot_fp16": 0.7966,
+     "objective": 0.805,
+     "cls": [
+      0.409,
+      0.424,
+      0.406,
+      0.415
+     ]
+    },
+    {
+     "prompts": [
+      "a scuff mark"
+     ],
+     "kind": "cand",
+     "thr": 0.03851,
+     "plateau": [
+      0.03851,
+      0.04324
+     ],
+     "train_fp32": 0.8583,
+     "rot_fp32": 0.8381,
+     "train_fp16": 0.852,
+     "rot_fp16": 0.8247,
+     "objective": 0.8287,
+     "cls": [
+      0.602,
+      0.747,
+      0.617,
+      0.728
+     ]
+    },
+    {
+     "prompts": [
+      "a scraped surface"
+     ],
+     "kind": "cand",
+     "thr": 0.01355,
+     "plateau": [
+      0.01207,
+      0.01522
+     ],
+     "train_fp32": 0.8236,
+     "rot_fp32": 0.8039,
+     "train_fp16": 0.8169,
+     "rot_fp16": 0.7887,
+     "objective": 0.7931,
+     "cls": [
+      0.22,
+      0.384,
+      0.24,
+      0.343
+     ]
+    },
+    {
+     "prompts": [
+      "abrasion"
+     ],
+     "kind": "cand",
+     "thr": 0.03851,
+     "plateau": [
+      0.03851,
+      0.03851
+     ],
+     "train_fp32": 0.8256,
+     "rot_fp32": 0.7996,
+     "train_fp16": 0.8178,
+     "rot_fp16": 0.789,
+     "objective": 0.7928,
+     "cls": [
+      0.231,
+      0.317,
+      0.245,
+      0.324
+     ]
+    },
+    {
+     "prompts": [
+      "a scratched surface"
+     ],
+     "kind": "cand",
+     "thr": 0.01355,
+     "plateau": [
+      0.01355,
+      0.01355
+     ],
+     "train_fp32": 0.8391,
+     "rot_fp32": 0.8097,
+     "train_fp16": 0.8314,
+     "rot_fp16": 0.7981,
+     "objective": 0.8035,
+     "cls": [
+      0.373,
+      0.438,
+      0.354,
+      0.442
+     ]
+    },
+    {
+     "prompts": [
+      "a worn mark"
+     ],
+     "kind": "cand",
+     "thr": 0.03053,
+     "plateau": [
+      0.03053,
+      0.03053
+     ],
+     "train_fp32": 0.8626,
+     "rot_fp32": 0.8316,
+     "train_fp16": 0.8548,
+     "rot_fp16": 0.82,
+     "objective": 0.8264,
+     "cls": [
+      0.632,
+      0.67,
+      0.641,
+      0.652
+     ]
+    },
+    {
+     "prompts": [
+      "a streak"
+     ],
+     "kind": "cand",
+     "thr": 0.01207,
+     "plateau": [
+      0.00957,
+      0.01522
+     ],
+     "train_fp32": 0.8522,
+     "rot_fp32": 0.8106,
+     "train_fp16": 0.8445,
+     "rot_fp16": 0.7981,
+     "objective": 0.813,
+     "cls": [
+      0.533,
+      0.461,
+      0.537,
+      0.451
+     ]
+    },
+    {
+     "prompts": [
+      "a gouge"
+     ],
+     "kind": "cand",
+     "thr": 0.03053,
+     "plateau": [
+      0.03053,
+      0.03053
+     ],
+     "train_fp32": 0.8533,
+     "rot_fp32": 0.8066,
+     "train_fp16": 0.8456,
+     "rot_fp16": 0.794,
+     "objective": 0.8093,
+     "cls": [
+      0.521,
+      0.418,
+      0.531,
+      0.397
+     ]
+    },
+    {
+     "prompts": [
+      "a thin line"
+     ],
+     "kind": "cand",
+     "thr": 0.00759,
+     "plateau": [
+      0.00676,
+      0.00852
+     ],
+     "train_fp32": 0.8099,
+     "rot_fp32": 0.7759,
+     "train_fp16": 0.8021,
+     "rot_fp16": 0.7644,
+     "objective": 0.7736,
+     "cls": [
+      0.069,
+      0.086,
+      0.068,
+      0.083
+     ]
+    },
+    {
+     "prompts": [
+      "a scraped mark on a metal surface",
+      "a scuff mark"
+     ],
+     "kind": "pair",
+     "thr": 0.06878,
+     "plateau": [
+      0.06878,
+      0.06878
+     ],
+     "train_fp32": 0.8707,
+     "rot_fp32": 0.8299,
+     "train_fp16": 0.8617,
+     "rot_fp16": 0.8183,
+     "objective": 0.8309,
+     "cls": [
+      0.721,
+      0.696,
+      0.725,
+      0.649
+     ]
+    }
+   ],
+   "accepted": null
+  }
+ ],
+ "cfg": {},
+ "prompts": "# prompts.txt — คำค้นที่คัดจากการทดลอง (ดู EXPERIMENTS.md)\n# บทเรียน: คำสั้นที่บอก \"ลักษณะที่ตาเห็น\" ได้ผลกว่าการใส่ชื่อชิ้นงาน\n#          เช่น \"a cut mark\" (F1 0.84) ดีกว่า \"cut on a hazelnut\" (0.10)\n\n[bottle_broken_large]      # ขวด: ปากขวดแตก บิ่นเป็นชิ้นใหญ่\na shattered bottle neck              # คอขวดแตกกระจาย\n\n[bottle_broken_small]      # ขวด: ปากขวดบิ่นเล็กน้อย\na chipped glass edge                 # ขอบแก้วบิ่น\n\n[bottle_contamination]     # ขวด: มีสิ่งปนเปื้อนในขวด\na foreign object                     # วัตถุแปลกปลอม (เดิม 'a stain inside a glass bottle' F1 0.34 -> 0.57)\n\n[hazelnut_crack]           # เฮเซลนัท: เปลือกแตกร้าว\na hole in a shell                    # v3: รูบนเปลือก (pooled 0.33 -> 0.44)\n\n[hazelnut_cut]             # เฮเซลนัท: รอยบาก/รอยตัด\na cut mark                           # รอยตัด\n\n[hazelnut_hole]            # เฮเซลนัท: รูเจาะ\na drilled hole                       # รูเจาะ\n\n[hazelnut_print]           # เฮเซลนัท: รอยหมึกพิมพ์\nwhite paint marks                    # รอยสีขาว\nwhite letters                        # ตัวอักษรสีขาว\nwhite text printed on a hazelnut     # ข้อความสีขาวพิมพ์บนเฮเซลนัท\n\n[metal_nut_bent]           # น็อต: ขางอ\na deformed tab                       # v3: ขาเสียรูป (pooled 0.68 -> 0.72)\n\n[metal_nut_color]          # น็อต: สีเปื้อน\na stain                              # คราบ\n\n[metal_nut_flip]           # น็อต: วางคว่ำ — ใช้ OpenCV ใน my_filter แทน\na polished metal part                # (ใส่ไว้เพื่อให้ระบบมีกรอบส่งเข้า my_filter)\n\n[metal_nut_scratch]        # น็อต: รอยขีดข่วน\na rubbed mark on metal               # v3: รอยถูบนโลหะ (pooled 0.61 -> 0.68)\n"
+}
