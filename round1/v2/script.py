@@ -112,11 +112,8 @@ def shell_mask(image, diff=25):
 
 
 def is_flipped(image):
-    mask, _, box = object_mask(image)
-    s = NUT_SIZE / max(box[2] - box[0], box[3] - box[1])
-    img = cv2.resize(image, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
-    msk = cv2.resize(mask, None, fx=s, fy=s, interpolation=cv2.INTER_NEAREST)
-    return nut_texture(img, msk) < FLIP_TEXTURE, box
+    texture, box = cached(_flip_info, image, NUT_SIZE)
+    return texture < FLIP_TEXTURE, box
 
 
 def find_print(image, shell):
@@ -161,6 +158,55 @@ def find_colour(image, col):
     return {"label": "metal_nut_color", "score": 1.0, "box": [x, y, x + w, y + h]}
 
 
+# ---------------------------------------------------------------------------
+# เร่งความเร็ว: ผลของ OpenCV ขึ้นกับ "ภาพ" อย่างเดียว ไม่ขึ้นกับ THRESHOLD หรือคำค้น
+# จึงเก็บไว้ใช้ซ้ำข้ามการกด Run (ฝากไว้ใน cv2 ซึ่งไม่ถูกล้างเมื่อกด Run ใหม่)
+# กุญแจรวม "โค้ดของฟังก์ชันช่วยทั้งหมด" ไว้ด้วย -> แก้โค้ดหรือค่าที่ส่งเข้าไป cache จะคำนวณใหม่เอง
+# ตั้ง CACHE = False ถ้าต้องการปิด
+# ---------------------------------------------------------------------------
+CACHE = True
+_STORE = cv2.__dict__.setdefault("_siitec_team_cache", {})
+_HELPERS = ("object_mask", "nut_texture", "shell_mask", "find_print", "colour_pixels",
+            "_flip_info", "_colour", "_shell", "_print")
+
+
+def _code_sig():
+    g = globals()
+    return hash(tuple((g[n].__code__.co_code, repr(g[n].__code__.co_consts)) for n in _HELPERS if n in g))
+
+
+def cached(fn, image, *params):
+    if not CACHE:
+        return fn(image, *params)
+    key = (fn.__name__, params, image.shape, hash(image[::37, ::37].tobytes()), _code_sig())
+    if key not in _STORE:
+        if len(_STORE) > 2000:
+            _STORE.clear()
+        _STORE[key] = fn(image, *params)
+    return _STORE[key]
+
+
+def _flip_info(image, nut_size):
+    """ความหยาบผิวน็อตหลังปรับขนาดให้เท่ากัน + กรอบรอบน็อต (คำนวณครั้งเดียวต่อภาพ)"""
+    mask, _, box = object_mask(image)
+    s = nut_size / max(box[2] - box[0], box[3] - box[1])
+    img = cv2.resize(image, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
+    msk = cv2.resize(mask, None, fx=s, fy=s, interpolation=cv2.INTER_NEAREST)
+    return nut_texture(img, msk), box
+
+
+def _colour(image, color_s):
+    return colour_pixels(image, object_mask(image)[0])
+
+
+def _shell(image):
+    return shell_mask(image)
+
+
+def _print(image, print_white):
+    return find_print(image, cached(_shell, image))
+
+
 def my_filter(image, detections):
     h, w = image.shape[:2]
     labels = {d["label"] for d in detections}
@@ -173,11 +219,11 @@ def my_filter(image, detections):
 
     col = None
     if COLOR_MODE != "owl" and any(l.startswith("metal_nut") for l in labels):
-        col = colour_pixels(image, object_mask(image)[0])
+        col = cached(_colour, image, COLOR_S)
 
     mask = None
     if any(l.startswith(ON_OBJECT) for l in labels):
-        mask = shell_mask(image)
+        mask = cached(_shell, image)
 
     # --- 2) แต่ละแบบ: ผ่านเกณฑ์ + ขนาดสมเหตุสมผล แล้วเก็บ TOP_K กรอบคะแนนสูงสุด
     by_class = {}
@@ -212,7 +258,7 @@ def my_filter(image, detections):
 
     # v2: รอยพิมพ์ใช้ OpenCV แทนกรอบของ OWLv2
     if PRINT_MODE != "owl" and mask is not None:
-        p = find_print(image, mask)
+        p = cached(_print, image, PRINT_WHITE)
         if PRINT_MODE == "cv":
             by_class.pop("hazelnut_print", None)
         if p is not None and not by_class.get("hazelnut_print"):
