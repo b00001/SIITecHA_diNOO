@@ -26,6 +26,7 @@
   --accent: #f0953a; --accent-soft: rgba(240, 149, 58, .17); --gt: #3cc48c; --cand: #6f798c; --evid: #9c8ef2;
   --k: #c792ea; --s: #8fd4a8; --n: #7fb2ff; --c: #6f7889; --f: #6ccbe0; color-scheme: dark; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.55;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
 h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
@@ -131,6 +132,42 @@ code, .mono { font-family: var(--mono); }
 .help { font-size: .8rem; color: var(--muted); }
 kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel); }
 
+
+/* view tabs + transform catalogue */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab .n { font-family: var(--mono); font-size: .78rem; color: var(--muted); margin-left: 4px; }
+.tf { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 14px; align-items: start; }
+.tfnav { padding: 10px 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 30px); overflow: auto; }
+.tfnav button { display: flex; justify-content: space-between; gap: 8px; border: 0; background: none; text-align: left; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: .88rem; }
+.tfnav button:hover { background: var(--visited); }
+.tfnav .c { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.tfmain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tfintro { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tfintro p { margin: 0; max-width: 80ch; }
+.tfcat { font-size: 1.2rem; margin: 10px 2px 0; scroll-margin-top: 16px; }
+.tfcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 16px; }
+.tfcard h3 { font-size: 1.05rem; display: flex; gap: 10px; align-items: baseline; }
+.tfcard h3 .no { font-family: var(--mono); font-size: .8rem; color: var(--accent); }
+.tfcode { font-family: var(--mono); font-size: .8rem; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; white-space: pre; overflow-x: auto; margin: 0; }
+.tfwhere { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; color: var(--muted); }
+.tfdl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.tfdl dt { color: var(--muted); font-size: .82rem; padding-top: 1px; }
+.tfdl dd { margin: 0; max-width: 80ch; }
+.tfimgs { display: flex; flex-wrap: wrap; gap: 12px; }
+.tfimgs figure { margin: 0; display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.tfimgs img { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #000; }
+.tfimgs figcaption { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.tffacts { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 2px; }
+.tftable { overflow-x: auto; }
+.tftable table { border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+.tftable th, .tftable td { border-bottom: 1px solid var(--line); padding: 5px 10px; text-align: left; }
+.tftable th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+@media (max-width: 900px) {
+  .tf { grid-template-columns: minmax(0, 1fr); }
+  .tfnav { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
+}
 @media (max-width: 1180px) {
   .layout { grid-template-columns: minmax(0, 1fr) 340px; }
   .fnlist { display: none; }
@@ -154,6 +191,17 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     <div class="samples" id="samples" role="group" aria-label="ภาพตัวอย่าง"></div>
   </header>
 
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabWalk" aria-selected="true" type="button">เดินโค้ดทีละบรรทัด<span class="n">33 ฟังก์ชัน</span></button>
+    <button class="tab" role="tab" id="tabTf" aria-selected="false" type="button">การแปลงภาพทั้งหมด<span class="n" id="tfCount">42 แบบ</span></button>
+  </div>
+
+  <div id="viewTf" class="tf" hidden>
+    <nav class="tfnav card" id="tfNav" aria-label="หมวดการแปลงภาพ"></nav>
+    <div class="tfmain" id="tfMain"><div class="tfintro card"><p>กำลังโหลด…</p></div></div>
+  </div>
+
+  <div id="viewWalk">
   <select class="fnselect" id="fnSelect" aria-label="เลือกฟังก์ชัน"></select>
 
   <div class="layout">
@@ -188,6 +236,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
       <section class="vars card"><h3>ตัวแปร</h3><div class="vlist" id="vars"></div></section>
     </aside>
   </div>
+  </div>
 </div>
 
 <script>
@@ -206,7 +255,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     D = data;
     if (!D.funcs[S.fn]) S.fn = "my_filter";
     if (!D.calls[S.fn][S.sample]) S.sample = D.funcs[S.fn].pref;
-    buildNav(); bindKeys(); select(S.fn, S.sample);
+    buildNav(); bindKeys(); select(S.fn, S.sample); route();
   }).catch((e) => { console.error(e); $("info").textContent = "โหลดข้อมูลไม่ได้ ลองเปิดหน้านี้ใหม่"; });
 
   // ------------------------------------------------------------ navigation
@@ -518,6 +567,91 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     if (!OVERLAY.has(S.fn)) box.append(el("div", "help", "ฟังก์ชันนี้ทำงานกับภาพหรือแผนที่ภายใน ดูภาพระหว่างทางในรายการตัวแปร (คลิกภาพเพื่อขยาย)"));
   }
 
+
+  // ------------------------------------------------------------ views
+  const HEAD = {
+    walk: "โค้ดรันจริงกับภาพชุดฝึก 7 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ",
+    tf: "ทุกการแปลงภาพที่ใช้ใน v7 จัดเป็นหมวด แต่ละแบบมีโค้ด บรรทัดที่ใช้ ภาพจริงก่อน/หลัง และบอกว่าผลถูกเอาไปใช้ต่อที่ไหน",
+  };
+  let TF = null;
+  function showView(v) {
+    const tf = v === "tf";
+    $("viewTf").hidden = !tf; $("viewWalk").hidden = tf;
+    $("samples").hidden = tf;
+    $("tabTf").setAttribute("aria-selected", tf ? "true" : "false");
+    $("tabWalk").setAttribute("aria-selected", tf ? "false" : "true");
+    document.querySelector(".top p").textContent = HEAD[tf ? "tf" : "walk"];
+    if (tf) { stopOnly(); if (!TF) loadTf(); }
+  }
+  function route() { showView(location.hash === "#transforms" ? "tf" : "walk"); }
+  $("tabWalk").addEventListener("click", () => { if (location.hash === "#transforms") location.hash = "walk"; else route(); });
+  $("tabTf").addEventListener("click", () => { location.hash = "transforms"; });
+  window.addEventListener("hashchange", route);
+
+  function loadTf() {
+    fetch("transforms.json").then(r => r.json()).then(data => { TF = data; renderTf(); })
+      .catch((e) => { console.error(e); $("tfMain").replaceChildren(el("p", null, "โหลดข้อมูลการแปลงภาพไม่ได้ ลองเปิดหน้านี้ใหม่")); });
+  }
+  function renderTf() {
+    const main = $("tfMain"), nav = $("tfNav"); main.replaceChildren(); nav.replaceChildren();
+    $("tfCount").textContent = `${TF.items.length} แบบ`;
+    const intro = el("div", "tfintro card");
+    intro.append(el("p", null, "ภาพทุกภาพคำนวณจากภาพชุดฝึกจริงด้วยโค้ด v7 · ปุ่มชื่อฟังก์ชันพาไปดูบรรทัดนั้นทำงานจริงในแท็บเดินโค้ด"),
+                 el("p", "help", "ลำดับหมวดเรียงตามที่ภาพไหลผ่านโค้ด: แปลงสี → ปรับขนาด → เบลอ → ตัดเกณฑ์ → ปรับ mask → หารูปร่าง → แยกก้อน → หมุน/คลี่ → เทียบกับตัวเอง → ย่อเป็นตัวเลขในกรอบ"));
+    main.append(intro);
+    let k = 0;
+    for (const c of TF.cats) {
+      const items = TF.items.filter(x => x.cat === c.id);
+      if (!items.length) continue;
+      const h = el("h2", "tfcat", c.name); h.id = "cat-" + c.id; main.append(h);
+      const nb = el("button"); nb.type = "button"; nb.append(el("span", null, c.name), el("span", "c", items.length));
+      nb.addEventListener("click", () => h.scrollIntoView({ behavior: "smooth", block: "start" }));
+      nav.append(nb);
+      for (const it of items) { k++; main.append(tfCard(it, k)); }
+    }
+  }
+  function tfCard(it, k) {
+    const card = el("section", "tfcard card");
+    const h = el("h3"); h.append(el("span", "no", String(k).padStart(2, "0")), el("span", null, it.title)); card.append(h);
+    card.append(el("pre", "tfcode", it.code));
+    const w = el("div", "tfwhere"); w.append(el("span", null, "ใช้ที่"));
+    for (const [fn, line] of it.where) {
+      const b = el("button", "link", `${fn} · ${line}`); b.type = "button"; b.title = "ดูบรรทัดนี้ทำงานจริง";
+      b.addEventListener("click", () => goLine(fn, line)); w.append(b);
+    }
+    card.append(w);
+    const dl = el("dl", "tfdl");
+    dl.append(el("dt", null, "ทำอะไร"), el("dd", null, it.what), el("dt", null, "ใช้ต่อ"), el("dd", null, it.use));
+    card.append(dl);
+    if (it.imgs.length) {
+      const row = el("div", "tfimgs");
+      for (const im of it.imgs) {
+        const f = el("figure"), img = document.createElement("img");
+        img.src = im.src; img.alt = im.cap; img.loading = "lazy";
+        img.addEventListener("load", () => { f.style.width = img.naturalWidth + "px"; });
+        f.append(img, el("figcaption", null, im.cap)); row.append(f);
+      }
+      card.append(row);
+    }
+    if (it.facts.length) { const ul = el("ul", "tffacts"); for (const t of it.facts) ul.append(el("li", null, t)); card.append(ul); }
+    if (it.table) {
+      const wrap = el("div", "tftable"), t = el("table"), tr = el("tr");
+      for (const x of it.table.head) tr.append(el("th", null, x));
+      t.append(tr);
+      for (const r of it.table.rows) { const row = el("tr"); for (const x of r) row.append(el("td", null, x)); t.append(row); }
+      wrap.append(t); card.append(wrap);
+    }
+    return card;
+  }
+  function goLine(fn, line) {
+    if (!D || !D.funcs[fn]) return;
+    location.hash = "walk";
+    showView("walk");
+    select(fn, S.sample);
+    jumpToLine(line);
+    $("info").scrollIntoView({ block: "start" });
+  }
+
   // ------------------------------------------------------------ player
   function step(dlt) { const n = steps().length; S.i = Math.max(0, Math.min(n - 1, S.i + dlt)); render(); }
   function stop() { S.playing = false; clearTimeout(S.timer); }
@@ -543,7 +677,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   function stopOnly() { S.playing = false; clearTimeout(S.timer); }
   function bindKeys() {
     document.addEventListener("keydown", (e) => {
-      if (e.target.closest("select, input")) return;
+      if (e.target.closest("select, input") || $("viewWalk").hidden) return;
       if (e.key === " ") { e.preventDefault(); togglePlay(); }
       else if (e.key === "ArrowRight") { e.preventDefault(); stopOnly(); step(1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); stopOnly(); step(-1); }
