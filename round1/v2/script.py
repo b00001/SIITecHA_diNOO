@@ -1,0 +1,251 @@
+import numpy as np
+import cv2
+
+# ---------------------------------------------------------------------------
+# แนวคิด (ดูรายละเอียดและตัวเลขใน EXPERIMENTS.md)
+#  1) ส่วนใหญ่ภาพหนึ่งมีจุดเสียจุดเดียว -> แต่ละแบบเก็บแค่กรอบที่คะแนนสูงสุด (TOP_K)
+#     + ตัดกรอบที่ขนาดหรือตำแหน่งผิดธรรมชาติของจุดเสียแบบนั้น (SIZE_RANGE, RADIUS, ON_OBJECT)
+#  2) น็อตคว่ำ (metal_nut_flip) OWLv2 หาไม่ได้เลย -> ใช้ OpenCV วัด "ความหยาบของผิว"
+#     ด้านล่างของน็อตเรียบกว่าด้านบนชัดเจน (เรียบ 2.3-3.1 vs ปกติ 4.4-7.6)
+#     วัดแบบนี้ไม่ขึ้นกับการหมุน/กลับด้านภาพ
+# ---------------------------------------------------------------------------
+
+# เกณฑ์ความมั่นใจของแต่ละแบบ (ได้จากการไล่หาค่าที่ F1 ดีที่สุดของแต่ละแบบในชุดฝึก)
+THRESHOLD = {
+    "bottle_broken_large":  0.013,
+    "bottle_broken_small":  0.16,
+    "bottle_contamination": 0.027,
+    "hazelnut_crack":       0.031,
+    "hazelnut_cut":         0.36,
+    "hazelnut_hole":        0.27,
+    "hazelnut_print":       0.125,
+    "metal_nut_bent":       0.036,
+    "metal_nut_color":      0.052,
+    "metal_nut_flip":       1.0,     # ไม่ใช้กรอบจาก OWLv2 — ใช้ OpenCV แทน (ดู nut_texture)
+    "metal_nut_scratch":    0.087,
+}
+
+# แต่ละแบบเก็บได้กี่กรอบต่อภาพ (ชุดฝึก: ส่วนใหญ่ 1 จุด, รอยขีดข่วนมีได้ถึง 3)
+TOP_K = {"metal_nut_scratch": 0.087}
+
+# ขนาดกรอบที่เป็นไปได้ของแต่ละแบบ (สัดส่วนพื้นที่ภาพ) — จากเฉลยชุดฝึก เผื่อขอบไว้
+SIZE_RANGE = {
+    "bottle_broken_large": (0.05, 0.9),
+    "metal_nut_scratch":   (0.02, 0.5),   # v2: รอยขีดในชุดฝึกเป็นเส้นยาว (เล็กสุด 0.026) — กรอบจิ๋วคือเงา/ขอบขา
+}
+MIN_SIZE = 0.0005
+MAX_SIZE = 0.5
+
+FLIP_TEXTURE = 3.35    # ผิวน็อตเรียบกว่านี้ = คว่ำ (วัดหลังย่อ/ขยายน็อตให้กว้าง NUT_SIZE พิกเซล)
+NUT_SIZE = 600         # v2: ปรับขนาดก่อนวัด — ทนต่อภาพที่ย่อ/ขยาย 0.6-1.5 เท่า (v1 ทนได้แค่ ~0.85-1.15)
+
+PRINT_WHITE = 0.004    # v2: สัดส่วนพิกเซลขาวบนเปลือกเฮเซลนัท เกินนี้ = มีรอยพิมพ์ (ชุดฝึก: print >= 0.71%, อื่นๆ <= 0.28%)
+
+# ระยะจากกลางภาพถึงกลางกรอบ (หารด้วยความกว้างภาพ) ที่จุดเสียแต่ละแบบอยู่ได้ — จากเฉลยชุดฝึก
+# ชิ้นงานอยู่กลางภาพเสมอ: ขาน็อตอยู่วงนอก, ปากขวดบิ่นอยู่ที่ขอบปาก, รูกลางน็อตไม่ใช่จุดเสีย
+# ระยะจากศูนย์กลางไม่เปลี่ยนเมื่อหมุนหรือกลับด้านภาพ
+RADIUS = {
+    "bottle_broken_small": (0.12, 0.45),
+    "metal_nut_bent":      (0.18, 0.50),
+    "metal_nut_color":     (0.12, 0.50),
+    "metal_nut_scratch":   (0.12, 0.50),
+}
+ON_OBJECT = ("hazelnut",)
+YIELD_TO = {               # {แบบที่ทักผิดบ่อย: [แบบที่แม่น, ...]}
+    "hazelnut_crack":       ["hazelnut_print", "hazelnut_hole", "hazelnut_cut"],
+    "metal_nut_scratch":    ["metal_nut_bent", "metal_nut_color"],
+    "bottle_contamination": ["bottle_broken_small", "bottle_broken_large"],
+}
+PRINT_MODE = "cv"
+COLOR_MODE = "boost"       # "owl" = แบบ v1 · "boost" = กรอบที่มีสีจริงใช้เกณฑ์ต่ำลง · "cv_add" = OWLv2 ไม่เจอ ใช้ OpenCV หา
+COLOR_S = 90               # ค่าความอิ่มสี (S ใน HSV) เกินนี้ = "มีสี" (ผิวโลหะปกติ S ต่ำ)
+COLOR_BOX_FRAC = 0.01      # สัดส่วนพิกเซลมีสีในกรอบ ที่ถือว่ากรอบนี้ "มีสีจริง"
+COLOR_BOOST = 0.5          # กรอบที่มีสีจริง ใช้เกณฑ์ = THRESHOLD x ค่านี้
+COLOR_MIN_PIX = 0.0005     # cv_add: กลุ่มสีต้องมีพิกเซลอย่างน้อยเท่านี้ (สัดส่วนของภาพ)          # "cv" = OpenCV อย่างเดียว · "both" = OWLv2 ก่อน ถ้าไม่เจอใช้ OpenCV · "owl" = แบบ v1   # ชิ้นงานที่กลางกรอบต้องอยู่บนตัวชิ้นงาน (ไม่ใช่พื้นหลัง)
+
+
+def iou(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    inter = w * h
+    return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+
+
+def object_mask(image):
+    """แยกชิ้นงานออกจากพื้นหลังมืด (Otsu) -> (mask, mask แบบถมเต็ม, กรอบรอบชิ้นงาน)
+    mask แบบถมเต็ม: ถมด้านในเส้นรอบรูปทั้งหมด — รูหรือรอยแตกสีเข้มก็ยังนับว่าอยู่บนชิ้นงาน"""
+    g = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    _, m = cv2.threshold(cv2.GaussianBlur(g, (9, 9), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    big = max(cs, key=cv2.contourArea)
+    filled = np.zeros_like(m)
+    cv2.drawContours(filled, [big], -1, 255, -1)
+    x, y, w, h = cv2.boundingRect(big)
+    return m, filled, [x, y, x + w, y + h]
+
+
+def nut_texture(image, mask):
+    """ความหยาบของผิวน็อต = ค่าเฉลี่ยของรายละเอียดถี่สูง (ภาพ - ภาพเบลอ) ภายในตัวน็อต"""
+    g = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    inner = cv2.erode(mask, np.ones((25, 25), np.uint8)) > 0
+    hf = np.abs(g - cv2.GaussianBlur(g, (0, 0), 3))
+    return float(hf[inner].mean())
+
+
+def shell_mask(image, diff=25):
+    """v2: เฮเซลนัท — ชิ้นงาน = พิกเซลที่สีต่างจากพื้นหลัง (ค่ากลางของขอบภาพ) เกิน diff, ถมเต็มเส้นรอบรูป
+    (Otsu เดิมพลาดเมื่อมีตัวอักษรสีขาว: เส้นแบ่งถูกดึงขึ้นไปจนเปลือกสีน้ำตาลกลายเป็นพื้นหลัง)"""
+    b = cv2.GaussianBlur(image, (9, 9), 0).astype(np.int16)
+    border = np.concatenate([b[:8].reshape(-1, 3), b[-8:].reshape(-1, 3),
+                             b[:, :8].reshape(-1, 3), b[:, -8:].reshape(-1, 3)])
+    m = (np.abs(b - np.median(border, 0)).max(-1) > diff).astype(np.uint8) * 255
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = np.zeros_like(m)
+    cv2.drawContours(filled, [max(cs, key=cv2.contourArea)], -1, 255, -1)
+    return filled
+
+
+def is_flipped(image):
+    mask, _, box = object_mask(image)
+    s = NUT_SIZE / max(box[2] - box[0], box[3] - box[1])
+    img = cv2.resize(image, None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
+    msk = cv2.resize(mask, None, fx=s, fy=s, interpolation=cv2.INTER_NEAREST)
+    return nut_texture(img, msk) < FLIP_TEXTURE, box
+
+
+def find_print(image, shell):
+    """v2: หารอยหมึกพิมพ์ = พิกเซลสีขาว (S ต่ำ, V สูง) บนเปลือกสีน้ำตาล -> กรอบรอบกลุ่มที่ใหญ่สุด หรือ None"""
+    inner = cv2.erode(shell, np.ones((15, 15), np.uint8)) > 0
+    hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
+    white = ((hsv[..., 1] < 60) & (hsv[..., 2] > 170) & inner).astype(np.uint8) * 255
+    frac = (white > 0).sum() / max(1, inner.sum())
+    if frac < PRINT_WHITE:
+        return None
+    k = max(3, image.shape[0] // 40)                    # รวมตัวอักษรที่อยู่ใกล้กันเป็นกลุ่มเดียว
+    n, _, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(white, np.ones((k, k), np.uint8)))
+    if n < 2:
+        return None
+    x, y, w, h = st[1 + np.argmax(st[1:, cv2.CC_STAT_AREA]), :4]
+    return {"label": "hazelnut_print", "score": float(min(1.0, frac * 20)),
+            "box": [x + k // 2, y + k // 2, x + w - k // 2, y + h - k // 2]}
+
+
+def colour_pixels(image, mask):
+    """v2: พิกเซลที่ "มีสี" บนน็อต (โลหะเกือบไม่มีสี: S ต่ำ) -> mask ของสีเปื้อน"""
+    inner = cv2.erode(mask, np.ones((9, 9), np.uint8)) > 0
+    hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
+    return (hsv[..., 1] > COLOR_S) & (hsv[..., 2] > 40) & inner
+
+
+def colour_in_box(col, box):
+    x1, y1, x2, y2 = [int(v) for v in box]
+    return float(col[max(0, y1):y2, max(0, x1):x2].mean()) if x2 > x1 and y2 > y1 else 0.0
+
+
+def find_colour(image, col):
+    """v2: กลุ่มพิกเซลมีสีที่ใหญ่ที่สุด -> กรอบ หรือ None"""
+    k = max(3, image.shape[0] // 50)
+    n, _, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(col.astype(np.uint8) * 255, np.ones((k, k), np.uint8)))
+    if n < 2:
+        return None
+    i = 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])
+    x, y, w, h = st[i, :4]
+    if col[y:y + h, x:x + w].sum() < COLOR_MIN_PIX * image.shape[0] * image.shape[1]:
+        return None
+    return {"label": "metal_nut_color", "score": 1.0, "box": [x, y, x + w, y + h]}
+
+
+def my_filter(image, detections):
+    h, w = image.shape[:2]
+    labels = {d["label"] for d in detections}
+
+    # --- 1) น็อตคว่ำ: ตัดสินด้วย OpenCV ก่อน ถ้าคว่ำ ทั้งภาพมีแค่จุดเสียนี้
+    if any(l.startswith("metal_nut") for l in labels):
+        flipped, box = is_flipped(image)
+        if flipped:
+            return [{"label": "metal_nut_flip", "score": 1.0, "box": box}]
+
+    col = None
+    if COLOR_MODE != "owl" and any(l.startswith("metal_nut") for l in labels):
+        col = colour_pixels(image, object_mask(image)[0])
+
+    mask = None
+    if any(l.startswith(ON_OBJECT) for l in labels):
+        mask = shell_mask(image)
+
+    # --- 2) แต่ละแบบ: ผ่านเกณฑ์ + ขนาดสมเหตุสมผล แล้วเก็บ TOP_K กรอบคะแนนสูงสุด
+    by_class = {}
+    for d in sorted(detections, key=lambda d: -d["score"]):
+        c = d["label"]
+        need = THRESHOLD[c]
+        if c == "metal_nut_color" and col is not None and COLOR_MODE == "boost":
+            if colour_in_box(col, d["box"]) >= COLOR_BOX_FRAC:
+                need = need * COLOR_BOOST      # กรอบที่มีสีจริง ยอมรับแม้ OWLv2 มั่นใจน้อยลง
+        if c == "metal_nut_flip" or d["score"] < need:
+            continue
+        x1, y1, x2, y2 = d["box"]
+        size = (x2 - x1) * (y2 - y1) / (w * h)
+        lo, hi = SIZE_RANGE.get(c, (MIN_SIZE, MAX_SIZE))
+        if not lo <= size <= hi:
+            continue
+        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+        r = np.hypot(cx / w - 0.5, cy / h - 0.5)
+        r_lo, r_hi = RADIUS.get(c, (0, 1))
+        if not r_lo <= r <= r_hi:
+            continue
+        if mask is not None and c.startswith(ON_OBJECT):
+            if mask[min(h - 1, int(cy)), min(w - 1, int(cx))] == 0:
+                continue
+        kept = by_class.setdefault(c, [])
+        if len(kept) < TOP_K.get(c, 1) and not any(iou(d["box"], k["box"]) > 0.3 for k in kept):
+            kept.append(d)
+    if COLOR_MODE == "cv_add" and col is not None and not by_class.get("metal_nut_color"):
+        p = find_colour(image, col)
+        if p is not None:
+            by_class["metal_nut_color"] = [p]
+
+    # v2: รอยพิมพ์ใช้ OpenCV แทนกรอบของ OWLv2
+    if PRINT_MODE != "owl" and mask is not None:
+        p = find_print(image, mask)
+        if PRINT_MODE == "cv":
+            by_class.pop("hazelnut_print", None)
+        if p is not None and not by_class.get("hazelnut_print"):
+            by_class["hazelnut_print"] = [p]
+
+    # v2: แบบที่ทักผิดบ่อย ถูกตัดทิ้ง ถ้าในภาพเดียวกันมีแบบที่ "แม่น" เจออยู่แล้ว
+    #     (ภาพหนึ่งมีจุดเสียแบบเดียว — ใช้เฉพาะเมื่อมั่นใจจริง ไม่บังคับทุกภาพแบบ v1 ข้อ 3)
+    for weak, strong in YIELD_TO.items():
+        if weak in by_class and any(by_class.get(s_) for s_ in strong):
+            del by_class[weak]
+
+    # ทดลองแล้ว: บังคับ "ภาพละแบบเดียว" ทำคะแนนตก (0.587 -> 0.492) จึงไม่ใช้
+    return [d for kept in by_class.values() for d in kept]
+
+
+def my_draw(image, found, answers):
+    """ไฟสถานะ OK/NG + กรอบพร้อมชื่อแบบ"""
+    img = image.copy()
+    h, w = img.shape[:2]
+    F = cv2.FONT_HERSHEY_SIMPLEX
+    t = max(2, h // 300)
+    for a in answers:
+        x1, y1, x2, y2 = map(int, a["box"])
+        cv2.rectangle(img, (x1, y1), (x2, y2), (40, 200, 120), t)
+    for d in found:
+        x1, y1, x2, y2 = map(int, d["box"])
+        cv2.rectangle(img, (x1, y1), (x2, y2), (255, 140, 0), t + 1)
+        text = d["label"].split("_", 1)[1] if d["label"].startswith("bottle") or d["label"].startswith("hazelnut") else d["label"][10:]
+        cv2.putText(img, text, (x1, max(25, y1 - 8)), F, t / 3, (255, 140, 0), max(1, t // 2), cv2.LINE_AA)
+    ok = len(found) == 0
+    r = max(20, w // 14)
+    c = (w - r - 15, r + 15)
+    cv2.circle(img, c, r + 4, (255, 255, 255), -1)
+    cv2.circle(img, c, r, (40, 200, 90) if ok else (230, 40, 40), -1)
+    s = r / 28
+    (tw, th), _ = cv2.getTextSize("OK" if ok else "NG", F, s, 3)
+    cv2.putText(img, "OK" if ok else "NG", (c[0] - tw // 2, c[1] + th // 2), F, s, (255, 255, 255), 3, cv2.LINE_AA)
+    return img
