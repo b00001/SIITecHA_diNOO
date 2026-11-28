@@ -1,0 +1,104 @@
+set0 0020 metal_ picture: texture 6.41 flip_if_below 3.35 shape_blobs 2 colour_px 0.0
+set0 0020 metal_ 1 MISS color: best box #1 s 0.023 need 0.052 -> score < need [two-tier needs s>=0.0364 and anom>=11] | area 0.091 rad 0.311 anom 6.68 col 0.0
+set0 0026 hazeln picture: white 0.0 print_if_above 0.004
+set0 0026 hazeln 1 MISS cut: best box #1 s 0.1948 need 0.28 -> score < need [two-tier needs s>=0.196 and anom>=6] | area 0.0801 rad 0.146 anom 2.57 dark 0.102 cap 0.0
+set0 0053 hazeln picture: white 0.0 print_if_above 0.004
+set0 0053 hazeln 1 MISS cut: best box #2 s 0.1239 need 0.28 -> score < need [two-tier needs s>=0.196 and anom>=6] | area 0.0032 rad 0.306 anom 0.81 dark 0.048 cap 0.0
+set0 0055 metal_ picture: texture 6.33 flip_if_below 3.35 shape_blobs 0 colour_px 0.0006
+set0 0055 metal_ 1 MISS bent: best box #1 s 0.0371 need 0.03888 -> score < need [two-tier needs s>=0.01168 and anom>=6] | area 0.0098 rad 0.358 anom 0.9 col 0.0
+set0 0059 bottle 1 FA broken_large #1 s 0.0162 >= need 0.013 | area 0.4079 rad 0.025 anom 2.81
+set0 0059 bottle 2 MISS broken_small: best box #2 s 0.088 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.018 rad 0.283 anom 5.64
+set0 0064 bottle 1 MISS contamination: best box #3 s 0.0078 need 0.027 -> score < need | area 0.1824 rad 0.017 anom 2.46
+set0 0067 metal_ picture: texture 5.8 flip_if_below 3.35 shape_blobs 0 colour_px 0.0003
+set0 0067 metal_ 1 MISS scratch: best box #2 s 0.0755 need 0.0762 -> score < need | area 0.1727 rad 0.162 anom 4.35 col 0.0
+set0 0070 hazeln picture: white 0.0 print_if_above 0.004
+set0 0070 hazeln 1 KEPT crack (good picture?) #1 s 0.3034 >= need 0.28 | area 0.4973 rad 0.003 anom 2.37 dark 0.087 cap 0.1
+set0 0073 hazeln picture: white 0.0 print_if_above 0.004
+set0 0073 hazeln 1 MISS hole: best box #7 s 0.0522 need 0.27 -> score < need | area 0.14 rad 0.166 anom 1.62 dark 0.168 cap 0.0
+set0 0085 hazeln picture: white 0.0 print_if_above 0.004
+set0 0085 hazeln 1 MISS crack: best box #1 s 0.1225 need 0.28 -> score < need | area 0.4225 rad 0.036 anom 2.16 dark 0.068 cap 0.0
+set0 0089 hazeln picture: white 0.0 print_if_above 0.004
+set0 0089 hazeln 1 FA crack #2 s 0.3068 >= need 0.28 | area 0.143 rad 0.169 anom 2.19 dark 0.105 cap 0.03
+set0 0089 hazeln 2 MISS hole: best box #4 s 0.0396 need 0.27 -> score < need | area 0.0726 rad 0.101 anom 2.41 dark 0.027 cap 0.0
+set0 0090 metal_ picture: texture 6.33 flip_if_below 3.35 shape_blobs 0 colour_px 0.001
+set0 0090 metal_ 1 MISS bent: best box #2 s 0.0213 need 0.03888 -> score < need [two-tier needs s>=0.01168 and anom>=6] | area 0.0214 rad 0.388 anom 0.69 col 0.0
+set0 0090 metal_ 2 MISS bent: best box #1 s 0.0597 need 0.03888 -> bent: no shape evidence | area 0.0119 rad 0.368 anom 1.52 col 0.0
+set0 0092 bottle 1 MISS contamination: best box #2 s 0.0135 need 0.027 -> score < need | area 0.2261 rad 0.02 anom 2.32
+set0 0095 bottle 1 MISS broken_small: best box #5 s 0.0375 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0261 rad 0.252 anom 4.61
+set0 0112 metal_ picture: texture 5.98 flip_if_below 3.35 shape_blobs 0 colour_px 0.0002
+set0 0112 metal_ 1 KEPT scratch (good picture?) #1 s 0.0861 >= need 0.0762 | area 0.0275 rad 0.29 anom 2.7 col 0.0
+set0 0120 metal_ picture: texture 5.13 flip_if_below 3.35 shape_blobs 0 colour_px 0.0008
+set0 0120 metal_ 1 MISS scratch: best box #4 s 0.0643 need 0.0762 -> score < need | area 0.0571 rad 0.291 anom 3.11 col 0.001
+set0 0121 bottle 1 MISS broken_small: best box #1 s 0.1163 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.4275 rad 0.008 anom 2.94
+set0 0124 bottle 1 MISS broken_small: best box #2 s 0.0701 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0107 rad 0.268 anom 11.91
+set0 0127 bottle 1 MISS broken_large: best box #3 s 0.0052 need 0.013 -> score < need | area 0.1125 rad 0.212 anom 4.55
+set0 0130 metal_ picture: texture 6.09 flip_if_below 3.35 shape_blobs 0 colour_px 0.0004
+set0 0130 metal_ 1 KEPT scratch (good picture?) #1 s 0.0795 >= need 0.0762 | area 0.0332 rad 0.249 anom 3.79 col 0.0
+set0 0131 hazeln picture: white 0.0 print_if_above 0.004
+set0 0131 hazeln 1 MISS hole: best box #5 s 0.0225 need 0.27 -> score < need | area 0.1038 rad 0.136 anom 1.73 dark 0.142 cap 0.0
+set0 0140 metal_ picture: texture 5.19 flip_if_below 3.35 shape_blobs 0 colour_px 0.0003
+set0 0140 metal_ 1 MISS scratch: OWLv2 has no scratch box here (best IoU 0.10)
+set0 0144 metal_ picture: texture 4.5 flip_if_below 3.35 shape_blobs 0 colour_px 0.0001
+set0 0144 metal_ 1 FA scratch #1 s 0.1172 >= need 0.0762 | area 0.2431 rad 0.17 anom 2.91 col 0.0
+set0 0144 metal_ 2 MISS scratch: best box #4 s 0.0539 need 0.0762 -> score < need | area 0.063 rad 0.266 anom 3.23 col 0.0
+set0 0146 metal_ picture: texture 6.83 flip_if_below 3.35 shape_blobs 0 colour_px 0.0026
+set0 0146 metal_ 1 KEPT scratch (good picture?) #2 s 0.0782 >= need 0.0762 | area 0.0568 rad 0.388 anom 3.91 col 0.002
+set0 0147 metal_ picture: texture 4.19 flip_if_below 3.35 shape_blobs 0 colour_px 0.0002
+set0 0147 metal_ 1 MISS scratch: best box #5 s 0.0507 need 0.0762 -> score < need | area 0.1208 rad 0.312 anom 3.77 col 0.0
+set0 0148 bottle 1 MISS broken_small: best box #7 s 0.0235 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0008 rad 0.333 anom 2.3
+set0 0150 bottle 1 MISS broken_small: best box #1 s 0.1111 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.4669 rad 0.017 anom 3.02
+set1 0019 bottle 1 FA broken_small #1 s 0.1377 >= need 0.119 [two-tier anom>=10.1: need 0.119] | area 0.0321 rad 0.289 anom 15.59
+set1 0020 metal_ picture: texture 6.41 flip_if_below 3.35 shape_blobs 2 colour_px 0.0
+set1 0020 metal_ 1 FA bent #1 s 0.0218 >= need 0.01168 [two-tier anom>=6: need 0.01168] | area 0.0725 rad 0.346 anom 7.2 col 0.0
+set1 0020 metal_ 2 MISS color: best box #1 s 0.045 need 0.052 -> score < need [two-tier needs s>=0.0364 and anom>=11] | area 0.0987 rad 0.301 anom 6.62 col 0.0
+set1 0026 hazeln picture: white 0.0 print_if_above 0.004
+set1 0026 hazeln 1 FA crack #1 s 0.2861 >= need 0.28 | area 0.1126 rad 0.235 anom 3.15 dark 0.04 cap 0.0
+set1 0026 hazeln 2 MISS cut: best box #1 s 0.1526 need 0.28 -> score < need [two-tier needs s>=0.196 and anom>=6] | area 0.086 rad 0.14 anom 2.7 dark 0.089 cap 0.0
+set1 0048 bottle 1 FA broken_small #1 s 0.1374 >= need 0.119 [two-tier anom>=10.1: need 0.119] | area 0.0361 rad 0.284 anom 20.21
+set1 0048 bottle 2 MISS contamination: best box #2 s 0.0258 need 0.027 -> score < need | area 0.0361 rad 0.284 anom 20.21
+set1 0053 hazeln picture: white 0.0 print_if_above 0.004
+set1 0053 hazeln 1 MISS cut: best box #1 s 0.1286 need 0.28 -> score < need [two-tier needs s>=0.196 and anom>=6] | area 0.0207 rad 0.083 anom 11.18 dark 0.0 cap 0.78
+set1 0053 hazeln 2 MISS cut: best box #8 s 0.0313 need 0.28 -> score < need [two-tier needs s>=0.196 and anom>=6] | area 0.0028 rad 0.303 anom 0.65 dark 0.109 cap 0.84
+set1 0055 metal_ picture: texture 6.33 flip_if_below 3.35 shape_blobs 0 colour_px 0.0005
+set1 0055 metal_ 1 MISS bent: best box #1 s 0.0446 need 0.03888 -> bent: no shape evidence | area 0.0101 rad 0.359 anom 0.89 col 0.0
+set1 0059 bottle 1 MISS broken_small: best box #2 s 0.0612 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0187 rad 0.277 anom 5.42
+set1 0062 bottle 1 FA contamination #2 s 0.0456 >= need 0.027 | area 0.0357 rad 0.266 anom 5.83
+set1 0064 bottle 1 MISS contamination: best box #2 s 0.015 need 0.027 -> score < need | area 0.2283 rad 0.018 anom 2.43
+set1 0067 metal_ picture: texture 5.81 flip_if_below 3.35 shape_blobs 0 colour_px 0.0002
+set1 0067 metal_ 1 MISS scratch: best box #4 s 0.0719 need 0.0762 -> score < need | area 0.0536 rad 0.256 anom 5.53 col 0.0
+set1 0073 hazeln picture: white 0.0 print_if_above 0.004
+set1 0073 hazeln 1 MISS hole: best box #9 s 0.033 need 0.27 -> score < need | area 0.1463 rad 0.16 anom 1.62 dark 0.163 cap 0.0
+set1 0085 hazeln picture: white 0.0 print_if_above 0.004
+set1 0085 hazeln 1 MISS crack: best box #1 s 0.229 need 0.28 -> score < need | area 0.4249 rad 0.036 anom 2.16 dark 0.074 cap 0.0
+set1 0089 hazeln picture: white 0.0 print_if_above 0.004
+set1 0089 hazeln 1 FA crack #2 s 0.3254 >= need 0.28 | area 0.1436 rad 0.17 anom 2.21 dark 0.098 cap 0.03
+set1 0089 hazeln 2 MISS hole: best box #4 s 0.0403 need 0.27 -> score < need | area 0.0738 rad 0.097 anom 2.39 dark 0.027 cap 0.0
+set1 0090 metal_ picture: texture 6.32 flip_if_below 3.35 shape_blobs 0 colour_px 0.001
+set1 0090 metal_ 1 MISS bent: best box #2 s 0.0236 need 0.03888 -> score < need [two-tier needs s>=0.01168 and anom>=6] | area 0.0221 rad 0.387 anom 0.99 col 0.001
+set1 0090 metal_ 2 MISS bent: best box #1 s 0.0358 need 0.03888 -> score < need [two-tier needs s>=0.01168 and anom>=6] | area 0.0112 rad 0.367 anom 0.92 col 0.0
+set1 0092 bottle 1 MISS contamination: best box #2 s 0.0119 need 0.027 -> score < need | area 0.2228 rad 0.016 anom 2.41
+set1 0095 bottle 1 MISS broken_small: best box #3 s 0.0583 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0284 rad 0.254 anom 4.64
+set1 0112 metal_ picture: texture 5.97 flip_if_below 3.35 shape_blobs 0 colour_px 0.0002
+set1 0112 metal_ 1 KEPT scratch (good picture?) #1 s 0.0811 >= need 0.0762 | area 0.0251 rad 0.264 anom 3.57 col 0.0
+set1 0122 metal_ picture: texture 4.86 flip_if_below 3.35 shape_blobs 0 colour_px 0.0008
+set1 0122 metal_ 1 MISS color: best box #3 s 0.0167 need 0.026 -> score < need [colour px>=0.01: need x0.5; two-tier needs s>=0.0364 and anom>=11] | area 0.0333 rad 0.34 anom 7.19 col 0.025
+set1 0124 bottle 1 MISS broken_small: best box #2 s 0.0622 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0112 rad 0.27 anom 11.76
+set1 0127 bottle 1 MISS broken_large: OWLv2 has no broken_large box here (best IoU 0.21)
+set1 0131 hazeln picture: white 0.0 print_if_above 0.004
+set1 0131 hazeln 1 MISS hole: best box #5 s 0.0276 need 0.27 -> score < need | area 0.1003 rad 0.128 anom 1.74 dark 0.129 cap 0.0
+set1 0138 metal_ picture: texture 5.09 flip_if_below 3.35 shape_blobs 0 colour_px 0.0003
+set1 0138 metal_ 1 MISS color: OWLv2 has no color box here (best IoU 0.20)
+set1 0140 metal_ picture: texture 5.2 flip_if_below 3.35 shape_blobs 0 colour_px 0.0003
+set1 0140 metal_ 1 MISS scratch: best box #5 s 0.0578 need 0.0762 -> score < need | area 0.0457 rad 0.31 anom 3.8 col 0.0
+set1 0144 metal_ picture: texture 4.52 flip_if_below 3.35 shape_blobs 0 colour_px 0.0001
+set1 0144 metal_ 1 FA scratch #1 s 0.0911 >= need 0.0762 | area 0.2407 rad 0.173 anom 2.93 col 0.0
+set1 0144 metal_ 2 MISS scratch: best box #3 s 0.0542 need 0.0762 -> score < need | area 0.0533 rad 0.274 anom 3.34 col 0.0
+set1 0144 metal_ 3 MISS scratch: best box #4 s 0.0414 need 0.0762 -> score < need | area 0.037 rad 0.326 anom 3.44 col 0.0
+set1 0147 metal_ picture: texture 4.2 flip_if_below 3.35 shape_blobs 0 colour_px 0.0003
+set1 0147 metal_ 1 MISS scratch: best box #3 s 0.0643 need 0.0762 -> score < need | area 0.1358 rad 0.291 anom 3.64 col 0.0
+set1 0148 bottle 1 MISS broken_small: best box #4 s 0.0298 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.0009 rad 0.335 anom 2.43
+set1 0150 bottle 1 FA broken_large #1 s 0.0148 >= need 0.013 | area 0.4662 rad 0.021 anom 2.98
+set1 0150 bottle 2 MISS broken_small: best box #1 s 0.1054 need 0.176 -> score < need [two-tier needs s>=0.119 and anom>=10.1] | area 0.4662 rad 0.021 anom 2.98
+set1 0171 metal_ picture: texture 5.71 flip_if_below 3.35 shape_blobs 1 colour_px 0.0004
+set1 0171 metal_ 1 FA bent #1 s 0.0413 >= need 0.03888 | area 0.0467 rad 0.334 anom 5.85 col 0.001
+set1 0171 metal_ 2 MISS bent: OWLv2 has no bent box here (best IoU 0.28)
