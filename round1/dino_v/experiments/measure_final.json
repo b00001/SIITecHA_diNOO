@@ -1,0 +1,65 @@
+{
+ "train": 0.865,
+ "rot": 0.8287,
+ "pooled": 0.8468,
+ "cls": {
+  "bottle_broken_large": [
+   0.9,
+   0.9
+  ],
+  "bottle_broken_small": [
+   0.667,
+   0.667
+  ],
+  "bottle_contamination": [
+   0.9,
+   0.8
+  ],
+  "hazelnut_crack": [
+   0.8,
+   0.727
+  ],
+  "hazelnut_cut": [
+   0.9,
+   0.842
+  ],
+  "hazelnut_hole": [
+   0.8,
+   0.8
+  ],
+  "hazelnut_print": [
+   1.0,
+   1.0
+  ],
+  "metal_nut_bent": [
+   0.846,
+   0.769
+  ],
+  "metal_nut_color": [
+   0.952,
+   0.8
+  ],
+  "metal_nut_flip": [
+   1.0,
+   1.0
+  ],
+  "metal_nut_scratch": [
+   0.75,
+   0.811
+  ]
+ },
+ "cv": 0.7571,
+ "cv_cls": {
+  "bottle_broken_large": 0.706,
+  "bottle_broken_small": 0.514,
+  "bottle_contamination": 0.696,
+  "hazelnut_crack": 0.645,
+  "hazelnut_cut": 0.706,
+  "hazelnut_hole": 0.75,
+  "hazelnut_print": 1.0,
+  "metal_nut_bent": 0.75,
+  "metal_nut_color": 0.878,
+  "metal_nut_flip": 1.0,
+  "metal_nut_scratch": 0.684
+ }
+}

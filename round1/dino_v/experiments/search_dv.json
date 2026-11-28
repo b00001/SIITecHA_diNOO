@@ -1,0 +1,106 @@
+{
+ "log": [
+  {
+   "cls": "metal_nut_bent",
+   "change": "threshold x0.8 (0.0486->0.03888)",
+   "train": 0.8611,
+   "rot": 0.8253,
+   "cv": 0.7557,
+   "d_train": 0.0,
+   "d_rot": 0.0045,
+   "d_cv": 0.0,
+   "accepted": true
+  },
+  {
+   "cls": "metal_nut_color",
+   "change": "RADIUS (0.12, 0.42)->(0.0, 0.4)",
+   "train": 0.865,
+   "rot": 0.8287,
+   "cv": 0.7571,
+   "d_train": 0.0039,
+   "d_rot": 0.0035,
+   "d_cv": 0.0015,
+   "accepted": true
+  }
+ ],
+ "cfg": {
+  "THRESHOLD": {
+   "bottle_broken_large": 0.013,
+   "bottle_broken_small": 0.176,
+   "bottle_contamination": 0.027,
+   "hazelnut_crack": 0.28,
+   "hazelnut_cut": 0.28,
+   "hazelnut_hole": 0.27,
+   "metal_nut_bent": 0.03888,
+   "metal_nut_color": 0.052,
+   "metal_nut_scratch": 0.0762
+  },
+  "TWO_TIER": {
+   "metal_nut_bent": [
+    0.011680000000000001,
+    6
+   ],
+   "metal_nut_color": [
+    0.0364,
+    11
+   ],
+   "bottle_broken_small": [
+    0.119,
+    10.1
+   ],
+   "hazelnut_cut": [
+    0.196,
+    6
+   ]
+  },
+  "TOP_K": {
+   "metal_nut_scratch": 2,
+   "hazelnut_cut": 2
+  },
+  "BOX_SCALE": {
+   "bottle_contamination": 1.4,
+   "metal_nut_bent": 1.4
+  },
+  "SIZE_RANGE": {
+   "hazelnut_crack": [
+    0.025,
+    0.9
+   ],
+   "bottle_broken_large": [
+    0.03,
+    0.9
+   ],
+   "bottle_contamination": [
+    0.03,
+    0.5
+   ],
+   "metal_nut_color": [
+    0.01,
+    0.5
+   ],
+   "metal_nut_scratch": [
+    0.02,
+    0.5
+   ]
+  },
+  "RADIUS": {
+   "bottle_broken_small": [
+    0.12,
+    0.45
+   ],
+   "metal_nut_bent": [
+    0.18,
+    0.5
+   ],
+   "metal_nut_color": [
+    0.0,
+    0.4
+   ],
+   "metal_nut_scratch": [
+    0.12,
+    0.5
+   ]
+  },
+  "STANDOUT": {}
+ }
+}
