@@ -1,0 +1,38 @@
+# prompts.txt — คำค้นที่คัดจากการทดลอง (ดู EXPERIMENTS.md)
+# บทเรียน: คำสั้นที่บอก "ลักษณะที่ตาเห็น" ได้ผลกว่าการใส่ชื่อชิ้นงาน
+#          เช่น "a cut mark" (F1 0.84) ดีกว่า "cut on a hazelnut" (0.10)
+
+[bottle_broken_large]      # ขวด: ปากขวดแตก บิ่นเป็นชิ้นใหญ่
+a shattered bottle neck              # คอขวดแตกกระจาย
+
+[bottle_broken_small]      # ขวด: ปากขวดบิ่นเล็กน้อย
+a chipped glass edge                 # ขอบแก้วบิ่น
+
+[bottle_contamination]     # ขวด: มีสิ่งปนเปื้อนในขวด
+a foreign object                     # วัตถุแปลกปลอม (เดิม 'a stain inside a glass bottle' F1 0.34 -> 0.57)
+
+[hazelnut_crack]           # เฮเซลนัท: เปลือกแตกร้าว
+a hole in a shell                    # v3: รูบนเปลือก (pooled 0.33 -> 0.44)
+
+[hazelnut_cut]             # เฮเซลนัท: รอยบาก/รอยตัด
+a cut mark                           # รอยตัด
+
+[hazelnut_hole]            # เฮเซลนัท: รูเจาะ
+a drilled hole                       # รูเจาะ
+
+[hazelnut_print]           # เฮเซลนัท: รอยหมึกพิมพ์
+white paint marks                    # รอยสีขาว
+white letters                        # ตัวอักษรสีขาว
+white text printed on a hazelnut     # ข้อความสีขาวพิมพ์บนเฮเซลนัท
+
+[metal_nut_bent]           # น็อต: ขางอ
+a crooked tab                        # v6: ขาเบี้ยว (จูนบนชุดฝึก)
+
+[metal_nut_color]          # น็อต: สีเปื้อน
+a stain                              # คราบ
+
+[metal_nut_flip]           # น็อต: วางคว่ำ — ใช้ OpenCV ใน my_filter แทน
+a polished metal part                # (ใส่ไว้เพื่อให้ระบบมีกรอบส่งเข้า my_filter)
+
+[metal_nut_scratch]        # น็อต: รอยขีดข่วน
+a rubbed mark on metal               # v3: รอยถูบนโลหะ (pooled 0.61 -> 0.68)
