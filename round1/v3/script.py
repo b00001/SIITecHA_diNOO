@@ -17,21 +17,23 @@ THRESHOLD = {
     "bottle_broken_large":  0.013,
     "bottle_broken_small":  0.16,
     "bottle_contamination": 0.027,
-    "hazelnut_crack":       0.24,
+    "hazelnut_crack":       0.28,
     "hazelnut_cut":         0.28,
     "hazelnut_hole":        0.27,
     "hazelnut_print":       0.125,
     "metal_nut_bent":       0.036,
     "metal_nut_color":      0.052,
     "metal_nut_flip":       1.0,     # ไม่ใช้กรอบจาก OWLv2 — ใช้ OpenCV แทน (ดู nut_texture)
-    "metal_nut_scratch":    0.063,
+    "metal_nut_scratch":    0.068,
 }
 
 # แต่ละแบบเก็บได้กี่กรอบต่อภาพ (ชุดฝึก: ส่วนใหญ่ 1 จุด, รอยขีดข่วนมีได้ถึง 3)
-TOP_K = {"metal_nut_scratch": 0.087}
+SECOND_MULT = {}           # v3: กรอบที่ 2+ ของแบบเดียวกันต้องได้คะแนน >= เกณฑ์ x ค่านี้
+TOP_K = {"metal_nut_scratch": 3, "hazelnut_cut": 2}   # v3: แก้บั๊ก (เดิมค่าเพี้ยนเป็น 0.087 = เก็บแค่ 1)
 
 # ขนาดกรอบที่เป็นไปได้ของแต่ละแบบ (สัดส่วนพื้นที่ภาพ) — จากเฉลยชุดฝึก เผื่อขอบไว้
 SIZE_RANGE = {
+    "hazelnut_crack":      (0.025, 0.5),  # v3: รอยแตกจริงเล็กสุด 3.4% · กรอบจิ๋วที่ "รูบนเปลือก" เจอคือรูเจาะ (ทักผิด)
     "bottle_broken_large": (0.05, 0.9),
     "metal_nut_scratch":   (0.02, 0.5),   # v2: รอยขีดในชุดฝึกเป็นเส้นยาว (เล็กสุด 0.026) — กรอบจิ๋วคือเงา/ขอบขา
 }
@@ -364,6 +366,8 @@ def my_filter(image, detections):
             if mask[min(h - 1, int(cy)), min(w - 1, int(cx))] == 0:
                 continue
         kept = by_class.setdefault(c, [])
+        if kept and d["score"] < need * SECOND_MULT.get(c, 1.0):
+            continue                           # v3: กรอบที่ 2 ขึ้นไปต้องมั่นใจกว่ากรอบแรก
         if len(kept) < TOP_K.get(c, 1) and not any(iou(d["box"], k["box"]) > 0.3 for k in kept):
             kept.append(d)
     if COLOR_MODE == "cv_add" and col is not None and not by_class.get("metal_nut_color"):
