@@ -56,7 +56,7 @@ ON_OBJECT = ("hazelnut",)
 YIELD_TO = {               # {แบบที่ทักผิดบ่อย: [แบบที่แม่น, ...]}
     "hazelnut_crack":       ["hazelnut_print", "hazelnut_hole", "hazelnut_cut"],
     "metal_nut_scratch":    ["metal_nut_bent", "metal_nut_color"],
-    "bottle_contamination": ["bottle_broken_small", "bottle_broken_large"],
+    "bottle_contamination": ["bottle_broken_small"],   # v3: ไม่ยอม broken_large (large ทักผิดบนภาพสิ่งปนเปื้อนบ่อย)
 }
 PRINT_MODE = "cv"
 COLOR_MODE = "boost"       # "owl" = แบบ v1 · "boost" = กรอบที่มีสีจริงใช้เกณฑ์ต่ำลง · "cv_add" = OWLv2 ไม่เจอ ใช้ OpenCV หา
@@ -223,9 +223,21 @@ def bottle_anomaly(image, size=384):
     return cv2.warpPolar(d, (w, h), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP)
 
 
+def hazelnut_anomaly(image, size=384):
+    """เฮเซลนัทไม่สมมาตร -> ใช้ "ต่างจากบริเวณรอบๆ" แทน (ภาพ - median blur ขนาดใหญ่) บนตัวเปลือก"""
+    s = size / max(image.shape[:2])
+    im = cv2.resize(image, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    lab = cv2.cvtColor(im, cv2.COLOR_RGB2LAB)
+    bg = cv2.medianBlur(lab, 31).astype(np.float32)
+    d = np.sqrt(((cv2.GaussianBlur(lab.astype(np.float32), (0, 0), 1.5) - bg) ** 2).sum(-1))
+    fg = cv2.erode((lab[..., 0] > 50).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+    d[~fg] = 0
+    return d
+
+
 def _anomaly256(image, part):
     """แผนที่ความผิดปกติขนาด 256x256 (ตัดนอกวงกลม) หารด้วยค่ากลาง -> 1 = ปกติทั่วไป"""
-    an = nut_anomaly(image) if part == "metal_nut" else bottle_anomaly(image)
+    an = {"metal_nut": nut_anomaly, "bottle": bottle_anomaly, "hazelnut": hazelnut_anomaly}[part](image)
     an = cv2.resize(an.astype(np.float32), (256, 256), interpolation=cv2.INTER_AREA)
     yy, xx = np.mgrid[:256, :256]
     an[(xx - 128) ** 2 + (yy - 128) ** 2 > (ANOM_MASK_R[part] * 256) ** 2] = 0
@@ -239,12 +251,14 @@ def box_anomaly(an, box, W, H):
     return float(np.percentile(a, 90)) if a.size else 0.0
 
 
-ANOM_MASK_R = {"metal_nut": 0.5, "bottle": 0.48}
+ANOM_MASK_R = {"metal_nut": 0.5, "bottle": 0.48, "hazelnut": 0.5}
 # แบบที่ใช้กฎสองชั้น: ผ่านเกณฑ์ปกติ  หรือ  ผ่านเกณฑ์ต่ำ + กรอบผิดปกติ (ไม่สมมาตร) มากพอ
 #   แบบ: (เกณฑ์ต่ำ, ค่าความผิดปกติขั้นต่ำ)
 TWO_TIER = {
     "metal_nut_bent":      (0.0113, 8.5),
     "bottle_broken_small": (0.119, 10.1),
+    "hazelnut_cut":        (0.196, 6),
+    "metal_nut_color":     (0.0364, 11),
 }
 
 
@@ -258,7 +272,7 @@ CACHE = True
 _STORE = cv2.__dict__.setdefault("_siitec_team_cache", {})
 _HELPERS = ("object_mask", "nut_texture", "shell_mask", "find_print", "colour_pixels",
             "_flip_info", "_colour", "_shell", "_print", "_rot", "_refine_center", "nut_anomaly",
-            "bottle_anomaly", "_anomaly256")
+            "bottle_anomaly", "hazelnut_anomaly", "_anomaly256")
 
 
 def _code_sig():
