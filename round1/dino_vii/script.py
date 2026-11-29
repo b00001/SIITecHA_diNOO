@@ -21,12 +21,13 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
 ขั้นตอนใน my_filter
   1. น็อตคว่ำ: OWLv2 หาไม่ได้ จึงวัดความหยาบผิวด้วย OpenCV ถ้าคว่ำ คืนกรอบ OWLv2 ที่ทับตัวน็อตมากสุดแล้วจบ
   2. หลักฐานจากภาพ: พิกเซลสี (น็อต), แผนที่ความไม่สมมาตร, ขั้วผิวหยาบและเปลือก (เฮเซลนัท)
-  3. ไล่กรอบจากคะแนนสูงไปต่ำ: ผ่านเกณฑ์ (หลักฐานช่วยลดเกณฑ์ได้) → ขนาด → ระยะจากกลางภาพ
+  3. ไล่กรอบจากคะแนนสูงไปต่ำ: ผ่านเกณฑ์ (หลักฐานช่วยลดเกณฑ์ได้) → ขนาด → ระยะจากกลางภาพ (รอยแตกกรอบใหญ่ต้องมีรอยแยก/โพรงมืดเฉพาะที่: CRACK_LOC_MIN)
      → อยู่บนเปลือก → ไม่อยู่บนขั้ว → (รูเจาะ) มีจุดมืดทรงกลม → เก็บไม่เกิน TOP_K กรอบต่อแบบ
   3.5 น็อต: กรอบรอยขีดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ แทนด้วยกรอบย่อย
   4. ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วเลือกกรอบ OWLv2 ที่ทับบริเวณนั้นมากสุด
   5. ขางอ: ต้องมีหลักฐานจากรูปทรงน็อต
   6. ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
+  6.5 ขวดที่ไม่เหลือกรอบ: คลี่ขอบเป็นพิกัดเชิงขั้ว ยอดความเบี่ยงเบนตามมุม (z) ชัด → กรอบ OWLv2 ปากขวดบิ่น (POLAR_TIER)
   7. รูเจาะที่ชัดตัดรอยแตก แล้วแบบที่ทักผิดบ่อยยอมให้แบบที่แม่น (YIELD_TO)
   7.5 รอยขีด: กรอบรอยขีดที่มั่นใจ 1 กรอบ ลากแนวแถบเรียบ (PCA แล้วปรับด้วยแถบทั้งเส้น) รับกรอบ OWLv2 ที่อยู่แนวเดียวกัน
   8. เลือกกรอบ OWLv2 ที่คลุมจุดเสียกว่าด้วยกรอบอ้างอิง (COVER) โดยไม่แก้พิกัดกรอบ
@@ -68,6 +69,11 @@ TWO_TIER = {
     "bottle_broken_small": (0.119, 10.1),
     "hazelnut_cut":        (0.196, 6),
 }
+# ขวดบิ่นในพิกัดเชิงขั้ว: ใช้เฉพาะภาพขวดที่กฎอื่นไม่เหลือกรอบเลย (ความเสียหายที่ z เห็นอาจเป็นแบบอื่น ถ้าภาพมีกรอบอื่นอยู่แล้ว)
+#   คะแนน ≥ เกณฑ์ต่ำ และยอดความเบี่ยงเบนตามมุม z ≥ z_min → รับกรอบที่คะแนนสูงสุดหนึ่งกรอบ ({} = ปิด)
+POLAR_TIER = {
+    "bottle_broken_small": (0.055, 20.0),     # กลาง plateau: เกณฑ์ต่ำ 0.05–0.06 × z 18–22 (train เท่าเดิม, rot +0.0055)
+}
 ANOM_MASK_R = {"metal_nut": 0.5, "bottle": 0.48, "hazelnut": 0.5}   # รัศมีวงกลมที่เก็บไว้ในแผนที่
 # DINO-VI: กรอบที่ตรงนั้นแทบไม่ต่างจากส่วนอื่นของชิ้นงานเลย (ค่าผิดปกติต่ำกว่านี้) ไม่ใช่จุดเสีย
 #   สีเปื้อน: กรอบถูกต่ำสุด 3.9 / ทักผิด 1.0 · รอยขีด: กรอบถูกต่ำสุด 1.7 / ทักผิด 0.7 (ชุดฝึก + ชุดหมุน)
@@ -79,6 +85,9 @@ CRACK_GATE = (0.21, 0.1)    # (เกณฑ์ต่ำ, สัดส่วน�
 #   (พื้นที่กรอบที่แบ่ง, สัดส่วนมืดขั้นต่ำของกรอบเล็ก, ของกรอบใหญ่) · None = ไม่ใช้
 CRACK_DARK = (0.3, 0.0, 0.07)
 DARK_DELTA = 25             # มืดกว่าค่ากลางของเปลือกกี่หน่วย (L ใน Lab)
+CRACK_LOC_MIN = 0.009       # รอยแตกกรอบใหญ่: สัดส่วนรอยแยก/โพรงมืดเฉพาะที่ขั้นต่ำ (None = ปิด)
+LOC_DARK_DELTA = 23.5       # มืดกว่าผิวรอบข้าง (medianBlur 31 px) กี่หน่วย (L ใน Lab)
+DEEP_DARK_DELTA = 48.0      # หรือมืดลึกกว่าค่ากลางเปลือกกี่หน่วย (ลึกกว่าเงาโค้งปกติ)
 
 # สีเปื้อน (v2): กรอบที่มีพิกเซลสีจริงใช้เกณฑ์ต่ำลง
 COLOR_S = 90                # ความอิ่มสี (S ใน HSV) เกินนี้ = มีสี (ผิวโลหะปกติ S ต่ำ)
@@ -350,6 +359,18 @@ def dark_map(image, delta, size=256):
     return ((L < med - delta) & inner).astype(np.float32)
 
 
+def local_dark_map(image, loc_delta, deep_delta, ksize=31, size=256):
+    """บริเวณมืดเฉพาะที่หรือมืดลึกบนเปลือก (รอยแตก/โพรงจริง ไม่ใช่เงาโค้งปกติ) → แผนที่ size×size ค่า 0/1"""
+    im = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
+    L8 = cv2.cvtColor(im, cv2.COLOR_RGB2LAB)[..., 0]
+    L = L8.astype(np.float32)
+    bg = cv2.medianBlur(L8, ksize).astype(np.float32)
+    shell = cv2.resize(cached(shell_mask, image), (size, size), interpolation=cv2.INTER_NEAREST) > 0
+    inner = cv2.erode(shell.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    med = np.median(L[inner]) if inner.any() else 128.0
+    return ((((bg - L) > loc_delta) | (L < med - deep_delta)) & inner).astype(np.float32)
+
+
 def hole_spots(image, delta=40, size=384):
     """จุดมืดบนเปลือกเฮเซลนัท (L < ค่ากลางเปลือก − delta) → list ของ (cx, cy, r, circ, fill) ในพิกัดภาพเดิม"""
     H, W = image.shape[:2]
@@ -442,6 +463,44 @@ def bottle_anomaly(image, size=384):
     mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
     d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
     return cv2.warpPolar(d, (w, h), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP)
+
+
+def _bottle_polar(image, size=384):
+    """ขวด: คลี่เป็นพิกัดเชิงขั้ว (720 มุม × R รัศมี) → (สเกลย่อ s, จุดกลาง c, รัศมี R, แผนที่ความเบี่ยงเบน d)"""
+    im = _shrink(image, size)
+    s = im.shape[1] / image.shape[1]
+    lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 1.5)
+    g = lab[..., 0]
+    h, w = g.shape
+    ys, xs = np.mgrid[:h, :w]
+    disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
+    c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
+    R = size / 2
+    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR)
+    med = np.median(pol, axis=0, keepdims=True)
+    mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
+    d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
+    return s, c, R, d
+
+
+def polar_z(d, box, s, c, R):
+    """ความเด่นของยอดความเบี่ยงเบนตามมุม P(θ) ในช่วงรัศมีของกรอบเทียบค่ากลางทั้งวง (None ถ้าช่วงรัศมีว่าง)"""
+    x1, y1, x2, y2 = [v * s for v in box]
+    xs = np.linspace(x1, x2, 15)
+    ys = np.linspace(y1, y2, 15)
+    gx, gy = np.meshgrid(xs, ys)
+    dx, dy = gx - c[0], gy - c[1]
+    ang = (np.degrees(np.arctan2(dy, dx)) % 360) * 2
+    rad = np.hypot(dx, dy)
+    inside = x1 <= c[0] <= x2 and y1 <= c[1] <= y2
+    a = np.arange(720) if inside else np.unique(ang.astype(int) % 720)
+    r1, r2 = max(0, int(rad.min())), min(int(R) - 1, int(np.ceil(rad.max())))
+    if r2 <= r1:
+        return None
+    P = d[:, r1:r2 + 1].mean(1)
+    med = np.median(P)
+    mad = np.median(np.abs(P - med)) + 1e-6
+    return float((P[a].max() - med) / mad)
 
 
 def hazelnut_anomaly(image, size=384):
@@ -596,11 +655,13 @@ def cached(fn, image, *params):
 # =============================================================================
 def _rule_evidence(image, detections, part):
     """หลักฐานจากภาพที่กฎต่างๆ ใช้ คำนวณเฉพาะที่ชิ้นงานนี้ต้องใช้ ผ่าน cache"""
-    ev = {"image": image, "color": None, "anomaly": None, "cap": None, "shell": None, "background": {}}
+    ev = {"image": image, "color": None, "anomaly": None, "polar": None, "cap": None, "shell": None, "background": {}}
     if part == "metal_nut":
         ev["color"] = cached(_colour, image, COLOR_S)
     if any(d["label"] in TWO_TIER for d in detections):
         ev["anomaly"] = cached(_anomaly256, image, part, ANOM_MASK_R.get(part, 0.5))
+    if part == "bottle" and any(d["label"] in POLAR_TIER and d["score"] >= POLAR_TIER[d["label"]][0] for d in detections):
+        ev["polar"] = cached(_bottle_polar, image, 384)
     if part == "hazelnut":
         if CAP_CLASSES:
             ev["cap"] = cached(cap_mask, image, *CAP_PARAMS)
@@ -609,6 +670,21 @@ def _rule_evidence(image, detections, part):
         rest = sorted([d["score"] for d in detections if d["label"] == c], reverse=True)[1:]
         ev["background"][c] = float(np.median(rest)) if rest else 0.0
     return ev
+
+
+def _rule_polar_fallback(by_class, detections, ev, w, h):
+    """ขวดที่ไม่เหลือกรอบใดเลย: กรอบ OWLv2 คะแนนต่ำที่ตรงกับยอดความเบี่ยงเบนตามมุมของขอบที่คลี่แล้ว = ปากขวดบิ่น"""
+    if ev["polar"] is None or any(by_class.values()):
+        return
+    s, cc, R, pol = ev["polar"]
+    for d in sorted(detections, key=lambda d: -d["score"]):
+        c = d["label"]
+        if c not in POLAR_TIER or d["score"] < POLAR_TIER[c][0] or not _rule_plausible(d, ev, w, h):
+            continue
+        z = polar_z(pol, d["box"], s, cc, R)
+        if z is not None and z >= POLAR_TIER[c][1]:
+            by_class[c] = [d]
+            return
 
 
 def _rule_need(d, ev, w, h):
@@ -647,9 +723,13 @@ def _rule_plausible(d, ev, w, h):
         return False                                    # DINO-VI: ตรงนั้นไม่ผิดปกติเลย
     if c == "hazelnut_crack" and CRACK_DARK:
         split, small_min, large_min = CRACK_DARK
-        dark_min = large_min if (x2 - x1) * (y2 - y1) / (w * h) > split else small_min
+        is_large = (x2 - x1) * (y2 - y1) / (w * h) > split
+        dark_min = large_min if is_large else small_min
         if dark_min > 0 and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) < dark_min:
             return False                                # DINO-VI: ไม่มีเนื้อในสีมืดที่เผยออก
+        if is_large and CRACK_LOC_MIN is not None:
+            if box_mean(cached(local_dark_map, ev["image"], LOC_DARK_DELTA, DEEP_DARK_DELTA), d["box"], w, h) < CRACK_LOC_MIN:
+                return False                            # รอยแตกกรอบใหญ่ต้องมีรอยแยก/โพรงมืดเฉพาะที่ (กันเงาโค้งปกติ)
     if c == "hazelnut_hole" and HOLE_SPOT_DELTA and HOLE_FILL_MIN is not None:
         if not _has_hole_spot(cached(hole_spots, ev["image"], HOLE_SPOT_DELTA), d["box"], HOLE_RBOX_MIN, 0.0, HOLE_FILL_MIN):
             return False                                # รูเจาะจริงต้องมีจุดมืดทรงกลมในกรอบ
@@ -881,8 +961,10 @@ def my_filter(image, detections):
     if part == "metal_nut":
         _rule_bent_evidence(by_class, detections, ev)
 
-    # 6) ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
+    # 6) ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า แล้วขวดที่ไม่เหลือกรอบใช้ยอดเชิงขั้ว
     by_class = _rule_arbitrate(by_class, part)
+    if part == "bottle":
+        _rule_polar_fallback(by_class, detections, ev, w, h)
 
     # 7) แบบที่ทักผิดบ่อย ยอมให้แบบที่แม่นในภาพเดียวกัน
     if part == "hazelnut":
