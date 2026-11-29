@@ -42,7 +42,8 @@ def main():
     def inner(fp16, cv_flag):
         env = dict(os.environ, H2_FP16="1" if fp16 else "0", PYTHONUTF8="1")
         env["PYTHONPATH"] = HERE + os.pathsep + env.get("PYTHONPATH", "")
-        cmd = [sys.executable, os.path.abspath(__file__), "--inner", folder] + (["--cv"] if cv_flag else [])
+        py = os.environ.get("SIITEC_FP16_PY", sys.executable) if fp16 else sys.executable   # fp16 runs on the GPU venv
+        cmd = [py, os.path.abspath(__file__), "--inner", folder] + (["--cv"] if cv_flag else [])
         out = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8")
         line = [l for l in out.stdout.splitlines() if l.startswith("RESULT ")]
         if not line:

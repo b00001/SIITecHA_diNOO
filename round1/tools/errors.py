@@ -51,6 +51,11 @@ for e in sorted(errors, key=lambda e: (e["cls"], e["file"], e["set"])):
               f"{'none' if not a else f'{a[1]} s={a[2]:.3f} IoU={a[3]:.2f}'}")
     else:
         print(f"{e['cls']:22s} FP {tag:5s} {e['file']}  s={e['score']:.3f} truth={e['truth']} best overlap={e['overlaps']}")
-json.dump(errors, open(out / f"{name}_errors.json", "w"), indent=0)
-json.dump(dump, open(out / f"{name}_cands.json", "w"))
-print(f"{len(errors)} errors · wrote {out / (name + '_errors.json')} and _cands.json")
+suffix = "_16" if h2.FP16 else ""
+json.dump(errors, open(out / f"{name}_errors{suffix}.json", "w"), indent=0)
+json.dump(dump, open(out / f"{name}_cands{suffix}.json", "w"))
+# candidates depend only on prompts.txt (and fp32/fp16): offline_sim.py finds them by this fingerprint
+import hashlib
+tag = hashlib.sha1(open(P + "prompts.txt", "rb").read().replace(b"\r\n", b"\n")).hexdigest()[:10]
+json.dump(dump, open(out / f"cands_{tag}{suffix}.json", "w"))
+print(f"{len(errors)} errors · wrote {out / (name + '_errors' + suffix + '.json')}, _cands{suffix}.json, cands_{tag}{suffix}.json")
