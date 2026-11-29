@@ -3,7 +3,7 @@ You are implementing ONE experiment for a defect-detection hackathon filter. Ano
 ## Where
 - Your folder: {FOLDER}. Edit ONLY {FOLDER}/script.py (and {FOLDER}/prompts.txt when the hypothesis says so) there (use edit_file / write_file). Do not touch any other file. Do not run commands.
 - Read for context (read only): C:\Users\zcban\SIITecHA_diNOO\round1\HANDOFF.md, C:\Users\zcban\siitec-org\siitec_owl.py (how detections are made and scored), and the evidence files the hypothesis cites under C:\Users\zcban\SIITecHA_diNOO\round1\.
-- {FOLDER}/script.py is DINO-VII v0 = DINO-VI (round1/dino_vi/script.py) with rule-1 fixes: no OpenCV boxes for flip/print (`pick_owl` picks the OWLv2 box that best overlaps the OpenCV region), no WBF, no BOX_SCALE. Line numbers in the hypothesis refer to dino_vi/script.py and may be shifted by a few lines.
+- {FOLDER}/script.py is the base named at the end of the hypothesis (now DINO-VII v4). Line numbers in the hypothesis may be shifted by a few lines.
 
 ## Hard rules (never break)
 1. Every box my_filter returns must be an unmodified OWLv2 box from `detections` (same 4 coordinates). Keeping, dropping, relabeling, reordering, rescoring is fine; making, merging, moving or resizing a box is not.
