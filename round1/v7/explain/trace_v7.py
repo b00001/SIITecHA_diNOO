@@ -6,16 +6,17 @@ Long loops are shortened: the first 3 passes and the last pass of each loop are 
 that runs a rare line (a line run <= 3 times in that call, e.g. `kept.append(d)`); the rest become a
 "skipped" marker whose variable changes are folded into the next kept step.
 """
-import sys, ast, json, pickle, hashlib, base64, collections
+import sys, ast, json, pickle, hashlib, base64, collections, os, pathlib
 import numpy as np, cv2
 
-V7 = "/home/user/siteckm/round1/dino_vi/"        # the script the page walks through (was v7_clean)
+V7 = str(pathlib.Path(__file__).resolve().parents[2] / "dino_vii") + "/"   # the script the page walks through (was dino_vi)
+WORK = os.environ.get("SIITEC_WORK", "/home/user/work")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "trace_data.json"
 FN = "script.py"
-SRC = open(V7 + "script.py").read()
+SRC = open(V7 + "script.py", encoding="utf-8").read()
 LINES = SRC.splitlines()
-SAMPLES = pickle.load(open("/home/user/work/explain_samples.pkl", "rb"))
-ORDER = ["bent", "color", "flip", "crack", "print", "good", "small"]
+SAMPLES = pickle.load(open(f"{WORK}/explain_samples.pkl", "rb"))   # from samples_dino7.py
+ORDER = ["bent", "color", "flip", "crack", "print", "good", "small", "hole", "scratch"]
 
 # ---------------------------------------------------------------- source structure
 tree = ast.parse(SRC)
@@ -250,7 +251,7 @@ exec(code, ns)
 samples = {}
 for key in ORDER:
     smp = SAMPLES[key]
-    img = cv2.cvtColor(cv2.imread(f"/home/user/work/siitec_round1_train/images/{smp['file']}"), cv2.COLOR_BGR2RGB)
+    img = cv2.cvtColor(cv2.imread(f"{WORK}/siitec_round1_train/images/{smp['file']}"), cv2.COLOR_BGR2RGB)
     dets = [dict(d, box=list(d["box"])) for d in smp["cands"]]
     cur["sample"] = key
     sys.settrace(gtrace)
@@ -284,7 +285,7 @@ for (name, smp), rec in REC.items():
     calls[name][smp] = {"steps": st, "count": COUNT[(name, smp)], "raw": len(rec.steps)}
 funcs = {name: {"start": a, "end": b, "src": LINES[a - 1:b]} for name, (a, b) in FUNCS.items()}
 json.dump({"samples": samples, "order": ORDER, "funcs": funcs, "calls": calls, "thumbs": THUMBS},
-          open(OUT, "w"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+          open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("functions traced:", len(calls), "of", len(FUNCS), "| missing:", sorted(set(FUNCS) - set(calls)))
 print("steps kept:", sum(len(c["steps"]) for f in calls.values() for c in f.values()),
       "raw:", sum(c["raw"] for f in calls.values() for c in f.values()), "| thumbs:", len(THUMBS))
