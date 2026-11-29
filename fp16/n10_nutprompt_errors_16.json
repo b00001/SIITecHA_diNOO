@@ -1,0 +1,1691 @@
+[
+{
+"set": "siitec_round1_train",
+"file": "train_0018.jpg",
+"cls": "hazelnut_crack",
+"kind": "FP",
+"box": [
+126.0,
+166.2,
+888.0,
+860.8
+],
+"score": 0.2962,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0020.jpg",
+"cls": "metal_nut_color",
+"kind": "FN",
+"box": [
+488,
+275,
+656,
+501
+],
+"truth": [
+"metal_nut_color"
+],
+"same": [
+1,
+"metal_nut_color",
+0.0212,
+0.6153774340861429
+],
+"any": [
+32,
+"metal_nut_scratch",
+0.0573,
+0.8559756878375872
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0026.jpg",
+"cls": "hazelnut_cut",
+"kind": "FN",
+"box": [
+424,
+203,
+732,
+841
+],
+"truth": [
+"hazelnut_cut"
+],
+"same": [
+1,
+"hazelnut_cut",
+0.1918,
+0.42822293693766833
+],
+"any": [
+3,
+"hazelnut_crack",
+0.0947,
+0.42822293693766833
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0053.jpg",
+"cls": "hazelnut_cut",
+"kind": "FN",
+"box": [
+608,
+772,
+687,
+819
+],
+"truth": [
+"hazelnut_cut",
+"hazelnut_cut"
+],
+"same": [
+2,
+"hazelnut_cut",
+0.1253,
+0.9152598976566344
+],
+"any": [
+2,
+"hazelnut_crack",
+0.0677,
+0.9152598976566344
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0055.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+565,
+355,
+619,
+456
+],
+"truth": [
+"metal_nut_bent"
+],
+"same": [
+1,
+"metal_nut_bent",
+0.0372,
+0.6887032483796475
+],
+"any": [
+1,
+"metal_nut_bent",
+0.0372,
+0.6887032483796475
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0059.jpg",
+"cls": "bottle_broken_large",
+"kind": "FP",
+"box": [
+163.5,
+176.4,
+727.7,
+767.5
+],
+"score": 0.0162,
+"truth": [
+"bottle_broken_small"
+],
+"overlaps": [
+0.13,
+"bottle_broken_small"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0059.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+446,
+556,
+681,
+737
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+2,
+"bottle_broken_small",
+0.0876,
+0.3080421374598729
+],
+"any": [
+2,
+"bottle_broken_large",
+0.0051,
+0.3080421374598729
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0064.jpg",
+"cls": "bottle_contamination",
+"kind": "FN",
+"box": [
+255,
+260,
+646,
+661
+],
+"truth": [
+"bottle_contamination"
+],
+"same": [
+3,
+"bottle_contamination",
+0.0078,
+0.9434704904318261
+],
+"any": [
+14,
+"bottle_contamination",
+0.0078,
+0.9434704904318261
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0067.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FN",
+"box": [
+323,
+337,
+610,
+625
+],
+"truth": [
+"metal_nut_scratch"
+],
+"same": [
+2,
+"metal_nut_scratch",
+0.0741,
+0.5559884773721996
+],
+"any": [
+11,
+"metal_nut_color",
+0.0335,
+0.5559884773721996
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0070.jpg",
+"cls": "hazelnut_crack",
+"kind": "FP",
+"box": [
+139.8,
+164.2,
+882.8,
+866.8
+],
+"score": 0.3041,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0073.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+175,
+399,
+586,
+811
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+7,
+"hazelnut_hole",
+0.0515,
+0.8685681383317931
+],
+"any": [
+11,
+"hazelnut_cut",
+0.1807,
+0.8685681383317931
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0076.jpg",
+"cls": "bottle_contamination",
+"kind": "FP",
+"box": [
+344.0,
+431.4,
+517.3,
+579.3
+],
+"score": 0.0284,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0085.jpg",
+"cls": "hazelnut_crack",
+"kind": "FN",
+"box": [
+288,
+234,
+618,
+751
+],
+"truth": [
+"hazelnut_crack"
+],
+"same": [
+1,
+"hazelnut_crack",
+0.1192,
+0.38530311505407033
+],
+"any": [
+1,
+"hazelnut_crack",
+0.1192,
+0.38530311505407033
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0089.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+300,
+299,
+633,
+545
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+4,
+"hazelnut_hole",
+0.0399,
+0.9304734002294863
+],
+"any": [
+4,
+"hazelnut_crack",
+0.0302,
+0.9304734002294863
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0090.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+40,
+315,
+125,
+446
+],
+"truth": [
+"metal_nut_bent",
+"metal_nut_bent"
+],
+"same": [
+2,
+"metal_nut_bent",
+0.0212,
+0.92193237865316
+],
+"any": [
+2,
+"metal_nut_bent",
+0.0212,
+0.92193237865316
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0090.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+315,
+577,
+416,
+631
+],
+"truth": [
+"metal_nut_bent",
+"metal_nut_bent"
+],
+"same": [
+1,
+"metal_nut_bent",
+0.0603,
+0.8216111447606181
+],
+"any": [
+1,
+"metal_nut_bent",
+0.0603,
+0.8216111447606181
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0092.jpg",
+"cls": "bottle_contamination",
+"kind": "FN",
+"box": [
+254,
+268,
+653,
+662
+],
+"truth": [
+"bottle_contamination"
+],
+"same": [
+2,
+"bottle_contamination",
+0.0152,
+0.8562418300653548
+],
+"any": [
+13,
+"bottle_contamination",
+0.0152,
+0.8562418300653548
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0095.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+520,
+213,
+701,
+399
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+5,
+"bottle_broken_small",
+0.0365,
+0.6249723756905895
+],
+"any": [
+6,
+"bottle_broken_small",
+0.0365,
+0.6249723756905895
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0112.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FP",
+"box": [
+523.9,
+212.6,
+580.1,
+453.2
+],
+"score": 0.0845,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0121.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+459,
+163,
+739,
+546
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+1,
+"bottle_broken_small",
+0.1168,
+0.30939385404861275
+],
+"any": [
+1,
+"bottle_broken_large",
+0.0108,
+0.30939385404861275
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0121.jpg",
+"cls": "bottle_broken_small",
+"kind": "FP",
+"box": [
+499.4,
+189.6,
+685.3,
+315.3
+],
+"score": 0.0976,
+"truth": [
+"bottle_broken_small"
+],
+"overlaps": [
+0.22,
+"bottle_broken_small"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0127.jpg",
+"cls": "bottle_broken_large",
+"kind": "FN",
+"box": [
+533,
+186,
+741,
+606
+],
+"truth": [
+"bottle_broken_large"
+],
+"same": [
+2,
+"bottle_broken_large",
+0.0052,
+0.9115560546714409
+],
+"any": [
+2,
+"bottle_broken_large",
+0.0052,
+0.9115560546714409
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0130.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FP",
+"box": [
+144.2,
+251.6,
+210.2,
+498.3
+],
+"score": 0.0782,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0131.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+304,
+284,
+597,
+853
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+5,
+"hazelnut_hole",
+0.0223,
+0.6388129683210884
+],
+"any": [
+4,
+"hazelnut_crack",
+0.0215,
+0.6388129683210884
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0140.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FN",
+"box": [
+344,
+464,
+505,
+633
+],
+"truth": [
+"metal_nut_scratch",
+"metal_nut_scratch",
+"metal_nut_scratch"
+],
+"same": [
+3,
+"metal_nut_scratch",
+0.1005,
+0.09904906767235154
+],
+"any": [
+17,
+"metal_nut_color",
+0.0117,
+0.7771529810506572
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0146.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FP",
+"box": [
+118.4,
+525.2,
+331.0,
+656.8
+],
+"score": 0.0779,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0148.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+656,
+647,
+681,
+670
+],
+"truth": [
+"bottle_broken_small",
+"bottle_broken_small"
+],
+"same": [
+7,
+"bottle_broken_small",
+0.0231,
+0.7308385485394139
+],
+"any": [
+9,
+"bottle_broken_small",
+0.0231,
+0.7308385485394139
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0150.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+140,
+428,
+732,
+755
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+1,
+"bottle_broken_small",
+0.1084,
+0.4985987421970983
+],
+"any": [
+1,
+"bottle_broken_large",
+0.0114,
+0.4985987421970983
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0150.jpg",
+"cls": "bottle_broken_small",
+"kind": "FP",
+"box": [
+187.8,
+430.1,
+344.8,
+646.5
+],
+"score": 0.0621,
+"truth": [
+"bottle_broken_small"
+],
+"overlaps": [
+0.18,
+"bottle_broken_small"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0171.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+91,
+67,
+443,
+363
+],
+"truth": [
+"metal_nut_bent"
+],
+"same": [
+5,
+"metal_nut_bent",
+0.0144,
+0.2499883573682783
+],
+"any": [
+12,
+"metal_nut_color",
+0.0402,
+0.33309720852513547
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0171.jpg",
+"cls": "metal_nut_bent",
+"kind": "FP",
+"box": [
+221.0,
+41.8,
+520.7,
+197.0
+],
+"score": 0.0479,
+"truth": [
+"metal_nut_bent"
+],
+"overlaps": [
+0.24,
+"metal_nut_bent"
+]
+},
+{
+"set": "siitec_round1_train",
+"file": "train_0172.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FN",
+"box": [
+209,
+453,
+368,
+603
+],
+"truth": [
+"metal_nut_scratch"
+],
+"same": [
+2,
+"metal_nut_scratch",
+0.0756,
+0.7341656760718184
+],
+"any": [
+11,
+"metal_nut_color",
+0.0207,
+0.7341656760718184
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0019.jpg",
+"cls": "bottle_broken_small",
+"kind": "FP",
+"box": [
+579.5,
+524.2,
+722.1,
+707.2
+],
+"score": 0.1382,
+"truth": [
+"bottle_broken_large"
+],
+"overlaps": [
+0.09,
+"bottle_broken_large"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0020.jpg",
+"cls": "metal_nut_bent",
+"kind": "FP",
+"box": [
+228.6,
+42.4,
+497.4,
+174.8
+],
+"score": 0.0219,
+"truth": [
+"metal_nut_color"
+],
+"overlaps": [
+0.54,
+"metal_nut_color"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0020.jpg",
+"cls": "metal_nut_color",
+"kind": "FN",
+"box": [
+199,
+44,
+425,
+212
+],
+"truth": [
+"metal_nut_color"
+],
+"same": [
+1,
+"metal_nut_color",
+0.0459,
+0.7506303859172426
+],
+"any": [
+11,
+"metal_nut_color",
+0.0459,
+0.7506303859172426
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0026.jpg",
+"cls": "hazelnut_crack",
+"kind": "FP",
+"box": [
+153.5,
+151.5,
+864.5,
+873.5
+],
+"score": 0.2127,
+"truth": [
+"hazelnut_cut"
+],
+"overlaps": [
+0.38,
+"hazelnut_cut"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0026.jpg",
+"cls": "hazelnut_cut",
+"kind": "FN",
+"box": [
+183,
+424,
+821,
+732
+],
+"truth": [
+"hazelnut_cut"
+],
+"same": [
+1,
+"hazelnut_cut",
+0.1502,
+0.4590952921433796
+],
+"any": [
+3,
+"hazelnut_crack",
+0.0417,
+0.4590952921433796
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0041.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+481,
+288,
+712,
+509
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+1,
+"hazelnut_hole",
+0.268,
+0.43396172454995097
+],
+"any": [
+1,
+"hazelnut_crack",
+0.4378,
+0.43396172454995097
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0048.jpg",
+"cls": "bottle_broken_small",
+"kind": "FP",
+"box": [
+302.3,
+113.2,
+465.4,
+293.1
+],
+"score": 0.1371,
+"truth": [
+"bottle_contamination"
+],
+"overlaps": [
+0.86,
+"bottle_contamination"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0048.jpg",
+"cls": "bottle_contamination",
+"kind": "FN",
+"box": [
+301,
+116,
+486,
+290
+],
+"truth": [
+"bottle_contamination"
+],
+"same": [
+2,
+"bottle_contamination",
+0.0257,
+0.8560313631426105
+],
+"any": [
+2,
+"bottle_broken_small",
+0.1371,
+0.8560313631426105
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0053.jpg",
+"cls": "hazelnut_cut",
+"kind": "FN",
+"box": [
+417,
+449,
+501,
+711
+],
+"truth": [
+"hazelnut_cut",
+"hazelnut_cut"
+],
+"same": [
+1,
+"hazelnut_cut",
+0.1262,
+0.9690822539894737
+],
+"any": [
+2,
+"hazelnut_crack",
+0.0412,
+0.9690822539894737
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0053.jpg",
+"cls": "hazelnut_cut",
+"kind": "FN",
+"box": [
+772,
+337,
+819,
+416
+],
+"truth": [
+"hazelnut_cut",
+"hazelnut_cut"
+],
+"same": [
+8,
+"hazelnut_cut",
+0.0315,
+0.782201499017814
+],
+"any": [
+3,
+"hazelnut_crack",
+0.0338,
+0.782201499017814
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0055.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+244,
+81,
+345,
+135
+],
+"truth": [
+"metal_nut_bent"
+],
+"same": [
+1,
+"metal_nut_bent",
+0.0439,
+0.7082339176672796
+],
+"any": [
+1,
+"metal_nut_bent",
+0.0439,
+0.7082339176672796
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0059.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+219,
+556,
+454,
+737
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+4,
+"bottle_broken_small",
+0.0319,
+0.5367544375220283
+],
+"any": [
+13,
+"bottle_contamination",
+0.0092,
+0.7931016809685955
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0062.jpg",
+"cls": "bottle_contamination",
+"kind": "FP",
+"box": [
+372.4,
+622.0,
+596.2,
+751.7
+],
+"score": 0.0453,
+"truth": [
+"bottle_broken_large"
+],
+"overlaps": [
+0.12,
+"bottle_broken_large"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0064.jpg",
+"cls": "bottle_contamination",
+"kind": "FN",
+"box": [
+254,
+260,
+645,
+661
+],
+"truth": [
+"bottle_contamination"
+],
+"same": [
+2,
+"bottle_contamination",
+0.0146,
+0.8452789753250585
+],
+"any": [
+13,
+"bottle_contamination",
+0.0146,
+0.8452789753250585
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0067.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FN",
+"box": [
+90,
+75,
+377,
+363
+],
+"truth": [
+"metal_nut_scratch"
+],
+"same": [
+3,
+"metal_nut_scratch",
+0.0724,
+0.3208807588075842
+],
+"any": [
+12,
+"metal_nut_color",
+0.0169,
+0.7382527884357596
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0073.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+399,
+438,
+811,
+849
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+9,
+"hazelnut_hole",
+0.0325,
+0.9067890298348751
+],
+"any": [
+11,
+"hazelnut_cut",
+0.1105,
+0.9067890298348751
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0085.jpg",
+"cls": "hazelnut_crack",
+"kind": "FN",
+"box": [
+273,
+406,
+790,
+736
+],
+"truth": [
+"hazelnut_crack"
+],
+"same": [
+2,
+"hazelnut_crack",
+0.0786,
+0.7020739251963595
+],
+"any": [
+2,
+"hazelnut_crack",
+0.0786,
+0.7020739251963595
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0089.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+391,
+299,
+724,
+545
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+4,
+"hazelnut_hole",
+0.0394,
+0.9468843427431551
+],
+"any": [
+4,
+"hazelnut_crack",
+0.0289,
+0.9468843427431551
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0090.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+254,
+575,
+385,
+660
+],
+"truth": [
+"metal_nut_bent",
+"metal_nut_bent"
+],
+"same": [
+2,
+"metal_nut_bent",
+0.0231,
+0.9289912771348435
+],
+"any": [
+2,
+"metal_nut_bent",
+0.0231,
+0.9289912771348435
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0090.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+69,
+284,
+123,
+385
+],
+"truth": [
+"metal_nut_bent",
+"metal_nut_bent"
+],
+"same": [
+1,
+"metal_nut_bent",
+0.037,
+0.8635062614840486
+],
+"any": [
+1,
+"metal_nut_bent",
+0.037,
+0.8635062614840486
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0092.jpg",
+"cls": "bottle_contamination",
+"kind": "FN",
+"box": [
+247,
+238,
+646,
+632
+],
+"truth": [
+"bottle_contamination"
+],
+"same": [
+2,
+"bottle_contamination",
+0.0118,
+0.8689466248350013
+],
+"any": [
+13,
+"bottle_contamination",
+0.0118,
+0.8689466248350013
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0095.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+501,
+199,
+687,
+380
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+3,
+"bottle_broken_small",
+0.0572,
+0.6841249331669732
+],
+"any": [
+4,
+"bottle_broken_small",
+0.0572,
+0.6841249331669732
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0112.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FP",
+"box": [
+140.6,
+234.8,
+190.3,
+482.3
+],
+"score": 0.0802,
+"truth": [
+"good"
+],
+"overlaps": [
+0.0,
+"good"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0122.jpg",
+"cls": "metal_nut_color",
+"kind": "FN",
+"box": [
+218,
+44,
+422,
+172
+],
+"truth": [
+"metal_nut_color"
+],
+"same": [
+3,
+"metal_nut_color",
+0.0174,
+0.6271047794117408
+],
+"any": [
+10,
+"metal_nut_bent",
+0.0067,
+0.6271047794117408
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0127.jpg",
+"cls": "bottle_broken_large",
+"kind": "FN",
+"box": [
+159,
+294,
+367,
+714
+],
+"truth": [
+"bottle_broken_large"
+],
+"same": [
+1,
+"bottle_broken_large",
+0.0072,
+0.211516691623263
+],
+"any": [
+2,
+"bottle_broken_small",
+0.0935,
+0.8150079335520292
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0131.jpg",
+"cls": "hazelnut_hole",
+"kind": "FN",
+"box": [
+171,
+304,
+740,
+597
+],
+"truth": [
+"hazelnut_hole"
+],
+"same": [
+5,
+"hazelnut_hole",
+0.0274,
+0.6339875357641953
+],
+"any": [
+10,
+"hazelnut_crack",
+0.0129,
+0.6339875357641953
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0138.jpg",
+"cls": "metal_nut_color",
+"kind": "FN",
+"box": [
+143,
+177,
+288,
+625
+],
+"truth": [
+"metal_nut_color"
+],
+"same": [
+1,
+"metal_nut_color",
+0.033,
+0.8667381686553025
+],
+"any": [
+8,
+"metal_nut_bent",
+0.0078,
+0.8667381686553025
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0138.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FP",
+"box": [
+158.7,
+187.3,
+288.7,
+624.8
+],
+"score": 0.1406,
+"truth": [
+"metal_nut_color"
+],
+"overlaps": [
+0.87,
+"metal_nut_color"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0140.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FN",
+"box": [
+67,
+195,
+236,
+356
+],
+"truth": [
+"metal_nut_scratch",
+"metal_nut_scratch",
+"metal_nut_scratch"
+],
+"same": [
+5,
+"metal_nut_scratch",
+0.0571,
+0.8247976772391187
+],
+"any": [
+12,
+"metal_nut_color",
+0.0133,
+0.8247976772391187
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0148.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+647,
+219,
+670,
+244
+],
+"truth": [
+"bottle_broken_small",
+"bottle_broken_small"
+],
+"same": [
+4,
+"bottle_broken_small",
+0.029,
+0.7572391907963018
+],
+"any": [
+6,
+"bottle_broken_small",
+0.029,
+0.7572391907963018
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0150.jpg",
+"cls": "bottle_broken_large",
+"kind": "FP",
+"box": [
+126.3,
+138.4,
+736.7,
+758.1
+],
+"score": 0.0148,
+"truth": [
+"bottle_broken_small"
+],
+"overlaps": [
+0.51,
+"bottle_broken_small"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0150.jpg",
+"cls": "bottle_broken_small",
+"kind": "FN",
+"box": [
+145,
+168,
+472,
+760
+],
+"truth": [
+"bottle_broken_small"
+],
+"same": [
+1,
+"bottle_broken_small",
+0.1054,
+0.5092893596699659
+],
+"any": [
+1,
+"bottle_broken_large",
+0.0148,
+0.5092893596699659
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0171.jpg",
+"cls": "metal_nut_bent",
+"kind": "FN",
+"box": [
+337,
+91,
+633,
+443
+],
+"truth": [
+"metal_nut_bent"
+],
+"same": [
+10,
+"metal_nut_bent",
+0.0103,
+0.27946240715375625
+],
+"any": [
+11,
+"metal_nut_color",
+0.0405,
+0.31271213831701744
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0171.jpg",
+"cls": "metal_nut_bent",
+"kind": "FP",
+"box": [
+531.5,
+227.0,
+635.4,
+448.0
+],
+"score": 0.0407,
+"truth": [
+"metal_nut_bent"
+],
+"overlaps": [
+0.21,
+"metal_nut_bent"
+]
+},
+{
+"set": "siitec_round1_rot",
+"file": "train_0172.jpg",
+"cls": "metal_nut_scratch",
+"kind": "FN",
+"box": [
+332,
+97,
+491,
+247
+],
+"truth": [
+"metal_nut_scratch"
+],
+"same": [
+1,
+"metal_nut_scratch",
+0.0757,
+0.7602545587771763
+],
+"any": [
+10,
+"metal_nut_color",
+0.0232,
+0.7602545587771763
+]
+}
+]
