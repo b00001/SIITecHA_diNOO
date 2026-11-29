@@ -307,6 +307,48 @@ EXPL["_rule_scratch_line"] = {
               at("_rule_scratch_line", "sup = line_support("): "กรอบนี้อยู่บนแนวแถบแค่ไหน",
               at("_rule_scratch_line", "kept.append(d)"): "อยู่บนแนวพอ (≥ 18%) = รอยขีดเส้นเดียวกัน เก็บกรอบ OWLv2 นี้เพิ่ม"}}
 
+# ---------------------------------------------------------------- DINO-VII v4: dark-ink stains
+EXPL["dark_ink_mask"] = {
+    "group": "color", "title": "คราบหมึกเข้ม (สีเปื้อนที่ HSV มองไม่เห็น)",
+    "what": ("น็อตย่อเป็น 512 px · หาจุดศูนย์กลางที่หมุนแล้วทับตัวเองดีที่สุด · พิกเซลที่มืดกว่าตำแหน่งเดียวกันของขาอื่นทุกมุม 90° "
+             "เกิน dl_min (L ใน Lab) และแดงกว่าค่ากลาง a* ของน็อตเกิน da_min = คราบหมึก"),
+    "io": "รับ image, dl_min, da_min, size · คืนแผนที่ 0/1 ขนาดภาพย่อ",
+    "why": ("v4 (H6 จาก Gemini Neon): คราบสีดำ/แดงเข้มมีความอิ่มสี S ต่ำ colour_pixels จึงนับว่าไม่มีสี และ Otsu ตัดคราบมืดออก "
+            "จนรูปทรงน็อตดูแหว่งเหมือนขางอ · เทียบกับตัวเองที่หมุน 90° ไม่ขึ้นกับการหมุนภาพ · "
+            "train_0020 บนชุดหมุน: ขางอที่ทักผิดกลายเป็นสีเปื้อนที่ถูก · ชุดหมุน 0.8630 → 0.8710 · CV 0.8010 → 0.8048"),
+    "lines": {at("dark_ink_mask", "im = _shrink(image, size)"): "ย่อให้ด้านยาว 512 px",
+              at("dark_ink_mask", "filled, _ = _fill_largest(_otsu("): "ตัวน็อตถมเต็ม (Otsu แล้วถมเส้นรอบรูปที่ใหญ่สุด)",
+              at("dark_ink_mask", "inner = cv2.erode(filled"): "หดขอบ 5 px",
+              at("dark_ink_mask", "lab = cv2.GaussianBlur(cv2.cvtColor"): "Lab เบลอเล็กน้อย ลดสัญญาณรบกวน",
+              at("dark_ink_mask", "c = _refine_center("): "จุดศูนย์กลางที่หมุน 90° แล้วทับตัวเองดีที่สุด",
+              at("dark_ink_mask", "dl = np.min([_rot(L, c, ang) - L"): "มืดกว่าขาอื่นแค่ไหน (ค่าน้อยสุดของสามมุม: ต้องมืดกว่าทุกขา)",
+              at("dark_ink_mask", "med_a = float(np.median(a_ch[inner]))"): "ค่ากลางความแดง a* ของน็อตนี้",
+              at("dark_ink_mask", "union |= _rot(filled, c, ang) > 0"): "รวมตัวน็อตที่หมุนทุกมุม (ส่วนที่แหว่งไปก็ยังนับ)",
+              at("dark_ink_mask", "return ((dl > dl_min)"): "มืดกว่าทุกขาและแดงกว่าปกติ = คราบหมึก"}}
+EXPL["_expand_box"] = {
+    "group": "box", "title": "ขยายกรอบรอบทุกด้าน",
+    "what": "เพิ่มขอบ pad พิกเซลทุกด้าน แล้วตัดให้อยู่ในภาพ",
+    "io": "รับกรอบ, pad, w, h · คืนกรอบที่ขยายแล้ว",
+    "why": "ใช้เฉพาะตรวจว่าก้อนรูปทรงอยู่ติดคราบหมึกไหม (ก้อนที่ Otsu ตัดออกมักอยู่ข้างคราบ ไม่ทับพอดี) ไม่ได้ส่งคืนเป็นคำตอบ",
+    "lines": {at("_expand_box", "return [max(0.0, b[0] - pad)"): "ขยายทุกด้าน ไม่ให้ล้นภาพ"}}
+notes("_rule_evidence", [
+    ("if DARK_INK_FRAC:", "v4: น็อต: แผนที่คราบหมึกเข้ม (DARK_INK_FRAC = None ปิดกฎนี้)"),
+    ('ev["dark_ink"] = cached(dark_ink_mask', "มืดกว่าขาอื่นเกิน 50 และแดงกว่าค่ากลางเกิน 8 (คำนวณครั้งเดียวต่อภาพ)"),
+])
+EXPL["_rule_need"]["what"] += " · (DINO-VII v4) คราบหมึกเข้มในกรอบนับเป็นหลักฐานสีเปื้อนด้วย"
+notes("_rule_need", [
+    ('col_frac = colour_in_box(ev["color"], d["box"])', "สัดส่วนพิกเซลที่มีสีในกรอบ"),
+    ("if (col_frac >= COLOR_BOX_FRAC", "มีพิกเซลสีจริง ≥ 1% ของกรอบ"),
+    ('or (ev["dark_ink"] is not None and box_mean(ev["dark_ink"], d["box"]', "v4: หรือคราบหมึกเข้ม ≥ 7% ของกรอบ (คราบดำ/แดงเข้มที่ HSV นับเป็นไม่มีสี)"),
+    ("need = need * COLOR_BOOST", "มีหลักฐาน: เกณฑ์ × 0.5"),
+])
+EXPL["_rule_bent_evidence"]["what"] += " · (DINO-VII v4) ก้อนที่ติดคราบหมึกเข้มไม่นับเป็นหลักฐานขางอ"
+notes("_rule_bent_evidence", [
+    ("pad = 0.02 * max(w, h)", "v4: ขยายก้อนรูปทรง 2% ของภาพก่อนดูว่าติดคราบหมึกไหม"),
+    ('and (ev["dark_ink"] is None or box_mean(ev["dark_ink"], _expand_box(b, pad, w, h)',
+     "v4: ก้อนที่ติดคราบหมึกเข้ม ≥ 7% คือรอยที่ Otsu ตัดคราบออก ไม่ใช่ขางอ"),
+])
+
 
 if __name__ == "__main__":
     for fn in sorted(EXPL):

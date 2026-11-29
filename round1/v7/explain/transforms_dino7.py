@@ -27,8 +27,8 @@ def at(func, snippet):
     return [func, hits[0]]
 
 
-def rd(f):
-    return cv2.cvtColor(cv2.imread(str(WORK / "siitec_round1_train" / "images" / f)), cv2.COLOR_BGR2RGB)
+def rd(f, picture_set="siitec_round1_train"):
+    return cv2.cvtColor(cv2.imread(str(WORK / picture_set / "images" / f)), cv2.COLOR_BGR2RGB)
 
 
 def uri(a, side=220):
@@ -106,7 +106,12 @@ for tid, fn, snip in (("t3", "local_dark_map", "COLOR_RGB2LAB"), ("t11", "local_
                       ("t13", "_bottle_polar", "lab = cv2.GaussianBlur(cv2.cvtColor"), ("t30", "_bottle_polar", "c = _refine_center"),
                       ("t31", "_bottle_polar", "pol = cv2.warpPolar"), ("t35", "_bottle_polar", "med = np.median(pol, axis=0"),
                       ("t3", "_band_map", "COLOR_RGB2LAB"), ("t10", "_band_map", "t = cv2.GaussianBlur(np.abs(L - cv2.GaussianBlur"),
-                      ("t21", "_band_map", "m = cv2.erode(filled")):
+                      ("t21", "_band_map", "m = cv2.erode(filled"),
+                      ("t3", "dark_ink_mask", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t13", "dark_ink_mask", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t21", "dark_ink_mask", "inner = cv2.erode(filled"), ("t30", "dark_ink_mask", "c = _refine_center("),
+                      ("t32", "dark_ink_mask", "dl = np.min([_rot(L, c, ang) - L"),
+                      ("t33", "dark_ink_mask", "union |= _rot(filled, c, ang) > 0")):
     items[tid]["where"].append(at(fn, snip))
 
 # ---------------------------------------------------------------- 4. new: roundness and fill of each dark spot
@@ -272,6 +277,46 @@ put_after("t25", new_shape)
 put_after("t40", new_pick)
 put_after("t31", new_line)
 put_after("t35", new_polar)
+
+# ---------------------------------------------------------------- 8. new (v4): dark-ink stain = darker than every 90-degree turn and redder
+ik = SM["ink"]
+iset = ik.get("set", "siitec_round1_train")
+iimg = rd(ik["file"], iset)
+im = ns["_shrink"](iimg, 512)
+k = im.shape[1] / iimg.shape[1]
+filled, _ = ns["_fill_largest"](ns["_otsu"](cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), 9))
+inner = cv2.erode(filled, np.ones((5, 5), np.uint8)) > 0
+lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 2)
+cc = ns["_refine_center"](lab[..., 0], ns["_centroid"](filled), inner, 90, (2, 1, 0.5))
+dl = np.min([ns["_rot"](lab[..., 0], cc, a) - lab[..., 0] for a in (90, 180, 270)], axis=0)
+ink = ns["dark_ink_mask"](iimg, ns["DARK_INK_DL"], ns["DARK_INK_DA"]) > 0
+iout = ns["my_filter"](iimg, [dict(d, box=list(d["box"])) for d in ik["cands"]])
+ov = im.copy()
+ov[ink] = (0.4 * ov[ink] + 0.6 * np.array((60, 200, 255))).astype(np.uint8)
+ov = draw(ov, [([v * k for v in d["box"]], KEEP_C) for d in iout] + [([v * k for v in b["box"]], GT_C) for b in ik["answers"]])
+ns2 = {"np": np, "cv2": cv2}
+exec(compile(SRC, "script.py", "exec"), ns2)
+ns2["DARK_INK_FRAC"] = None
+off = [(o["label"].split("_", 2)[-1], round(o["score"], 3)) for o in ns2["my_filter"](iimg, [dict(d, box=list(d["box"])) for d in ik["cands"]])]
+on = [(o["label"].split("_", 2)[-1], round(o["score"], 3)) for o in iout]
+where_set = "ชุดหมุน/กลับด้าน" if iset.endswith("rot") else "ชุดฝึก"
+new_ink = {
+    "id": "t47", "cat": "self", "title": "คราบหมึกเข้ม: มืดกว่าตัวเองทุกมุม 90° และแดงกว่าปกติ",
+    "code": "dl = np.min([rot(L, c, a) - L for a in (90, 180, 270)], axis=0)\n"
+            "ink = (dl > 50) & (a* − median(a*) > 8) & union",
+    "where": [at("dark_ink_mask", "dl = np.min([_rot(L, c, ang) - L"), at("dark_ink_mask", "return ((dl > dl_min)"),
+              at("_rule_need", 'or (ev["dark_ink"] is not None and box_mean(ev["dark_ink"], d["box"]'),
+              at("_rule_bent_evidence", 'and (ev["dark_ink"] is None or box_mean(ev["dark_ink"], _expand_box(b, pad, w, h)')],
+    "what": ("น็อตสมมาตร 90° ตรงไหนที่มืดกว่าตำแหน่งเดียวกันของขาอื่นทุกขา (ค่าน้อยสุดของสามมุมยังมืดกว่า) และ a* สูงกว่าค่ากลาง "
+             "คือคราบที่ไม่ได้มาจากรูปทรงหรือแสง · คราบดำ/แดงเข้มมี S ต่ำ การหาพิกเซลสีด้วย HSV จึงมองไม่เห็น"),
+    "use": ("v4: กรอบสีเปื้อนที่มีคราบหมึก ≥ 7% ได้เกณฑ์ × 0.5 แบบเดียวกับกรอบที่มีสี · ก้อนรูปทรงที่ติดคราบหมึกไม่นับเป็นหลักฐานขางอ "
+            "(Otsu ตัดคราบมืดออกจนน็อตดูแหว่ง) · เทียบกับตัวเองจึงไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(heat(np.clip(dl, 0, None) * inner, 100.0), "dl: มืดกว่าขาอื่นทุกขากี่หน่วย L (สว่าง = มาก)"),
+             I(ov, f"{ik['file']} ({where_set}): ฟ้า = คราบหมึก · ส้ม = กรอบที่เก็บ · เขียว = เฉลย")],
+    "facts": [f"ภาพนี้ ปิดกฎ: {off or 'ไม่มีกรอบ'} · เปิดกฎ: {on or 'ไม่มีกรอบ'}",
+              "ชุดหมุน 0.8630 → 0.8710 · GPU float16 0.8717 / 0.8388 → 0.8778 / 0.8469 · CV 0.8010 → 0.8048 · ชุดฝึกเท่าเดิม 0.8853"],
+    "table": None}
+put_after("t33", new_ink)
 for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)
