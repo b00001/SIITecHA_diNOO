@@ -265,12 +265,35 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 
   try { const saved = JSON.parse(localStorage.getItem("v7walk") || "null"); if (saved) { S.fn = saved.fn; S.sample = saved.sample; } } catch (e) {}
 
-  fetch("trace.json").then(r => r.json()).then(data => {
+  // JSON with up to 3 tries (the later ones skip the cache); the error says which step failed
+  async function getJSON(url) {
+    let last;
+    for (let k = 0; k < 3; k++) {
+      try {
+        const r = await fetch(url, k ? { cache: "no-store" } : undefined);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.json();
+      } catch (e) { last = e; await new Promise(res => setTimeout(res, 700 * (k + 1))); }
+    }
+    throw new Error(`${url}: ${last && last.message ? last.message : last}`);
+  }
+  const why = (e) => (e && e.message ? e.message : String(e));
+  getJSON("trace.json").then(data => {
     D = data;
-    if (!D.funcs[S.fn]) S.fn = "my_filter";
-    if (!D.calls[S.fn][S.sample]) S.sample = D.funcs[S.fn].pref;
-    buildNav(); bindKeys(); select(S.fn, S.sample); route();
-  }).catch((e) => { console.error(e); $("info").textContent = "โหลดข้อมูลไม่ได้ ลองเปิดหน้านี้ใหม่"; });
+    const start = () => {
+      if (!D.funcs[S.fn]) S.fn = "my_filter";
+      if (!D.calls[S.fn] || !D.calls[S.fn][S.sample]) S.sample = D.funcs[S.fn].pref;
+      if (!$("fnList").childElementCount) { buildNav(); bindKeys(); }
+      select(S.fn, S.sample); route();
+    };
+    try { start(); }
+    catch (e) {                                  // a choice saved by an older version: start over from my_filter
+      console.error(e);
+      try { localStorage.removeItem("v7walk"); } catch (e2) {}
+      S.fn = "my_filter"; S.sample = D.funcs.my_filter.pref;
+      try { start(); } catch (e3) { console.error(e3); $("info").textContent = `แสดงผลไม่ได้ (${why(e3)}) ลองเปิดหน้านี้ใหม่`; }
+    }
+  }).catch((e) => { console.error(e); $("info").textContent = `โหลดข้อมูลไม่ได้ (${why(e)}) ลองเปิดหน้านี้ใหม่`; });
 
   // ------------------------------------------------------------ navigation
   function buildNav() {
@@ -652,8 +675,8 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   window.addEventListener("hashchange", route);
 
   function loadTf() {
-    fetch("transforms.json").then(r => r.json()).then(data => { TF = data; renderTf(); })
-      .catch((e) => { console.error(e); $("tfMain").replaceChildren(el("p", null, "โหลดข้อมูลการแปลงภาพไม่ได้ ลองเปิดหน้านี้ใหม่")); });
+    getJSON("transforms.json").then(data => { TF = data; renderTf(); })
+      .catch((e) => { console.error(e); $("tfMain").replaceChildren(el("p", null, `โหลดข้อมูลการแปลงภาพไม่ได้ (${why(e)}) ลองเปิดหน้านี้ใหม่`)); });
   }
   function renderTf() {
     const main = $("tfMain"), nav = $("tfNav"); main.replaceChildren(); nav.replaceChildren();
