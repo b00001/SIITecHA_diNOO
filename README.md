@@ -1,19 +1,19 @@
 # SIITecHA_diNOO · SIITec Hackathon 2569 รอบคัดเลือก
 
 ตรวจจับจุดเสียบนชิ้นงาน MVTec AD (ขวด เฮเซลนัท น็อต 11 แบบ) ด้วย OWLv2 + คำค้น + ตัวกรอง `my_filter` (Python / NumPy / OpenCV ไม่เทรนโมเดล)
-คะแนนชุดฝึก 0.123 → 0.871 · รายละเอียดทุกการทดลอง: [round1/ALL_DATA.md](round1/ALL_DATA.md)
+ตัวที่ใช้ส่ง: **DINO-VI** ([round1/dino_vi/](round1/dino_vi/)) · ชุดฝึก 0.123 → 0.874 · ภาพหมุน/กลับด้าน 0.843 · Colab GPU ≈ 0.857 · รายละเอียดทุกการทดลอง: [round1/ALL_DATA.md](round1/ALL_DATA.md)
 
-## เดินโค้ด v7 ทีละบรรทัด
+## เดินโค้ด DINO-VI ทีละบรรทัด
 
-[![เดินโค้ด v7: บรรทัดที่กำลังทำงาน ตัวแปร และกรอบบนภาพ](docs/media/walkthrough.gif)](https://b00001.github.io/SIITecHA_diNOO/)
+[![เดินโค้ด DINO-VI: บรรทัดที่กำลังทำงาน ตัวแปร และกรอบบนภาพ](docs/media/walkthrough.gif)](https://b00001.github.io/SIITecHA_diNOO/)
 
 **[เปิดหน้าเดินโค้ด →](https://b00001.github.io/SIITecHA_diNOO/)** · [แท็บการแปลงภาพทั้งหมด →](https://b00001.github.io/SIITecHA_diNOO/#transforms)
 
-ภาพเคลื่อนไหวด้านบนอัดจากหน้าเว็บ: `my_filter` ของ [v7 ฉบับเคลียร์](round1/v7_clean/script.py) รันจริงกับภาพน็อตขางอ (train_0028)
+ภาพเคลื่อนไหวด้านบนอัดจากหน้าเว็บ: `my_filter` ของ [DINO-VI](round1/dino_vi/script.py) รันจริงกับภาพน็อตขางอ (train_0028)
 แถบสีส้มคือบรรทัดที่กำลังทำงาน ขวามือคือกรอบบนภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ
 
 ในหน้าเว็บ
-- **เดินโค้ด:** ทั้ง 42 ฟังก์ชันใน `round1/v7_clean/script.py` เล่น/หยุด/ทีละขั้นได้ กับภาพตัวอย่าง 7 ภาพ พร้อมคำอธิบายรายบรรทัดภาษาไทย
+- **เดินโค้ด:** ทั้ง 42 ฟังก์ชันใน `round1/dino_vi/script.py` เล่น/หยุด/ทีละขั้นได้ กับภาพตัวอย่าง 7 ภาพ พร้อมคำอธิบายรายบรรทัดภาษาไทย
 - **การแปลงภาพทั้งหมด:** 42 แบบ (แปลงสี, ปรับขนาด, เบลอ, ตัดเกณฑ์, morphology, หมุน/คลี่, แผนที่ความไม่สมมาตร ฯลฯ) พร้อมภาพจริงก่อน/หลังและบอกว่าผลถูกใช้ต่อที่ไหน
 
 [![แท็บการแปลงภาพทั้งหมด](docs/media/transforms.png)](https://b00001.github.io/SIITecHA_diNOO/#transforms)
@@ -26,7 +26,7 @@ cd docs
 python -m http.server 8000
 # แล้วเปิด http://localhost:8000
 ```
-ต้องเปิดผ่าน http server เพราะหน้าเว็บโหลด `trace.json` และ `transforms.json` · ไฟล์ต้นฉบับและสคริปต์สร้างข้อมูลอยู่ที่ [round1/v7/explain/](round1/v7/explain/)
+ต้องเปิดผ่าน http server เพราะหน้าเว็บโหลด `trace.json` และ `transforms.json` · ไฟล์ต้นฉบับและสคริปต์สร้างข้อมูลอยู่ที่ [round1/v7/explain/](round1/v7/explain/) (ชื่อโฟลเดอร์เดิม ตอนนี้สร้างจาก DINO-VI)
 </details>
 
 ## ไฟล์หลัก

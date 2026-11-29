@@ -1,7 +1,7 @@
 """Merge the trace with the Thai explanations into page/trace.json."""
 import json, collections, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from explain_clean import GROUPS, EXPL
+from explain_dino6 import GROUPS, EXPL
 D = json.load(open("trace_data.json"))
 assert set(EXPL) == set(D["funcs"]), (set(D["funcs"]) - set(EXPL), set(EXPL) - set(D["funcs"]))
 callers = collections.defaultdict(set)
