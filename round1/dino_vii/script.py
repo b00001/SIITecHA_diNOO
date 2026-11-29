@@ -124,6 +124,11 @@ CONT_CHILD_AREA = 0.5       # พื้นที่กรอบย่อยส�
 CONT_CONTAIN = 0.75         # สัดส่วนพื้นที่กรอบย่อยที่ต้องอยู่ในกรอบแม่
 CONT_DISJOINT_IOU = 0.2     # กรอบย่อยต้องทับกันน้อยกว่านี้จึงนับว่าแยกกัน
 CONT_MAX_FILL = None        # สัดส่วนเนื้อโลหะสูงสุดในกรอบแม่ (None = ไม่จำกัด, เช่น 0.65 เพื่อกันรอยขีดใหญ่จริง)
+LINE_SUP = 0.18             # รอยขีดแนวเดียวกัน: สัดส่วนแถบเรียบตามแนวกรอบแรกขั้นต่ำ (None = ปิด)
+LINE_MULT = 0.60            # คะแนนขั้นต่ำของกรอบรอยขีดที่สอง (เทียบเกณฑ์ปกติ)
+LINE_BAND_T = 2.0           # เกณฑ์ความเรียบผิวที่นับเป็นแถบรอยขีด (เทียบค่ากลางของน็อต)
+LINE_REFINE = 20            # ปรับแนวเส้นด้วยแถบทั้งเส้น: หมุนหาได้ ±องศา (0 = ไม่ปรับ)
+LINE_MIN_PX = 50            # พิกเซลแถบเรียบขั้นต่ำในกรอบแรกที่จะสร้างแนวเส้นได้
 
 # ขวด (v3): กรอบต่างแบบที่ทับกันเกิน ARB_IOU = จุดเสียเดียวกัน → เก็บอันคะแนนสูงกว่า
 #           (ใช้กับน็อตและเฮเซลนัทแล้วคะแนนตก)
@@ -476,6 +481,72 @@ def silhouette_blobs(image, size=512, min_px=20):
             for j in range(1, n) if differs[cc == j].sum() >= min_px]
 
 
+def _band_map(image, size=512):
+    """น็อต: (สเกลย่อ, mask ตัวน็อตหดขอบ, แผนที่ความเรียบผิวเทียบค่ากลางน็อต) ที่ขนาด size px"""
+    im = _shrink(image, size)
+    s = im.shape[1] / image.shape[1]
+    filled, _ = _fill_largest(_otsu(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), 9))
+    m = cv2.erode(filled, np.ones((11, 11), np.uint8)) > 0
+    L = cv2.cvtColor(im, cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32)
+    t = cv2.GaussianBlur(np.abs(L - cv2.GaussianBlur(L, (0, 0), 2)), (0, 0), 4)
+    if not m.any():
+        return s, m, np.zeros_like(t)
+    lit = L > 0.5 * np.median(L[m])     # รูกลางน็อตมืดและเรียบ ไม่ใช่แถบรอยขีด
+    return s, m, (np.median(t[m]) / np.maximum(t, 1e-3)) * m * lit
+
+
+def _band_region(shape, box, s, m):
+    """mask พิกเซลบนตัวน็อตที่อยู่ในกรอบ (ในพิกัดแผนที่ความเรียบ)"""
+    bm = np.zeros(shape, bool)
+    x1, y1, x2, y2 = [int(round(v * s)) for v in box]
+    bm[max(0, y1):max(0, y2), max(0, x1):max(0, x2)] = True
+    return bm & m
+
+
+def band_line(E, m, box, s, band_t, min_px):
+    """แนวเส้นของแถบเรียบ (E > band_t) ในกรอบด้วย PCA → (จุดกลาง μ, เวกเตอร์ตั้งฉาก n, ความกว้าง w, อัตราส่วนยาว) หรือ None"""
+    ys, xs = np.nonzero(_band_region(E.shape, box, s, m) & (E > band_t))
+    if xs.size < max(2, min_px):
+        return None
+    p = np.stack([xs, ys], 1).astype(np.float64)
+    mu = p.mean(0)
+    lam, vec = np.linalg.eigh(np.cov((p - mu).T))
+    return mu, vec[:, 0], float(np.sqrt(12 * max(lam[0], 1e-6))), float(np.sqrt(lam[1] / max(lam[0], 1e-6)))
+
+
+def band_refine(E, m, line, band_t, span):
+    """ปรับแนวเส้นด้วยแถบทั้งเส้นบนตัวน็อต (ฐานยาว): รอบแนว PCA หมุน ±span° ทีละ 1° และเลื่อน ±w
+    เลือกเส้นที่แถบกว้าง w ตลอดตัวน็อตเป็นแถบเรียบมากที่สุด (ชิ้นสั้นในกรอบเดียวให้มุมคลาดได้ และคลาดมากขึ้นตามระยะ)"""
+    mu, n, w, el = line
+    ys, xs = np.nonzero(m)
+    band = E[ys, xs] > band_t
+    t0 = np.arctan2(n[1], n[0])
+    best = (-1.0, n, mu)
+    for dt in np.deg2rad(np.arange(-span, span + 1.0, 1.0)):
+        nn = np.array([np.cos(t0 + dt), np.sin(t0 + dt)])
+        d0 = (xs - mu[0]) * nn[0] + (ys - mu[1]) * nn[1]
+        for off in np.arange(-w, w + 1, 2.0):
+            on = np.abs(d0 - off) <= w / 2
+            if on.any():
+                f = float(band[on].mean())
+                if f > best[0]:
+                    best = (f, nn, mu + off * nn)
+    return best[2], best[1], w, el
+
+
+def line_support(E, m, line, box, s, band_t):
+    """สัดส่วนพิกเซลในแถบ |n·(p − μ)| ≤ w/2 ภายในกรอบที่เป็นแถบเรียบ (None ถ้าแถบแทบไม่เข้ากรอบ)"""
+    mu, n, w, _ = line
+    ys, xs = np.nonzero(_band_region(E.shape, box, s, m))
+    if xs.size == 0:
+        return None
+    on = np.abs((xs - mu[0]) * n[0] + (ys - mu[1]) * n[1]) <= w / 2
+    x1, y1, x2, y2 = [v * s for v in box]
+    if on.sum() < 0.25 * min(x2 - x1, y2 - y1) * w:
+        return None
+    return float((E[ys[on], xs[on]] > band_t).mean())
+
+
 # =============================================================================
 # cache ข้ามการกด Run
 #   Colab รัน script.py ใหม่ทุกครั้งที่กด Run แต่ module cv2 ไม่ถูกโหลดใหม่ จึงฝากผลไว้ใน cv2
@@ -685,6 +756,34 @@ def _rule_hole_suppresses_crack(by_class, detections, ev):
         by_class.pop("hazelnut_crack", None)
 
 
+def _rule_scratch_line(by_class, detections, ev, w, h):
+    """น็อต: ถ้ามีกรอบรอยขีด 1 กรอบ ใช้แนวแถบเรียบของกรอบนั้นรับรองกรอบรอยขีดที่สองในแนวเดียวกัน"""
+    if LINE_SUP is None:
+        return
+    kept = by_class.get("metal_nut_scratch")
+    if not kept or len(kept) != 1:
+        return
+    anchor = kept[0]
+    s, m, E = cached(_band_map, ev["image"], 512)
+    line = band_line(E, m, anchor["box"], s, LINE_BAND_T, LINE_MIN_PX)
+    if line is None:
+        return
+    if LINE_REFINE:
+        line = band_refine(E, m, line, LINE_BAND_T, LINE_REFINE)
+    min_score = THRESHOLD["metal_nut_scratch"] * LINE_MULT
+    for d in sorted(detections, key=lambda d: -d["score"]):
+        if d["label"] != "metal_nut_scratch":
+            continue
+        if d["score"] < min_score:
+            break
+        if iou(d["box"], anchor["box"]) >= 0.1 or not _rule_plausible(d, ev, w, h):
+            continue
+        sup = line_support(E, m, line, d["box"], s, LINE_BAND_T)
+        if sup is not None and sup >= LINE_SUP:
+            kept.append(d)
+            return
+
+
 def _rule_arbitrate(by_class, part):
     """เรียงกรอบทั้งหมดตามคะแนน · ขวด: กรอบต่างแบบที่ทับกันเกิน ARB_IOU เก็บเฉพาะอันที่คะแนนสูงกว่า"""
     final = []
@@ -790,6 +889,10 @@ def my_filter(image, detections):
     for weak, strong in YIELD_TO.items():
         if weak in by_class and any(by_class.get(s) for s in strong):
             del by_class[weak]
+
+    # 7.5) น็อต: กรอบรอยขีดที่มั่นใจช่วยรับรองกรอบที่สองในแนวแถบเรียบเดียวกัน
+    if part == "metal_nut":
+        _rule_scratch_line(by_class, detections, ev, w, h)
 
     # 8) ปรับกรอบแล้วส่งคืน
     return [_rule_finish(d, detections, w, h) for kept in by_class.values() for d in kept]
