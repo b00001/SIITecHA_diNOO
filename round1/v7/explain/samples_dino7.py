@@ -11,6 +11,7 @@ The upright train set is searched first; the rotated/mirrored copy only when no 
   stain    : colour-stain nuts · no colour box passed, the OWLv2 box over a clear stain blob is kept (STAIN_MIN_PX, v5)
   amber    : any bottle · a weak broken_large box on an unbroken amber ring is dropped (BL_WEAK_MAX, v5)
   shatter  : any bottle · chip/contamination boxes inside a wide amber-ring gap are dropped (SHATTER_AMBER_DEG, v5)
+  shoulder : any bottle · a bright line across the shoulder backs contamination over a weak chip (CONTAM_SHLDR_LO, v6)
 Each sample records its set ("siitec_round1_train" or "siitec_round1_rot"): both sets use the same file names.
 usage: python samples_dino7.py      (needs SIITEC_WORK with both sets + cache.pt / cache_rot.pt, SIITEC_ORG)"""
 import json, os, pickle, sys
@@ -73,7 +74,8 @@ RULES = (("hole", has("hazelnut_hole"), {"HOLE_SUPPRESS_SCORE": None}),
          ("ink", has("metal_nut_color"), {"DARK_INK_FRAC": None}),
          ("stain", has("metal_nut_color"), {"STAIN_MIN_PX": None}),
          ("amber", lambda r: r["category"] == "bottle", {"BL_WEAK_MAX": None}),
-         ("shatter", lambda r: r["category"] == "bottle", {"SHATTER_AMBER_DEG": None}))
+         ("shatter", lambda r: r["category"] == "bottle", {"SHATTER_AMBER_DEG": None}),
+         ("shoulder", lambda r: r["category"] == "bottle", {"CONTAM_SHLDR_LO": None}))
 
 old = json.load(open(HERE / "page" / "trace.json", encoding="utf-8"))["samples"]
 pick = {}

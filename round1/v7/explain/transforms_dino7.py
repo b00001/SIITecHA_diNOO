@@ -376,6 +376,57 @@ new_amber = {
     "table": None}
 put_after("t31", new_amber)
 
+# ---------------------------------------------------------------- DINO-VII v6: refs + bright line across the bottle shoulder
+for tid, snip in (("t35", "med = np.median(L_band, axis=0"), ("t31", "cart = cv2.warpPolar(pol_mask")):
+    items[tid]["where"].append(at("bottle_shoulder_bridge", snip))
+so_ = SM["shoulder"]
+oset = so_.get("set", "siitec_round1_train")
+oimg = rd(so_["file"], oset)
+s6, c6, R6, pol6 = ns["_bottle_polar_lab"](oimg, 384)
+rb = tuple(ns["SHLDR_R_BAND"])
+q1, q2 = max(0, int(round(rb[0] * 2 * R6))), min(int(R6), int(round(rb[1] * 2 * R6)))
+Lb = pol6[:, q1:q2, 0]
+bright6 = Lb > (np.median(Lb, axis=0, keepdims=True) + ns["SHLDR_DL"])
+line6 = ns["bottle_shoulder_bridge"](oimg, rb, ns["SHLDR_DL"], ns["SHLDR_MAX_DEG"]) > 0
+uw = cv2.cvtColor(np.clip(pol6, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).transpose(1, 0, 2).copy()
+uw[[q1, q2 - 1], :] = GT_C
+bt_ = np.zeros_like(uw[:, :, 0], bool)
+bt_[q1:q2, :] = bright6.T
+uw[bt_] = OLD_C
+sm6 = ns["_shrink"](oimg, 384)
+ov6 = sm6.copy()
+ov6[line6] = (60, 200, 255)
+k6 = sm6.shape[1] / oimg.shape[1]
+ns6 = {"np": np, "cv2": cv2}
+exec(compile(SRC, "script.py", "exec"), ns6)
+ns6["CONTAM_SHLDR_LO"] = None
+off6 = ns6["my_filter"](oimg, [dict(d, box=list(d["box"])) for d in so_["cands"]])
+on6 = ns["my_filter"](oimg, [dict(d, box=list(d["box"])) for d in so_["cands"]])
+ov6 = draw(ov6, [([v * k6 for v in d["box"]], OLD_C) for d in off6 if d not in on6] + [([v * k6 for v in d["box"]], KEEP_C) for d in on6]
+           + [([v * k6 for v in b["box"]], GT_C) for b in so_["answers"]])
+ow = "ชุดหมุน/กลับด้าน" if oset.endswith("rot") else "ชุดฝึก"
+new_shoulder = {
+    "id": "t49", "cat": "geom", "title": "เส้นสว่างแคบในแถบไหล่ขวด (พิกัดเชิงขั้ว)",
+    "code": "bright = L[แถบรัศมี 0.36–0.45] > ค่ากลางของวง + 57.5\n"
+            "เก็บช่วงมุมที่แคบ ≤ 27.5° และพาดข้ามแถบ ≥ ครึ่ง → warpPolar(..., WARP_INVERSE_MAP) กลับเป็นภาพ",
+    "where": [at("bottle_shoulder_bridge", "bright = L_band > (med + dl_thr)"),
+              at("bottle_shoulder_bridge", "if (en - st) <= max_bins and b_roll[st:en].any(axis=0).mean() >= 0.5:"),
+              at("bottle_shoulder_bridge", "cart = cv2.warpPolar(pol_mask"),
+              at("_rule_has_shoulder_bridge", "_box_region(ev[\"shoulder\"], d[\"box\"], w, h).sum()")],
+    "what": ("ในพิกัดเชิงขั้ว แต่ละวงรัศมีเทียบกับค่ากลางของวงตัวเอง พิกเซลที่สว่างกว่ามากคือแสงสะท้อนหรือวัตถุ · "
+             "วัตถุที่พาดข้ามไหล่ขวดเป็นช่วงมุมแคบที่ยาวตลอดแถบรัศมี ส่วนแสงสะท้อนปกติกว้างหรือสั้น · "
+             "เลือกได้ในพิกัดเชิงขั้วแล้วม้วนกลับด้วย warpPolar ย้อนกลับ"),
+    "use": ("v6: กรอบสิ่งปนเปื้อนที่มีเส้นนี้ ≥ 21 px และผิดปกติ ≥ 10 ผ่านเกณฑ์ที่ 0.0215 และตัดกรอบบิ่นคะแนนต่ำที่ทับกัน "
+            "· นับตามมุม ไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(uw, "คลี่แล้ว: แนวนอน = 720 มุม · เขียว = แถบไหล่ขวด · แดง = สว่างกว่าวงของตัวเอง"),
+             I(ov6, f"{so_['file']} ({ow}): ฟ้า = เส้นที่เก็บ · ส้ม = กรอบที่เก็บ · แดง = กรอบที่กฎนี้ตัด · เขียว = เฉลย")],
+    "facts": [f"ภาพนี้ ปิดกฎ: {[(d['label'].split('_', 1)[1], round(d['score'], 3)) for d in off6] or 'ไม่มีกรอบ'} · "
+              f"เปิดกฎ: {[(d['label'].split('_', 1)[1], round(d['score'], 3)) for d in on6] or 'ไม่มีกรอบ'}",
+              "v6: ชุดหมุน 0.8823 → 0.8910 · float16 ชุดหมุน 0.8577 → 0.8662 · CV 0.8264 → 0.8313 · ชุดฝึกเท่าเดิม 0.8939"],
+    "table": None}
+put_after("t48", new_shoulder)
+
+
 for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)

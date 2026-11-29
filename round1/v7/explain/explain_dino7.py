@@ -435,6 +435,56 @@ notes("my_filter", [
     ("_rule_amber_prune(by_class, ev)", "v5: คอขวดแตกใหญ่ ตัดกรอบบิ่น/ปนเปื้อนที่อยู่ในช่วงวงแก้วที่ขาด"),
 ])
 
+# ---------------------------------------------------------------- DINO-VII v6: bright line across the bottle shoulder
+EXPL["bottle_shoulder_bridge"] = {
+    "group": "sym", "title": "เส้นสว่างแคบพาดข้ามไหล่ขวด",
+    "what": ("คลี่ขวดเป็นพิกัดเชิงขั้ว ดูแถบรัศมี 0.36–0.45 ของภาพ (ไหล่ขวดด้านนอก นอกวงแก้วสีส้ม) · พิกเซลที่สว่างกว่าค่ากลางของวงรัศมีนั้น "
+             "เกิน 57.5 · เก็บเฉพาะช่วงมุมต่อเนื่องที่แคบ (≤ 27.5°) และพาดข้ามแถบอย่างน้อยครึ่งหนึ่ง แล้วม้วนกลับเป็นภาพ"),
+    "io": "รับ image, r_band, dl_thr, max_deg, size · คืนแผนที่ 0/1 ขนาดภาพย่อ",
+    "why": ("v6 (Gemini Neon รอบ 3): วัตถุแปลกปลอมที่พาดข้ามไหล่ขวดเห็นเป็นเส้นสว่างแคบตามแนวรัศมี ส่วนแสงสะท้อนปกติกว้างกว่า "
+            "หรืออยู่ทุกมุม · นับตามมุมจึงไม่ขึ้นกับการหมุนภาพ · ชุดหมุน train_0048: ปากขวดบิ่นที่ทักผิดกลายเป็นสิ่งปนเปื้อนที่ถูก"),
+    "lines": {at("bottle_shoulder_bridge", "s, c, R, pol = cached(_bottle_polar_lab"): "ขวดที่คลี่แล้ว (ใช้ร่วมกับกฎวงแก้วสีส้ม)",
+              at("bottle_shoulder_bridge", "L_band = pol[:, r1:r2, 0]"): "ความสว่างในแถบไหล่ขวด (720 มุม × รัศมี)",
+              at("bottle_shoulder_bridge", "med = np.median(L_band, axis=0"): "ค่ากลางของแต่ละวงรัศมี",
+              at("bottle_shoulder_bridge", "bright = L_band > (med + dl_thr)"): "สว่างกว่าวงของตัวเองเกิน 57.5",
+              at("bottle_shoulder_bridge", "ang_any = bright.any(axis=1)"): "มุมที่มีพิกเซลสว่าง",
+              at("bottle_shoulder_bridge", "if not ang_any.any() or ang_any.all():"): "ไม่มีเลย หรือสว่างทุกมุม = ไม่ใช่เส้นแคบ",
+              at("bottle_shoulder_bridge", "k0 = int(np.argmin(ang_any))"): "เริ่มนับจากมุมที่ไม่สว่าง ช่วงจะไม่ถูกตัดที่ 0°",
+              at("bottle_shoulder_bridge", "if (en - st) <= max_bins and b_roll[st:en].any(axis=0).mean() >= 0.5:"):
+                  "ช่วงแคบ ≤ 27.5° และพาดข้ามแถบรัศมีอย่างน้อยครึ่ง = เส้นที่พาดข้าม",
+              at("bottle_shoulder_bridge", "cart = cv2.warpPolar(pol_mask"): "ม้วนกลับเป็นภาพปกติ (warpPolar ย้อนกลับ)",
+              at("bottle_shoulder_bridge", "return (cart > 0.5).astype(np.float32)"): "แผนที่เส้นสว่าง 0/1"}}
+EXPL["_rule_has_shoulder_bridge"] = {
+    "group": "rules", "title": "กรอบปนเปื้อนมีเส้นพาดไหล่ขวดไหม",
+    "what": "กรอบสิ่งปนเปื้อนคะแนน ≥ 0.0215 ที่มีพิกเซลเส้นสว่าง ≥ 21 (ที่ 384 px) และผิดปกติ (p90) ≥ 10",
+    "io": "รับ d, ev, w, h · คืน True/False",
+    "why": "ใช้สองที่: ผ่อนเกณฑ์สิ่งปนเปื้อน (_rule_need) และตัดกรอบบิ่นที่ทับกัน (_rule_shoulder_bridge)",
+    "lines": {at("_rule_has_shoulder_bridge", "and d[\"score\"] >= CONTAM_SHLDR_LO"): "คะแนนไม่ต่ำกว่า 0.0215",
+              at("_rule_has_shoulder_bridge", "_box_region(ev[\"shoulder\"], d[\"box\"], w, h).sum()"): "มีพิกเซลเส้นสว่างในกรอบพอ",
+              at("_rule_has_shoulder_bridge", "box_anomaly(ev[\"anomaly\"], d[\"box\"], w, h) >= SHLDR_ANOM_MIN"): "และตรงนั้นผิดปกติชัด"}}
+EXPL["_rule_shoulder_bridge"] = {
+    "group": "rules", "title": "เส้นพาดไหล่ขวดตัดกรอบบิ่นที่ทับกัน",
+    "what": ("ถ้ามีกรอบสิ่งปนเปื้อนที่มีเส้นพาดไหล่ขวด: กรอบบิ่นที่คะแนนต่ำกว่าเกณฑ์ ทับกรอบนั้น (IoU > 0.1) "
+             "และคะแนน÷เกณฑ์ต่ำกว่าของสิ่งปนเปื้อน ถูกตัด"),
+    "io": "รับ by_class, ev, w, h · แก้ by_class ในที่",
+    "why": ("เกณฑ์ของสองแบบต่างกันมาก (บิ่น 0.176 · ปนเปื้อน 0.027) เทียบคะแนนดิบไม่ได้ จึงเทียบคะแนน÷เกณฑ์ · "
+            "v6: ชุดหมุน 0.8823 → 0.8910 · float16 ชุดหมุน 0.8577 → 0.8662 · CV 0.8264 → 0.8313"),
+    "lines": {at("_rule_shoulder_bridge", "contams = [d for d in by_class.get(\"bottle_contamination\""): "กรอบปนเปื้อนที่มีเส้นพาดไหล่ขวด",
+              at("_rule_shoulder_bridge", "t_c, t_s = THRESHOLD"): "เกณฑ์ของสองแบบ ใช้หารคะแนน",
+              at("_rule_shoulder_bridge", "if not (d_s[\"score\"] < t_s and any("): "กรอบบิ่นต่ำกว่าเกณฑ์ของตัวเอง",
+              at("_rule_shoulder_bridge", "iou(d_c[\"box\"], d_s[\"box\"]) > ARB_IOU and d_c[\"score\"] / t_c > d_s[\"score\"] / t_s"):
+                  "ทับกรอบปนเปื้อน และเด่นน้อยกว่าเมื่อเทียบกับเกณฑ์ = ตัด"}}
+notes("_rule_evidence", [
+    ('ev["shoulder"] = cached(bottle_shoulder_bridge', "v6: ขวดที่มีกรอบปนเปื้อน ≥ 0.0215: แผนที่เส้นสว่างพาดไหล่ขวด"),
+])
+notes("_rule_need", [
+    ('if c == "bottle_contamination" and score < need and _rule_has_shoulder_bridge', "v6: สิ่งปนเปื้อนไม่ถึงเกณฑ์ แต่มีเส้นพาดไหล่ขวด"),
+    ("need = CONTAM_SHLDR_LO", "ผ่อนเกณฑ์เหลือ 0.0215"),
+])
+notes("my_filter", [
+    ("_rule_shoulder_bridge(by_class, ev, w, h)", "v6: เส้นพาดไหล่ขวดตัดกรอบบิ่นคะแนนต่ำที่ทับกรอบปนเปื้อน"),
+])
+
 
 if __name__ == "__main__":
     for fn in sorted(EXPL):
