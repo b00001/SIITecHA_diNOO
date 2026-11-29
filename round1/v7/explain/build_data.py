@@ -1,8 +1,8 @@
 """Merge the trace with the Thai explanations into page/trace.json."""
 import json, collections, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from explain_dino6 import GROUPS, EXPL
-D = json.load(open("trace_data.json"))
+from explain_dino7 import GROUPS, EXPL
+D = json.load(open("trace_data.json", encoding="utf-8"))
 assert set(EXPL) == set(D["funcs"]), (set(D["funcs"]) - set(EXPL), set(EXPL) - set(D["funcs"]))
 callers = collections.defaultdict(set)
 for f, per in D["calls"].items():
@@ -18,7 +18,9 @@ PREF = {"my_filter": "bent", "my_draw": "crack", "is_flipped": "flip", "_flip_in
         "iou": "crack", "box_mean": "crack", "box_anomaly": "bent", "wbf_refine": "crack", "cached": "bent",
         "_code_sig": "bent", "_code_hash": "bent", "_rule_evidence": "bent", "_rule_need": "color", "_rule_plausible": "bent",
         "_rule_bent_evidence": "bent", "_rule_arbitrate": "small", "_rule_finish": "crack", "_touches": "bent",
-        "part_of": "bent", "_shrink": "bent", "_otsu": "flip", "_fill_largest": "flip", "_centroid": "bent", "_box_region": "crack"}
+        "part_of": "bent", "_shrink": "bent", "_otsu": "flip", "_fill_largest": "flip", "_centroid": "bent", "_box_region": "crack",
+        "pick_owl": "flip", "hole_spots": "hole", "_has_hole_spot": "hole", "_rule_hole_suppresses_crack": "hole",
+        "_rule_drop_containers": "scratch"}
 for f, e in EXPL.items():
     D["funcs"][f].update(e)
     D["funcs"][f]["lines"] = {str(k): v for k, v in e["lines"].items()}
@@ -27,7 +29,8 @@ for f, e in EXPL.items():
     D["funcs"][f]["pref"] = pref if pref in D["calls"][f] else next(iter(D["calls"][f]))
 D["groups"] = [{"id": g, "name": n, "note": t} for g, n, t in GROUPS]
 D["sampleNames"] = {"bent": "น็อตขางอ", "color": "น็อตสีเปื้อน", "flip": "น็อตคว่ำ", "crack": "เฮเซลนัทแตก",
-                     "print": "เฮเซลนัทมีตัวพิมพ์", "good": "เฮเซลนัทปกติ", "small": "ขวดปากบิ่นเล็ก"}
+                     "print": "เฮเซลนัทมีตัวพิมพ์", "good": "เฮเซลนัทปกติ", "small": "ขวดปากบิ่นเล็ก",
+                     "hole": "เฮเซลนัทรูเจาะ", "scratch": "น็อตรอยขีดสองเส้น"}
 os.makedirs("page", exist_ok=True)
-json.dump(D, open("page/trace.json", "w"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+json.dump(D, open("page/trace.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("ok", os.path.getsize("page/trace.json"), "bytes;", len(D["funcs"]), "functions")

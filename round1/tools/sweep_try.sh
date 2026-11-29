@@ -15,7 +15,7 @@ print(get("OFF:")); print("")
 for s in get("SWEEP:").split("|"):
     if s.strip(): print(s.strip())
 EOF
-)
+) ; SPECS=("${SPECS[@]%$''}")
   echo "== $ID $(date +%H:%M) ${#SPECS[@]} specs"
   $PY "$HERE/sweep2.py" "$DIR" "${SPECS[@]}" 2>&1 | grep -v -i "symlink\|developer mode\|userwarning\|warnings.warn" | tee "$DIR/sweep.txt"
 done
