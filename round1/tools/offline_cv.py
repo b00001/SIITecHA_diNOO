@@ -2,8 +2,8 @@
 Same folds, grid, plateau-middle choice and pooled held-out score as cv.py. One speed-up that changes nothing:
 a class's F1 only depends on pictures of its own part (detections never cross parts), so each threshold is tuned
 on those pictures only.
-usage: python offline_cv.py FOLDER   (candidates as in offline_sim.py)"""
-import hashlib, json, os, sys, time
+usage: python offline_cv.py FOLDER ['NAME=value;...']   (candidates as in offline_sim.py; optional overrides)"""
+import ast, hashlib, json, os, sys, time
 from pathlib import Path
 import numpy as np, cv2
 
@@ -33,6 +33,9 @@ def load():
     exec(compile(src, "<script>", "exec"), ns)
     if "_STORE" in ns:
         ns["_STORE"] = store
+    for part in filter(None, (sys.argv[2] if len(sys.argv) > 2 else "").split(";")):
+        k, v = part.split("=", 1)
+        ns[k.strip()] = ast.literal_eval(v.strip())
     return ns
 
 

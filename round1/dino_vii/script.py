@@ -20,7 +20,7 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
 
 ขั้นตอนใน my_filter
   1. น็อตคว่ำ: OWLv2 หาไม่ได้ จึงวัดความหยาบผิวด้วย OpenCV ถ้าคว่ำ คืนกรอบ OWLv2 ที่ทับตัวน็อตมากสุดแล้วจบ
-  2. หลักฐานจากภาพ: พิกเซลสี (น็อต), แผนที่ความไม่สมมาตร, ขั้วผิวหยาบและเปลือก (เฮเซลนัท)
+  2. หลักฐานจากภาพ: พิกเซลสี + คราบหมึกเข้ม (น็อต, DARK_INK), แผนที่ความไม่สมมาตร, ขั้วผิวหยาบและเปลือก (เฮเซลนัท)
   3. ไล่กรอบจากคะแนนสูงไปต่ำ: ผ่านเกณฑ์ (หลักฐานช่วยลดเกณฑ์ได้) → ขนาด → ระยะจากกลางภาพ (รอยแตกกรอบใหญ่ต้องมีรอยแยก/โพรงมืดเฉพาะที่: CRACK_LOC_MIN)
      → อยู่บนเปลือก → ไม่อยู่บนขั้ว → (รูเจาะ) มีจุดมืดทรงกลม → เก็บไม่เกิน TOP_K กรอบต่อแบบ
   3.5 น็อต: กรอบรอยขีดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ แทนด้วยกรอบย่อย
@@ -93,6 +93,9 @@ DEEP_DARK_DELTA = 48.0      # หรือมืดลึกกว่าค่�
 COLOR_S = 90                # ความอิ่มสี (S ใน HSV) เกินนี้ = มีสี (ผิวโลหะปกติ S ต่ำ)
 COLOR_BOX_FRAC = 0.01       # สัดส่วนพิกเซลสีในกรอบ ที่ถือว่ากรอบมีสีจริง
 COLOR_BOOST = 0.5           # กรอบที่มีสีจริงใช้เกณฑ์ × ค่านี้
+DARK_INK_DL = 50.0          # คราบหมึกเข้ม: มืดกว่าขาอื่นทุกมุม 90° อย่างน้อยกี่หน่วย L
+DARK_INK_DA = 8.0           # คราบหมึกเข้ม: ค่า a* สูงกว่าค่ากลางน็อตอย่างน้อยกี่หน่วย
+DARK_INK_FRAC = 0.07        # คราบหมึกเข้ม: สัดส่วนพิกเซลหมึกในกรอบขั้นต่ำ (None = ปิด) · ทุกชุดเท่ากันที่ DL 35–55, FRAC 0.04–0.08 · CV ผ่านที่ DL ≥ 45 หรือ FRAC ≥ 0.06 → กลางช่วงที่ผ่านทุกด่าน
 
 # ขนาดกรอบที่เป็นไปได้ (สัดส่วนพื้นที่ภาพ จากเฉลยชุดฝึก) · แบบที่ไม่ระบุใช้ (MIN_SIZE, MAX_SIZE)
 MIN_SIZE, MAX_SIZE = 0.0005, 0.5
@@ -309,6 +312,11 @@ def colour_in_box(col, box):
     return float(col[max(0, y1):y2, max(0, x1):x2].mean()) if x2 > x1 and y2 > y1 else 0.0
 
 
+def _expand_box(b, pad, w, h):
+    """ขยายกรอบรอบทุกด้านเพิ่ม pad พิกเซล ให้อยู่ในขอบภาพ w×h"""
+    return [max(0.0, b[0] - pad), max(0.0, b[1] - pad), min(float(w), b[2] + pad), min(float(h), b[3] + pad)]
+
+
 def shell_mask(image, diff=25):
     """เฮเซลนัท: พิกเซลที่สีต่างจากพื้นหลัง (ค่ากลางของแถบขอบภาพ 8 px) เกิน diff แล้วถมเส้นรอบรูปที่ใหญ่สุด
     (ไม่ใช้ Otsu เพราะตัวพิมพ์สีขาวดึงเส้นแบ่งขึ้นจนเปลือกกลายเป็นพื้นหลัง)"""
@@ -445,6 +453,24 @@ def nut_anomaly(image, size=512):
         union |= _rot(filled, c, a) > 0
     an[~union] = 0
     return an
+
+
+def dark_ink_mask(image, dl_min, da_min, size=512):
+    """น็อต: คราบหมึกสีเข้ม/แดงเข้ม = มืดกว่าขาอื่นทุกมุม 90° เกิน dl_min และค่า a* สูงกว่าค่ากลางน็อตเกิน da_min"""
+    im = _shrink(image, size)
+    filled, _ = _fill_largest(_otsu(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), 9))
+    inner = cv2.erode(filled, np.ones((5, 5), np.uint8)) > 0
+    if not inner.any():
+        return np.zeros(im.shape[:2], np.float32)
+    lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 2)
+    L, a_ch = lab[..., 0], lab[..., 1]
+    c = _refine_center(L, _centroid(filled), inner, 90, (2, 1, 0.5))
+    dl = np.min([_rot(L, c, ang) - L for ang in (90, 180, 270)], axis=0)
+    med_a = float(np.median(a_ch[inner]))
+    union = filled > 0
+    for ang in (90, 180, 270):
+        union |= _rot(filled, c, ang) > 0
+    return ((dl > dl_min) & ((a_ch - med_a) > da_min) & union).astype(np.float32)
 
 
 def bottle_anomaly(image, size=384):
@@ -655,9 +681,11 @@ def cached(fn, image, *params):
 # =============================================================================
 def _rule_evidence(image, detections, part):
     """หลักฐานจากภาพที่กฎต่างๆ ใช้ คำนวณเฉพาะที่ชิ้นงานนี้ต้องใช้ ผ่าน cache"""
-    ev = {"image": image, "color": None, "anomaly": None, "polar": None, "cap": None, "shell": None, "background": {}}
+    ev = {"image": image, "color": None, "dark_ink": None, "anomaly": None, "polar": None, "cap": None, "shell": None, "background": {}}
     if part == "metal_nut":
         ev["color"] = cached(_colour, image, COLOR_S)
+        if DARK_INK_FRAC:
+            ev["dark_ink"] = cached(dark_ink_mask, image, DARK_INK_DL, DARK_INK_DA)
     if any(d["label"] in TWO_TIER for d in detections):
         ev["anomaly"] = cached(_anomaly256, image, part, ANOM_MASK_R.get(part, 0.5))
     if part == "bottle" and any(d["label"] in POLAR_TIER and d["score"] >= POLAR_TIER[d["label"]][0] for d in detections):
@@ -691,8 +719,11 @@ def _rule_need(d, ev, w, h):
     """เกณฑ์ที่กรอบ d ต้องผ่าน: THRESHOLD (+ STANDOUT) ซึ่งลดลงได้ถ้าภาพมีหลักฐานตรงกรอบนั้น"""
     c, score = d["label"], d["score"]
     need = THRESHOLD[c] + STANDOUT.get(c, 0.0) * ev["background"].get(c, 0.0)
-    if c == "metal_nut_color" and ev["color"] is not None and colour_in_box(ev["color"], d["box"]) >= COLOR_BOX_FRAC:
-        need = need * COLOR_BOOST                       # v2: กรอบมีสีจริง
+    if c == "metal_nut_color":
+        col_frac = colour_in_box(ev["color"], d["box"]) if ev["color"] is not None else 0.0
+        if (col_frac >= COLOR_BOX_FRAC
+              or (ev["dark_ink"] is not None and box_mean(ev["dark_ink"], d["box"], w, h) >= DARK_INK_FRAC)):
+            need = need * COLOR_BOOST                   # v2: กรอบมีสีจริง หรือคราบหมึกสีเข้ม
     if c == "hazelnut_crack" and score < need:
         lo, dark_min = CRACK_GATE
         if score >= lo and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) >= dark_min:
@@ -815,8 +846,11 @@ def _rule_bent_evidence(by_class, detections, ev):
     """v4: ขางอต้องมีหลักฐานจากรูปทรงน็อต (ส่วนที่หมุน 90° แล้วไม่ทับตัวเอง ไม่นับส่วนที่เป็นคราบสี)
     มีหลักฐาน: ถ้ามีกรอบ bent ของ OWLv2 ที่คะแนน ≥ เกณฑ์ × SIL_LOW และแตะหลักฐาน ใช้อันคะแนนสูงสุดอันเดียว
     ไม่มีหลักฐาน: ตัด bent ทิ้งทั้งหมด (v4: ใช้รูปทรงวาดกรอบเองแล้วไม่ตรงเฉลย จึงใช้เป็นหลักฐานเท่านั้น)"""
+    h, w = ev["image"].shape[:2]
+    pad = 0.02 * max(w, h)
     sil = [b for b in cached(silhouette_blobs, ev["image"])
-           if ev["color"] is None or colour_in_box(ev["color"], b) < COLOR_BOX_FRAC]
+           if (ev["color"] is None or colour_in_box(ev["color"], b) < COLOR_BOX_FRAC)
+           and (ev["dark_ink"] is None or box_mean(ev["dark_ink"], _expand_box(b, pad, w, h), w, h) < DARK_INK_FRAC)]
     if not sil:
         by_class.pop("metal_nut_bent", None)
         return
