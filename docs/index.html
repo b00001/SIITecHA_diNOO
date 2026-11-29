@@ -10,7 +10,7 @@ body { margin: 0; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
 </style>
-<title>เดินโค้ด v7</title>
+<title>เดินโค้ด DINO-VI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
@@ -205,8 +205,8 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="eyebrow">round1 / v7_clean / script.py · 42 ฟังก์ชัน</div>
-      <h1>เดินโค้ด v7 (ฉบับเคลียร์) ทีละบรรทัด</h1>
+      <div class="eyebrow">round1 / dino_vi / script.py · 42 ฟังก์ชัน · ตัวที่ใช้ส่ง</div>
+      <h1>เดินโค้ด DINO-VI ทีละบรรทัด</h1>
       <p>โค้ดรันจริงกับภาพชุดฝึก 7 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ</p>
     </div>
     <div class="samples" id="samples" role="group" aria-label="ภาพตัวอย่าง"></div>
@@ -589,7 +589,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     const meta = el("div", "picmeta");
     const gt = smp.gt.length ? smp.gt.map(g => short(g.label)).join(", ") : "ไม่มี (ภาพปกติ)";
     const out = smp.out.length ? smp.out.map(o => `${short(o.label)} ${o.score.toFixed(3)}`).join(", ") : "ไม่มี";
-    meta.append(el("b", null, smp.file), document.createTextNode(` · ${smp.category} · เฉลย: ${gt} · ผลของ v7: ${out}`));
+    meta.append(el("b", null, smp.file), document.createTextNode(` · ${smp.category} · เฉลย: ${gt} · ผลของ DINO-VI: ${out}`));
     box.append(meta);
     if (!OVERLAY.has(S.fn)) box.append(el("div", "help", "ฟังก์ชันนี้ทำงานกับภาพหรือแผนที่ภายใน ดูภาพระหว่างทางในรายการตัวแปร (คลิกภาพเพื่อขยาย)"));
   }
@@ -613,7 +613,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   // ------------------------------------------------------------ views
   const HEAD = {
     walk: "โค้ดรันจริงกับภาพชุดฝึก 7 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ",
-    tf: "ทุกการแปลงภาพที่ใช้ใน v7 (ฉบับเคลียร์) จัดเป็นหมวด แต่ละแบบมีโค้ด บรรทัดที่ใช้ ภาพจริงก่อน/หลัง และบอกว่าผลถูกเอาไปใช้ต่อที่ไหน",
+    tf: "ทุกการแปลงภาพที่ใช้ใน DINO-VI จัดเป็นหมวด แต่ละแบบมีโค้ด บรรทัดที่ใช้ ภาพจริงก่อน/หลัง และบอกว่าผลถูกเอาไปใช้ต่อที่ไหน",
   };
   let TF = null;
   function showView(v) {
@@ -672,7 +672,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     const main = $("tfMain"), nav = $("tfNav"); main.replaceChildren(); nav.replaceChildren();
     $("tfCount").textContent = `${TF.items.length} แบบ`;
     const intro = el("div", "tfintro card");
-    intro.append(el("p", null, "ภาพทุกภาพคำนวณจากภาพชุดฝึกจริงด้วยโค้ด v7 · ปุ่มชื่อฟังก์ชันพาไปดูบรรทัดนั้นทำงานจริงในแท็บเดินโค้ด"),
+    intro.append(el("p", null, "ภาพทุกภาพคำนวณจากภาพชุดฝึกจริงด้วยโค้ดชุดเดียวกับ DINO-VI · ปุ่มชื่อฟังก์ชันพาไปดูบรรทัดนั้นทำงานจริงในแท็บเดินโค้ด"),
                  el("p", "help", "ลำดับหมวดเรียงตามที่ภาพไหลผ่านโค้ด: แปลงสี → ปรับขนาด → เบลอ → ตัดเกณฑ์ → ปรับ mask → หารูปร่าง → แยกก้อน → หมุน/คลี่ → เทียบกับตัวเอง → ย่อเป็นตัวเลขในกรอบ"));
     main.append(intro);
     let k = 0;

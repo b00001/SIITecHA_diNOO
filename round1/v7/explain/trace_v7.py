@@ -1,4 +1,4 @@
-"""Pass 2: run v7 script.py on the sample pictures under sys.settrace and record, for every function,
+"""Pass 2: run the walkthrough's script.py (now DINO-VI) on the sample pictures under sys.settrace and record, for every function,
 one call per picture: each executed line, the local variables that changed (arrays as thumbnails),
 the helper functions called on that line, and the return value.  Output: trace.json for the web page.
 
@@ -9,7 +9,7 @@ that runs a rare line (a line run <= 3 times in that call, e.g. `kept.append(d)`
 import sys, ast, json, pickle, hashlib, base64, collections
 import numpy as np, cv2
 
-V7 = "/home/user/siteckm/round1/v7_clean/"
+V7 = "/home/user/siteckm/round1/dino_vi/"        # the script the page walks through (was v7_clean)
 OUT = sys.argv[1] if len(sys.argv) > 1 else "trace_data.json"
 FN = "script.py"
 SRC = open(V7 + "script.py").read()
