@@ -8,7 +8,7 @@ P = sys.argv[1].rstrip("/\\") + "/"
 src = open(P + "script.py", encoding="utf-8").read()
 cds = h2.cands(h2.parse(open(P + "prompts.txt", encoding="utf-8").read()))
 store = {}
-for spec in sys.argv[2:] or [""]:
+for spec in [s.strip() for s in sys.argv[2:]] or [""]:
     ns = h2.load_script(src)
     if "_STORE" in ns:
         ns["_STORE"] = store

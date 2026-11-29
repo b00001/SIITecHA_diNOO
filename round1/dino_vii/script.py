@@ -21,7 +21,7 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
   5. ขางอ: ต้องมีหลักฐานจากรูปทรงน็อต
   6. ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
   7. แบบที่ทักผิดบ่อยยอมให้แบบที่แม่น (YIELD_TO)
-  8. ส่งคืนกรอบ OWLv2 ตามเดิม (DINO-VII ไม่มี WBF และไม่ขยายกรอบ)
+  8. ปรับเลือกกรอบ OWLv2 ที่คลุมจุดเสียดีขึ้นด้วยกรอบอ้างอิง (COVER) โดยไม่แก้พิกัดกรอบ
 
 ที่มาของทุกค่า: round1/EXPERIMENTS.md, v2–v5/EXPERIMENTS_v*.md, v6/NOTE.md, v7/NOTE.md, ALL_DATA.md,
                dino_v/NOTE.md, dino_vi/NOTE.md
@@ -101,11 +101,22 @@ CAP_CLASSES = ("hazelnut_crack", "hazelnut_cut", "hazelnut_hole")   # v7: ตั
 CAP_PARAMS = (5.5, 8.5, 18, 0.95)   # (เกณฑ์ผิวหยาบ, หยาบเฉลี่ยสูงสุด, std ความสว่างสูงสุด, ความอิ่มสีเทียบเปลือกสูงสุด)
 CAP_MAX = 0.5               # กรอบอยู่บนขั้วเกินสัดส่วนนี้ = ผิวปกติ
 PRINT_WHITE = 0.004         # สัดส่วนพิกเซลขาวบนเปลือกเกินนี้ = มีตัวพิมพ์ (print ≥ 0.71%, อื่นๆ ≤ 0.28%)
+HOLE_SPOT_DELTA = 40        # รูเจาะ: มืดกว่าค่ากลางเปลือกกี่หน่วย (L ใน Lab) · None = ปิดกฎจุดมืดรูเจาะทั้งหมด
+HOLE_RBOX_MIN = 0.16        # รูเจาะ: รัศมีจุดมืดเทียบด้านสั้นกรอบขั้นต่ำ
+HOLE_FILL_MIN = 0.38        # รูเจาะ: ความเต็มวงกลม (A/πr²) ขั้นต่ำ · None = ไม่กรองใน _rule_plausible
+HOLE_SUPPRESS_SCORE = 0.17  # รูเจาะตัดรอยแตก: คะแนนรูเจาะขั้นต่ำ · None = ไม่ตัดรอยแตก
+HOLE_SUPPRESS_SPOT = (0.20, 0.38, 0.40)   # รูเจาะตัดรอยแตก: (r/box, ความกลม, fill) ขั้นต่ำของจุดมืด
 
 # น็อต
 FLIP_TEXTURE = 3.35         # ผิวเรียบกว่านี้ = คว่ำ (วัดหลังปรับให้น็อตกว้าง NUT_SIZE px)
 NUT_SIZE = 600              # v2: ปรับขนาดก่อนวัด ทนภาพย่อ/ขยาย 0.6–1.5 เท่า
 SIL_LOW = 0.8               # v4: มีหลักฐานรูปทรง → กรอบขางอที่แตะหลักฐานผ่านได้ที่เกณฑ์ × ค่านี้
+CONT_AREA = 0.205           # ตัดกรอบรอยขีดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ (พื้นที่ขั้นต่ำ · None = ปิด)
+CONT_CHILD_FRAC = 0.40      # คะแนนกรอบย่อยขั้นต่ำเทียบคะแนนกรอบแม่ (ช่วงที่ได้ผล 0.38–0.42)
+CONT_CHILD_AREA = 0.5       # พื้นที่กรอบย่อยสูงสุดเทียบพื้นที่กรอบแม่
+CONT_CONTAIN = 0.75         # สัดส่วนพื้นที่กรอบย่อยที่ต้องอยู่ในกรอบแม่
+CONT_DISJOINT_IOU = 0.2     # กรอบย่อยต้องทับกันน้อยกว่านี้จึงนับว่าแยกกัน
+CONT_MAX_FILL = None        # สัดส่วนเนื้อโลหะสูงสุดในกรอบแม่ (None = ไม่จำกัด, เช่น 0.65 เพื่อกันรอยขีดใหญ่จริง)
 
 # ขวด (v3): กรอบต่างแบบที่ทับกันเกิน ARB_IOU = จุดเสียเดียวกัน → เก็บอันคะแนนสูงกว่า
 #           (ใช้กับน็อตและเฮเซลนัทแล้วคะแนนตก)
@@ -126,6 +137,10 @@ WBF_IOU = 0.1               # รวมกรอบที่ซ้อนกั�
 WBF_MIN = 0.5               # เฉพาะกรอบที่คะแนน ≥ ค่านี้ × คะแนนกรอบที่เลือก
 BOX_SCALE = {}              # DINO-VII: ไม่ขยายกรอบ (ขยับพิกัด = สร้างกรอบใหม่ ผิดกติกาทีม)
 PICK_MIN_IOU = 0.0          # กรอบ OWLv2 ที่เลือกแทนบริเวณจาก OpenCV ต้องทับอย่างน้อยเท่านี้
+COVER_SCALE = {"bottle_contamination": 1.45}   # ขยายเป็นกรอบอ้างอิงเพื่อเลือกกรอบ OWLv2 ที่คลุมกว่า (ได้ผล 1.4–1.5 · ขางอไม่มีผล)
+COVER_WBF = ("hazelnut_crack",)   # ใช้ WBF เป็นกรอบอ้างอิงเพื่อเลือกกรอบ OWLv2 ที่คลุมกว่า
+COVER_GAIN = 0.0            # กรอบใหม่ต้องมี IoU กับกรอบอ้างอิงสูงกว่ากรอบเดิมอย่างน้อยเท่านี้
+COVER_MIN_SCORE = 0.0       # รับเฉพาะกรอบ OWLv2 ที่มีคะแนน ≥ ค่านี้ × คะแนนกรอบเดิม
 
 
 # =============================================================================
@@ -322,6 +337,37 @@ def dark_map(image, delta, size=256):
     inner = cv2.erode(shell.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     med = np.median(L[inner]) if inner.any() else 128
     return ((L < med - delta) & inner).astype(np.float32)
+
+
+def hole_spots(image, delta=40, size=384):
+    """จุดมืดบนเปลือกเฮเซลนัท (L < ค่ากลางเปลือก − delta) → list ของ (cx, cy, r, circ, fill) ในพิกัดภาพเดิม"""
+    H, W = image.shape[:2]
+    small = cv2.resize(image, (size, size), interpolation=cv2.INTER_AREA)
+    L = cv2.cvtColor(small, cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32)
+    shell = cv2.resize(cached(shell_mask, image), (size, size), interpolation=cv2.INTER_NEAREST) > 0
+    inner = cv2.erode(shell.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    med = np.median(L[inner]) if inner.any() else 128
+    m = ((L < med - delta) & inner).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    out = []
+    for cnt in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+        a = cv2.contourArea(cnt)
+        per = cv2.arcLength(cnt, True)
+        if a < 6 or per == 0:
+            continue
+        (x, y), rad = cv2.minEnclosingCircle(cnt)
+        out.append((x * W / size, y * H / size, rad * min(W, H) / size,
+                    4 * np.pi * a / per ** 2, a / (np.pi * rad * rad + 1e-9)))
+    return out
+
+
+def _has_hole_spot(spots, box, rbox_min, circ_min, fill_min):
+    """มีจุดมืดในกรอบที่ขนาดเทียบกรอบ (r/box), ความกลม (circ) และความเต็มวง (fill) ถึงเกณฑ์ไหม"""
+    x1, y1, x2, y2 = box
+    side = max(1.0, min(x2 - x1, y2 - y1))
+    return any(x1 <= cx <= x2 and y1 <= cy <= y2
+               and r / side >= rbox_min and circ >= circ_min and fill >= fill_min
+               for cx, cy, r, circ, fill in spots)
 
 
 def cap_mask(image, e_thr, e_max, l_max, s_max, size=384):
@@ -527,6 +573,9 @@ def _rule_plausible(d, ev, w, h):
         dark_min = large_min if (x2 - x1) * (y2 - y1) / (w * h) > split else small_min
         if dark_min > 0 and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) < dark_min:
             return False                                # DINO-VI: ไม่มีเนื้อในสีมืดที่เผยออก
+    if c == "hazelnut_hole" and HOLE_SPOT_DELTA and HOLE_FILL_MIN is not None:
+        if not _has_hole_spot(cached(hole_spots, ev["image"], HOLE_SPOT_DELTA), d["box"], HOLE_RBOX_MIN, 0.0, HOLE_FILL_MIN):
+            return False                                # รูเจาะจริงต้องมีจุดมืดทรงกลมในกรอบ
     return True
 
 
@@ -534,6 +583,75 @@ def _touches(box, b):
     """กรอบทับกัน หรือจุดกลางของ box อยู่ใน b"""
     cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     return iou(box, b) > 0 or (b[0] <= cx <= b[2] and b[1] <= cy <= b[3])
+
+
+def _rule_drop_containers(by_class, detections, ev, w, h):
+    """ตัดกรอบ metal_nut_scratch ขนาดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบแยกกัน แล้วดันกรอบย่อยขึ้นแทน"""
+    if not CONT_AREA:
+        return
+    kept = by_class.get("metal_nut_scratch")
+    if not kept:
+        return
+
+    def area(b):
+        return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+
+    def contain(p, c):
+        iw = min(p[2], c[2]) - max(p[0], c[0])
+        ih = min(p[3], c[3]) - max(p[1], c[1])
+        ca = area(c)
+        return (iw * ih / ca) if (iw > 0 and ih > 0 and ca > 0) else 0.0
+
+    img_area = w * h
+    cands_all = None
+    anom_map = None
+    mask = None
+    pool = []
+    changed = False
+
+    for p in kept:
+        pa = area(p["box"])
+        if pa / img_area < CONT_AREA:
+            pool.append(p)
+            continue
+        if CONT_MAX_FILL is not None:
+            if mask is None:
+                mask = cached(object_mask, ev["image"])[0]
+            if box_mean(mask, p["box"], w, h) / 255.0 >= CONT_MAX_FILL:
+                pool.append(p)
+                continue
+        if anom_map is None:
+            anom_map = (ev["anomaly"] if ev["anomaly"] is not None
+                        else cached(_anomaly256, ev["image"], "metal_nut", ANOM_MASK_R.get("metal_nut", 0.5)))
+        if cands_all is None:
+            cands_all = sorted((d for d in detections if d["label"] == "metal_nut_scratch"),
+                               key=lambda d: -d["score"])
+        p_anom = box_anomaly(anom_map, p["box"], w, h)
+        min_score = CONT_CHILD_FRAC * p["score"]
+        max_area = CONT_CHILD_AREA * pa
+        children = []
+        for c in cands_all:
+            if c["score"] < min_score:
+                break
+            if area(c["box"]) >= max_area or contain(p["box"], c["box"]) < CONT_CONTAIN:
+                continue
+            if not _rule_plausible(c, ev, w, h) or box_anomaly(anom_map, c["box"], w, h) < p_anom:
+                continue
+            if not any(iou(c["box"], ch["box"]) >= CONT_DISJOINT_IOU for ch in children):
+                children.append(c)
+        if len(children) >= 2:
+            pool.extend(children)
+            changed = True
+        else:
+            pool.append(p)
+
+    if changed:
+        new_kept = []
+        k_max = TOP_K.get("metal_nut_scratch", 1)
+        for d in sorted(pool, key=lambda d: -d["score"]):
+            if len(new_kept) < k_max and not any(iou(d["box"], k["box"]) > DUP_IOU for k in new_kept):
+                new_kept.append(d)
+        by_class["metal_nut_scratch"] = new_kept
 
 
 def _rule_bent_evidence(by_class, detections, ev):
@@ -550,6 +668,16 @@ def _rule_bent_evidence(by_class, detections, ev):
     near = [d for d in bent if d["score"] >= t * SIL_LOW and any(_touches(d["box"], b) for b in sil)]
     if near:
         by_class["metal_nut_bent"] = near[:1]
+
+
+def _rule_hole_suppresses_crack(by_class, detections, ev):
+    """ถ้ามีกรอบรูเจาะที่มีจุดมืดทรงกลมชัดเจน ตัดกรอบรอยแตกทิ้ง (กันทักรูเจาะเป็นรอยแตก)"""
+    if not HOLE_SPOT_DELTA or HOLE_SUPPRESS_SCORE is None or "hazelnut_crack" not in by_class:
+        return
+    spots = cached(hole_spots, ev["image"], HOLE_SPOT_DELTA)
+    if any(d["label"] == "hazelnut_hole" and d["score"] >= HOLE_SUPPRESS_SCORE
+           and _has_hole_spot(spots, d["box"], *HOLE_SUPPRESS_SPOT) for d in detections):
+        by_class.pop("hazelnut_crack", None)
 
 
 def _rule_arbitrate(by_class, part):
@@ -580,14 +708,26 @@ def wbf_refine(d, detections):
 
 
 def _rule_finish(d, detections, w, h):
-    """WBF (รอยแตก) แล้วขยายกรอบรอบจุดกลางตาม BOX_SCALE ไม่ให้ล้นภาพ"""
-    if d["label"] in WBF_CLASSES:
-        d = wbf_refine(d, detections)
-    k = BOX_SCALE.get(d["label"], 1.0)
+    """ใช้กรอบอ้างอิงจาก WBF/ขยายกรอบ เพื่อเลือกกรอบ OWLv2 ที่คลุมจุดเสียดีที่สุด (ไม่สร้างพิกัดใหม่)"""
+    ref = list(d["box"])
+    if d["label"] in COVER_WBF:
+        ref = wbf_refine(d, detections)["box"]
+    k = COVER_SCALE.get(d["label"], 1.0)
     if k != 1.0:
-        x1, y1, x2, y2 = d["box"]
+        x1, y1, x2, y2 = ref
         cx, cy, hw, hh = (x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2 * k, (y2 - y1) / 2 * k
-        d = dict(d, box=[max(0, cx - hw), max(0, cy - hh), min(w, cx + hw), min(h, cy + hh)])
+        ref = [max(0, cx - hw), max(0, cy - hh), min(w, cx + hw), min(h, cy + hh)]
+    if ref == d["box"]:
+        return d
+    min_score = COVER_MIN_SCORE * d["score"]
+    cands = [g for g in detections if g["score"] >= min_score]
+    best = max(cands, key=lambda g: iou(g["box"], ref), default=None)
+    if best is None:
+        return d
+    base = iou(d["box"], ref)
+    best_iou = iou(best["box"], ref)
+    if best_iou > base and best_iou - base >= COVER_GAIN:
+        return dict(best, label=d["label"])
     return d
 
 
@@ -621,6 +761,10 @@ def my_filter(image, detections):
         if len(kept) < TOP_K.get(c, 1) and not any(iou(d["box"], k["box"]) > DUP_IOU for k in kept):
             kept.append(d)
 
+    # 3.5) น็อต: ตัดกรอบรอยขีดขนาดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ แล้วดันกรอบย่อยขึ้นแทน
+    if part == "metal_nut":
+        _rule_drop_containers(by_class, detections, ev, w, h)
+
     # 4) ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วใช้กรอบ OWLv2 ที่ทับตรงนั้นมากสุด
     if part == "hazelnut":
         p = cached(_print, image, PRINT_WHITE)
@@ -636,6 +780,8 @@ def my_filter(image, detections):
     by_class = _rule_arbitrate(by_class, part)
 
     # 7) แบบที่ทักผิดบ่อย ยอมให้แบบที่แม่นในภาพเดียวกัน
+    if part == "hazelnut":
+        _rule_hole_suppresses_crack(by_class, detections, ev)
     for weak, strong in YIELD_TO.items():
         if weak in by_class and any(by_class.get(s) for s in strong):
             del by_class[weak]
