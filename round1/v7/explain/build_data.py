@@ -20,7 +20,10 @@ PREF = {"my_filter": "bent", "my_draw": "crack", "is_flipped": "flip", "_flip_in
         "_rule_bent_evidence": "bent", "_rule_arbitrate": "small", "_rule_finish": "crack", "_touches": "bent",
         "part_of": "bent", "_shrink": "bent", "_otsu": "flip", "_fill_largest": "flip", "_centroid": "bent", "_box_region": "crack",
         "pick_owl": "flip", "hole_spots": "hole", "_has_hole_spot": "hole", "_rule_hole_suppresses_crack": "hole",
-        "_rule_drop_containers": "scratch"}
+        "_rule_drop_containers": "scratch",
+        "_band_map": "line", "_band_region": "line", "band_line": "line", "band_refine": "line", "line_support": "line",
+        "_rule_scratch_line": "line", "_bottle_polar": "polar", "polar_z": "polar", "_rule_polar_fallback": "polar",
+        "local_dark_map": "fissure"}
 for f, e in EXPL.items():
     D["funcs"][f].update(e)
     D["funcs"][f]["lines"] = {str(k): v for k, v in e["lines"].items()}
@@ -30,7 +33,9 @@ for f, e in EXPL.items():
 D["groups"] = [{"id": g, "name": n, "note": t} for g, n, t in GROUPS]
 D["sampleNames"] = {"bent": "น็อตขางอ", "color": "น็อตสีเปื้อน", "flip": "น็อตคว่ำ", "crack": "เฮเซลนัทแตก",
                      "print": "เฮเซลนัทมีตัวพิมพ์", "good": "เฮเซลนัทปกติ", "small": "ขวดปากบิ่นเล็ก",
-                     "hole": "เฮเซลนัทรูเจาะ", "scratch": "น็อตรอยขีดสองเส้น"}
+                     "hole": "เฮเซลนัทรูเจาะ", "scratch": "น็อตรอยขีดสองเส้น",
+                     "line": "น็อตรอยขีดแนวเดียวกัน (v2)", "polar": "ขวดบิ่นในพิกัดเชิงขั้ว (v3)",
+                     "fissure": "เฮเซลนัทปกติ เงาโค้งไม่ใช่รอยแตก (v3)"}
 os.makedirs("page", exist_ok=True)
 json.dump(D, open("page/trace.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("ok", os.path.getsize("page/trace.json"), "bytes;", len(D["funcs"]), "functions")

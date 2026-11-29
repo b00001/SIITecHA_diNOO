@@ -99,6 +99,15 @@ t["where"] = [w for w in t["where"] if w[0] == "wbf_refine"] + [
 for tid, snip in (("t3", "COLOR_RGB2LAB"), ("t6", "small = cv2.resize"), ("t8", "shell = cv2.resize"),
                   ("t17", "m = ((L < med - delta)"), ("t20", "MORPH_OPEN"), ("t21", "inner = cv2.erode")):
     items[tid]["where"].append(at("hole_spots", snip))
+items["t39"]["where"].append(at("_rule_plausible", "is_large = (x2 - x1) * (y2 - y1) / (w * h) > split"))   # v3 rewrote this line
+# DINO-VII v2/v3 functions that reuse an existing transform
+for tid, fn, snip in (("t3", "local_dark_map", "COLOR_RGB2LAB"), ("t11", "local_dark_map", "bg = cv2.medianBlur"),
+                      ("t17", "local_dark_map", "(L < med - deep_delta)"), ("t21", "local_dark_map", "inner = cv2.erode"),
+                      ("t13", "_bottle_polar", "lab = cv2.GaussianBlur(cv2.cvtColor"), ("t30", "_bottle_polar", "c = _refine_center"),
+                      ("t31", "_bottle_polar", "pol = cv2.warpPolar"), ("t35", "_bottle_polar", "med = np.median(pol, axis=0"),
+                      ("t3", "_band_map", "COLOR_RGB2LAB"), ("t10", "_band_map", "t = cv2.GaussianBlur(np.abs(L - cv2.GaussianBlur"),
+                      ("t21", "_band_map", "m = cv2.erode(filled")):
+    items[tid]["where"].append(at(fn, snip))
 
 # ---------------------------------------------------------------- 4. new: roundness and fill of each dark spot
 hz = SM["hole"]
@@ -164,9 +173,105 @@ new_pick = {
     "facts": ["ตรวจทุกภาพด้วย round1/tools/evaluate.py: กรอบที่ไม่ใช่กรอบของ OWLv2 = 0 (DINO-VI = 85 กรอบ)"],
     "table": None}
 
-order = [it["id"] for it in T["items"]]
-T["items"].insert(order.index("t25") + 1, new_shape)
-T["items"].insert(order.index("t40") + 2, new_pick)
+def heat(x, hi):
+    u = (np.clip(np.nan_to_num(np.asarray(x, np.float32)) / hi, 0, 1) * 255).astype(np.uint8)
+    return cv2.cvtColor(cv2.applyColorMap(u, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)
+
+
+# ---------------------------------------------------------------- 6. new (v2): band line by PCA, refined on the whole band
+ln = SM["line"]
+limg = rd(ln["file"])
+lout = ns["my_filter"](limg, [dict(d, box=list(d["box"])) for d in ln["cands"]])
+anchor, second = sorted([d for d in lout if d["label"] == "metal_nut_scratch"], key=lambda d: -d["score"])[:2]
+s, m, E = ns["_band_map"](limg, 512)
+bt = ns["LINE_BAND_T"]
+pca = ns["band_line"](E, m, anchor["box"], s, bt, ns["LINE_MIN_PX"])
+ref = ns["band_refine"](E, m, pca, bt, ns["LINE_REFINE"])
+small = ns["_shrink"](limg, 512)
+
+
+def seg(o, mu, n, off, col, t):
+    dv = np.array([-n[1], n[0]])
+    p = mu + off * n
+    a, b = p - 800 * dv, p + 800 * dv
+    cv2.line(o, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), col, t)
+
+
+o = small.copy()
+o = draw(o, [([v * s for v in anchor["box"]], KEEP_C), ([v * s for v in second["box"]], GT_C)])
+seg(o, pca[0], pca[1], 0, OLD_C, 2)
+for off in (-ref[2] / 2, ref[2] / 2):
+    seg(o, ref[0], ref[1], off, EVID_C, 2)
+turn = abs(np.degrees(np.arctan2(pca[1][1], pca[1][0]) - np.arctan2(ref[1][1], ref[1][0])))
+turn = min(turn % 180, 180 - turn % 180)
+sup = ns["line_support"](E, m, ref, second["box"], s, bt)
+new_line = {
+    "id": "t45", "cat": "geom", "title": "แนวแถบด้วย PCA แล้วปรับด้วยแถบทั้งเส้น",
+    "code": "p = พิกัดพิกเซลแถบในกรอบ · μ = p.mean(0)\nλ, v = np.linalg.eigh(np.cov((p - μ).T))   # n = v[:, 0] ตั้งฉากแถบ\n"
+            "w = √(12 λ_min) · แล้วหมุน ±20° / เลื่อน ±w หาแนวที่แถบทั้งตัวน็อตเป็นแถบมากสุด",
+    "where": [at("band_line", "lam, vec = np.linalg.eigh"), at("band_refine", "for dt in np.deg2rad(np.arange(-span"),
+              at("line_support", "on = np.abs((xs - mu[0]) * n[0]"), at("_rule_scratch_line", "line = band_refine(E, m, line")],
+    "what": ("PCA ของพิกัดพิกเซลแถบ: แกนที่ความแปรปรวนมากสุดคือทิศของแถบ แกนที่น้อยสุดคือความกว้าง "
+             "(แถบกว้าง w สม่ำเสมอมีความแปรปรวนขวาง w²/12) · ชิ้นสั้นในกรอบเดียวให้มุมคลาดได้ จึงหมุนและเลื่อนหาแนว "
+             "ที่แถบกว้าง w ตลอดตัวน็อตเป็นพิกเซลแถบมากที่สุด"),
+    "use": ("v2: กรอบรอยขีดที่มั่นใจ 1 กรอบลากแนวแถบ แล้วรับกรอบ OWLv2 อีกกรอบที่อยู่บนแนวนั้น (แถบในแนว ≥ 18%) "
+            "· เฉลยแบ่งแถบเดียวเป็นหลายกรอบเมื่อรูกลางตัดแถบ · ทิศและความกว้างไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(heat(E * (E > 0), 4.0), f"แผนที่ความเรียบ (สว่าง = เรียบกว่าผิวปกติ · แถบ = เกิน {bt:g})"),
+             I(o, f"{ln['file']}: ส้ม = กรอบที่มั่นใจ · แดง = แนว PCA · ม่วง = แถบหลังปรับ (กว้าง {ref[2]:.0f} px) "
+                  f"· เขียว = กรอบที่สองที่รับ")],
+    "facts": [f"ปรับแล้วมุมเปลี่ยน {turn:.1f}° · กรอบที่สองมีแถบในแนว {sup:.2f} (ขั้นต่ำ {ns['LINE_SUP']:g}) "
+              f"คะแนน {second['score']:.3f} (ขั้นต่ำ {ns['THRESHOLD']['metal_nut_scratch'] * ns['LINE_MULT']:.3f})",
+              "ทดสอบก่อนเขียนโค้ด: กรอบรอยขีดที่ถูก 14/24 อยู่บนแนว กรอบผิด 109/1273"],
+    "table": None}
+
+# ---------------------------------------------------------------- 7. new (v3): angular profile of the polar deviation and its z
+pl = SM["polar"]
+pimg = rd(pl["file"])
+pbox = ns["my_filter"](pimg, [dict(d, box=list(d["box"])) for d in pl["cands"]])[0]["box"]
+s, c, R, d = ns["_bottle_polar"](pimg, 384)
+z = ns["polar_z"](d, pbox, s, c, R)
+x1, y1, x2, y2 = [v * s for v in pbox]
+gx, gy = np.meshgrid(np.linspace(x1, x2, 15), np.linspace(y1, y2, 15))
+angs = np.unique(((np.degrees(np.arctan2(gy - c[1], gx - c[0])) % 360) * 2).astype(int) % 720)
+rad = np.hypot(gx - c[0], gy - c[1])
+r1, r2 = max(0, int(rad.min())), min(int(R) - 1, int(np.ceil(rad.max())))
+P = d[:, r1:r2 + 1].mean(1)
+pm = heat(d.T, float(np.percentile(d, 99.5)))
+pm[:, angs] = (0.55 * pm[:, angs] + 0.45 * np.array(KEEP_C)).astype(np.uint8)
+pm[[r1, r2], :] = GT_C
+plot = np.full((180, 720, 3), 250, np.uint8)
+y = 170 - (P - P.min()) / max(P.max() - P.min(), 1e-6) * 160
+plot[:, angs] = (235, 205, 160)
+cv2.polylines(plot, [np.stack([np.arange(720), y], 1).astype(np.int32)], False, (40, 40, 60), 1)
+ym = int(170 - (np.median(P) - P.min()) / max(P.max() - P.min(), 1e-6) * 160)
+cv2.line(plot, (0, ym), (719, ym), GT_C, 1)
+new_polar = {
+    "id": "t46", "cat": "self", "title": "โปรไฟล์ตามมุม P(θ) และความโดดของยอด z",
+    "code": "P = d[:, r1:r2 + 1].mean(1)     # เฉลี่ยตามรัศมีในช่วงของกรอบ → 720 ค่า\n"
+            "z = (P[มุมของกรอบ].max() − median(P)) / MAD(P)",
+    "where": [at("polar_z", "P = d[:, r1:r2 + 1].mean(1)"), at("polar_z", "return float((P[a].max() - med) / mad)"),
+              at("_rule_polar_fallback", "z = polar_z(pol")],
+    "what": ("ขวดที่คลี่เป็นพิกัดเชิงขั้วแล้ว (การแปลงคลี่เป็นพิกัดเชิงขั้ว) แต่ละวงรัศมีควรเหมือนกันทุกมุม · เฉลี่ยความเบี่ยงเบนตามรัศมี "
+             "ในช่วงที่กรอบคลุม ได้เส้นโปรไฟล์ 720 มุม · z = ยอดในช่วงมุมของกรอบโดดกว่าค่ากลางกี่ MAD"),
+    "use": ("v3: ใช้เฉพาะขวดที่กฎอื่นไม่เหลือกรอบ · กรอบ broken_small คะแนน ≥ 0.055 ที่ z ≥ 20 ถูกเก็บ "
+            "· หมุนภาพ = เลื่อน θ, กลับด้าน = กลับ θ ค่า z ไม่เปลี่ยน"),
+    "imgs": [I(pm, f"ความเบี่ยงเบน d: แนวนอน = 720 มุม · แนวตั้ง = รัศมี · ส้ม = มุมของกรอบ · เขียว = ช่วงรัศมี {r1}–{r2}"),
+             I(plot, f"P(θ) ในช่วงรัศมีนั้น · เขียว = ค่ากลาง · ส้ม = มุมของกรอบ · z = {z:.1f}"),
+             I(draw(pimg, [(pbox, KEEP_C)] + [(b["box"], GT_C) for b in pl["answers"]]),
+               f"{pl['file']}: ส้ม = กรอบ OWLv2 ที่เก็บ · เขียว = เฉลย")],
+    "facts": [f"z ของกรอบนี้ {z:.1f} (ขั้นต่ำ {ns['POLAR_TIER']['bottle_broken_small'][1]:g})",
+              "ทดสอบก่อนเขียนโค้ด: z ของกรอบที่ถูก มัธยฐาน 24.6 · กรอบผิดบนขวดปกติ 5.8"],
+    "table": None}
+
+
+def put_after(after, item):
+    T["items"].insert(next(k for k, it in enumerate(T["items"]) if it["id"] == after) + 1, item)
+
+
+put_after("t25", new_shape)
+put_after("t40", new_pick)
+put_after("t31", new_line)
+put_after("t35", new_polar)
 for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)
