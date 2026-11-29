@@ -27,7 +27,7 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
   4. ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วเลือกกรอบ OWLv2 ที่ทับบริเวณนั้นมากสุด
   5. ขางอ: ต้องมีหลักฐานจากรูปทรงน็อต
   5.5 สีเปื้อน: ไม่มีกรอบสีที่ผ่าน แต่มีก้อนคราบสี/หมึกชัด → เลือกกรอบ OWLv2 ที่ตรงก้อนนั้น (STAIN_*, CHROMA_SYM_MIN)
-  6. ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
+  6. ขวด: เส้นสว่างแคบพาดข้ามไหล่ขวดด้านนอก (วัตถุแปลกปลอม) ผ่อนเกณฑ์ปนเปื้อนและตัดกรอบบิ่นคะแนนต่ำที่ทับกัน (CONTAM_SHLDR_LO, SHLDR_*) · กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
   6.5 ขวดที่ไม่เหลือกรอบ: คลี่ขอบเป็นพิกัดเชิงขั้ว ยอดความเบี่ยงเบนตามมุม (z) ชัด → กรอบ OWLv2 ปากขวดบิ่น (POLAR_TIER)
   6.6 ขวด: วงแก้วสีส้มขาดเป็นช่วงกว้างแค่ไหน แยก broken_large กับ broken_small และตัดกรอบที่ปลายรอยแตกใหญ่ (AMBER_*, BL_*, SHATTER_*)
   7. รูเจาะที่ชัดตัดรอยแตก แล้วแบบที่ทักผิดบ่อยยอมให้แบบที่แม่น (YIELD_TO)
@@ -161,6 +161,13 @@ BL_WEAK_MAX = 0.0185            # broken_large คะแนนต่ำกว่
 BL_AMBER_MIN_DEG = 37.5         # ช่องว่างวงสีส้มขั้นต่ำ (องศา) ที่ยอมให้ broken_large คะแนนต่ำผ่าน
 SHATTER_AMBER_DEG = 77.5        # ช่องว่างวงสีส้มขั้นต่ำ (องศา) ที่ตัดกรอบบิ่น/ปนเปื้อนปลายรอยแตก (None = ปิดกฎ B)
 AMBER_PAD_DEG = 15.0            # ขยายช่วงมุมช่องว่างวงสีส้มทั้งสองข้าง (±องศา) สำหรับตัดกรอบปลายรอยแตก
+# ขวด: เส้นสว่างแคบพาดข้ามไหล่ขวดด้านนอก (วัตถุแปลกปลอม) และเทียบคะแนนหารเกณฑ์กับกรอบบิ่นที่ทับกัน
+CONTAM_SHLDR_LO = 0.0215        # ปนเปื้อนคะแนนต่ำสุดที่ยอมให้ผ่านเมื่อมีเส้นสว่างพาดข้ามไหล่ขวด (None = ปิดกฎนี้)
+SHLDR_R_BAND = (0.36, 0.45)     # ช่วงรัศมีไหล่ขวดด้านนอกเทียบขนาดภาพ (นอกวงแก้วสีส้ม)
+SHLDR_DL = 57.5                 # สว่างกว่าค่ากลางของวงรัศมีนั้นอย่างน้อยกี่หน่วย L
+SHLDR_MAX_DEG = 27.5            # ความกว้างเชิงมุมสูงสุดของเส้นสว่าง (องศา · กันแสงสะท้อนกว้าง)
+SHLDR_MIN_PX = 21               # พิกเซลเส้นสว่างขั้นต่ำในกรอบที่ขนาด 384×384
+SHLDR_ANOM_MIN = 10.0           # ค่าผิดปกติขั้นต่ำในกรอบ (p90 ของแผนที่ความไม่สมมาตร)
 
 # แบบที่ทักผิดบ่อย ถูกตัดทิ้งเมื่อในภาพเดียวกันเจอแบบที่แม่นแล้ว (v2)
 YIELD_TO = {
@@ -598,6 +605,40 @@ def bottle_amber_gap(image, r_band, amber_thr, l_min, size=384):
     return float((ends[best] - starts[best]) * 0.5), np.roll(gap_mask, k0), s, c
 
 
+def bottle_shoulder_bridge(image, r_band, dl_thr, max_deg, size=384):
+    """ขวด: หน้ากากเส้นสว่างแคบที่พาดข้ามไหล่ขวดด้านนอก (นอกวงสีส้ม) ตามแนวรัศมี → แผนที่ 0/1 ขนาดภาพย่อ"""
+    s, c, R, pol = cached(_bottle_polar_lab, image, size)
+    h, w = int(round(image.shape[0] * s)), int(round(image.shape[1] * s))
+    r1 = max(0, int(round(r_band[0] * 2 * R)))
+    r2 = min(int(R), int(round(r_band[1] * 2 * R)))
+    if r2 <= r1:
+        return np.zeros((h, w), np.float32)
+    L_band = pol[:, r1:r2, 0]
+    med = np.median(L_band, axis=0, keepdims=True)
+    bright = L_band > (med + dl_thr)
+    ang_any = bright.any(axis=1)
+    if not ang_any.any() or ang_any.all():
+        return np.zeros((h, w), np.float32)
+    k0 = int(np.argmin(ang_any))
+    m = np.roll(ang_any, -k0)
+    b_roll = np.roll(bright, -k0, axis=0)
+    diff = np.diff(np.concatenate(([False], m, [False])).astype(np.int8))
+    starts = np.flatnonzero(diff == 1)
+    ends = np.flatnonzero(diff == -1)
+    max_bins = max_deg * 2.0
+    keep_roll = np.zeros_like(b_roll)
+    for st, en in zip(starts, ends):
+        if (en - st) <= max_bins and b_roll[st:en].any(axis=0).mean() >= 0.5:
+            keep_roll[st:en] = b_roll[st:en]
+    if not keep_roll.any():
+        return np.zeros((h, w), np.float32)
+    pol_mask = np.zeros((720, int(R)), np.float32)
+    pol_mask[:, r1:r2] = np.roll(keep_roll, k0, axis=0).astype(np.float32)
+    cart = cv2.warpPolar(pol_mask, (w, h), (float(c[0]), float(c[1])), R,
+                         cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP)
+    return (cart > 0.5).astype(np.float32)
+
+
 def _pad_circular_mask(mask, pad_deg):
     """ขยาย mask เชิงมุม 720 ช่อง (0.5°/ช่อง) ออกทั้งสองข้างแบบวนรอบ ±pad_deg องศา"""
     pad = int(round(pad_deg * 2))
@@ -792,7 +833,7 @@ def cached(fn, image, *params):
 # =============================================================================
 def _rule_evidence(image, detections, part):
     """หลักฐานจากภาพที่กฎต่างๆ ใช้ คำนวณเฉพาะที่ชิ้นงานนี้ต้องใช้ ผ่าน cache"""
-    ev = {"image": image, "color": None, "dark_ink": None, "anomaly": None, "polar": None, "amber": None, "cap": None, "shell": None, "background": {}}
+    ev = {"image": image, "color": None, "dark_ink": None, "anomaly": None, "polar": None, "amber": None, "shoulder": None, "cap": None, "shell": None, "background": {}}
     if part == "metal_nut":
         ev["color"] = cached(_colour, image, COLOR_S)
         if DARK_INK_FRAC:
@@ -803,6 +844,11 @@ def _rule_evidence(image, detections, part):
         ev["polar"] = cached(_bottle_polar, image, 384)
     if part == "bottle" and AMBER_R_BAND is not None and (BL_WEAK_MAX is not None or SHATTER_AMBER_DEG is not None):
         ev["amber"] = cached(bottle_amber_gap, image, tuple(AMBER_R_BAND), AMBER_THR, AMBER_L_MIN)
+    if (part == "bottle" and CONTAM_SHLDR_LO is not None
+            and any(d["label"] == "bottle_contamination" and d["score"] >= CONTAM_SHLDR_LO for d in detections)):
+        ev["shoulder"] = cached(bottle_shoulder_bridge, image, tuple(SHLDR_R_BAND), SHLDR_DL, SHLDR_MAX_DEG)
+        if ev["anomaly"] is None:
+            ev["anomaly"] = cached(_anomaly256, image, part, ANOM_MASK_R.get(part, 0.5))
     if part == "hazelnut":
         if CAP_CLASSES:
             ev["cap"] = cached(cap_mask, image, *CAP_PARAMS)
@@ -828,6 +874,14 @@ def _rule_polar_fallback(by_class, detections, ev, w, h):
             return
 
 
+def _rule_has_shoulder_bridge(d, ev, w, h):
+    """ขวด: กรอบปนเปื้อนมีเส้นสว่างพาดข้ามไหล่ขวดด้านนอกและผิดปกติชัดตามเกณฑ์ไหม"""
+    return (CONTAM_SHLDR_LO is not None and ev["shoulder"] is not None and ev["anomaly"] is not None
+            and d["score"] >= CONTAM_SHLDR_LO
+            and float(_box_region(ev["shoulder"], d["box"], w, h).sum()) >= SHLDR_MIN_PX
+            and box_anomaly(ev["anomaly"], d["box"], w, h) >= SHLDR_ANOM_MIN)
+
+
 def _rule_need(d, ev, w, h):
     """เกณฑ์ที่กรอบ d ต้องผ่าน: THRESHOLD (+ STANDOUT) ซึ่งลดลงได้ถ้าภาพมีหลักฐานตรงกรอบนั้น"""
     c, score = d["label"], d["score"]
@@ -841,6 +895,8 @@ def _rule_need(d, ev, w, h):
         lo, dark_min = CRACK_GATE
         if score >= lo and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) >= dark_min:
             need = lo                                   # v4: ในกรอบมีเนื้อในสีมืดที่เผยออก
+    if c == "bottle_contamination" and score < need and _rule_has_shoulder_bridge(d, ev, w, h):
+        need = CONTAM_SHLDR_LO                          # ขวด: เส้นสว่างพาดข้ามไหล่ขวดด้านนอก (วัตถุแปลกปลอม)
     if c in TWO_TIER and ev["anomaly"] is not None and score < need:
         lo, anomaly_min = TWO_TIER[c]
         if score >= lo and box_anomaly(ev["anomaly"], d["box"], w, h) >= anomaly_min:
@@ -1028,6 +1084,25 @@ def _rule_scratch_line(by_class, detections, ev, w, h):
             return
 
 
+def _rule_shoulder_bridge(by_class, ev, w, h):
+    """ขวด: กรอบปนเปื้อนที่มีเส้นสว่างพาดข้ามไหล่ขวดตัดกรอบบิ่นคะแนนต่ำกว่าเกณฑ์ที่ทับกัน (เทียบคะแนนหารเกณฑ์)"""
+    if CONTAM_SHLDR_LO is None or ev["shoulder"] is None or ev["anomaly"] is None:
+        return
+    contams = [d for d in by_class.get("bottle_contamination", ()) if _rule_has_shoulder_bridge(d, ev, w, h)]
+    smalls = by_class.get("bottle_broken_small")
+    if not contams or not smalls:
+        return
+    t_c, t_s = THRESHOLD["bottle_contamination"], THRESHOLD["bottle_broken_small"]
+    kept = [d_s for d_s in smalls
+            if not (d_s["score"] < t_s and any(
+                iou(d_c["box"], d_s["box"]) > ARB_IOU and d_c["score"] / t_c > d_s["score"] / t_s
+                for d_c in contams))]
+    if kept:
+        by_class["bottle_broken_small"] = kept
+    else:
+        del by_class["bottle_broken_small"]
+
+
 def _rule_arbitrate(by_class, part):
     """เรียงกรอบทั้งหมดตามคะแนน · ขวด: กรอบต่างแบบที่ทับกันเกิน ARB_IOU เก็บเฉพาะอันที่คะแนนสูงกว่า"""
     final = []
@@ -1145,7 +1220,9 @@ def my_filter(image, detections):
     if part == "metal_nut":
         _rule_bent_evidence(by_class, detections, ev)
 
-    # 6) ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า ตัดเศษปลายรอยแตก แล้วขวดที่ไม่เหลือกรอบใช้ยอดเชิงขั้ว
+    # 6) ขวด: เส้นสว่างพาดไหล่ขวดตัดสินกรอบทับกัน กรอบต่างแบบที่ทับกันเก็บอันคะแนนสูงกว่า ตัดเศษปลายรอยแตก แล้วขวดที่ไม่เหลือกรอบใช้ยอดเชิงขั้ว
+    if part == "bottle":
+        _rule_shoulder_bridge(by_class, ev, w, h)
     by_class = _rule_arbitrate(by_class, part)
     if part == "bottle":
         _rule_amber_prune(by_class, ev)
