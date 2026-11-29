@@ -8,6 +8,8 @@ import siitec_owl as so
 torch.set_num_threads(os.cpu_count() or 4)
 folder, out = sys.argv[1], sys.argv[2]
 F = so.Finder()
+if os.environ.get("H2_FP32_GPU") == "1" and "--fp16" not in sys.argv:   # float32 on a GPU
+    F.dtype = torch.float32; F.model = F.model.to(torch.float32)
 if "--fp16" in sys.argv:
     F.dtype = torch.float16; F.model = F.model.to(torch.float16)
 recs = json.load(open(os.path.join(folder, "labels.json")))["images"]

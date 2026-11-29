@@ -26,8 +26,10 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
   3.5 น็อต: กรอบรอยขีดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ แทนด้วยกรอบย่อย
   4. ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วเลือกกรอบ OWLv2 ที่ทับบริเวณนั้นมากสุด
   5. ขางอ: ต้องมีหลักฐานจากรูปทรงน็อต
+  5.5 สีเปื้อน: ไม่มีกรอบสีที่ผ่าน แต่มีก้อนคราบสี/หมึกชัด → เลือกกรอบ OWLv2 ที่ตรงก้อนนั้น (STAIN_*, CHROMA_SYM_MIN)
   6. ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
   6.5 ขวดที่ไม่เหลือกรอบ: คลี่ขอบเป็นพิกัดเชิงขั้ว ยอดความเบี่ยงเบนตามมุม (z) ชัด → กรอบ OWLv2 ปากขวดบิ่น (POLAR_TIER)
+  6.6 ขวด: วงแก้วสีส้มขาดเป็นช่วงกว้างแค่ไหน แยก broken_large กับ broken_small และตัดกรอบที่ปลายรอยแตกใหญ่ (AMBER_*, BL_*, SHATTER_*)
   7. รูเจาะที่ชัดตัดรอยแตก แล้วแบบที่ทักผิดบ่อยยอมให้แบบที่แม่น (YIELD_TO)
   7.5 รอยขีด: กรอบรอยขีดที่มั่นใจ 1 กรอบ ลากแนวแถบเรียบ (PCA แล้วปรับด้วยแถบทั้งเส้น) รับกรอบ OWLv2 ที่อยู่แนวเดียวกัน
   8. เลือกกรอบ OWLv2 ที่คลุมจุดเสียกว่าด้วยกรอบอ้างอิง (COVER) โดยไม่แก้พิกัดกรอบ
@@ -96,6 +98,10 @@ COLOR_BOOST = 0.5           # กรอบที่มีสีจริงใ�
 DARK_INK_DL = 50.0          # คราบหมึกเข้ม: มืดกว่าขาอื่นทุกมุม 90° อย่างน้อยกี่หน่วย L
 DARK_INK_DA = 8.0           # คราบหมึกเข้ม: ค่า a* สูงกว่าค่ากลางน็อตอย่างน้อยกี่หน่วย
 DARK_INK_FRAC = 0.07        # คราบหมึกเข้ม: สัดส่วนพิกเซลหมึกในกรอบขั้นต่ำ (None = ปิด) · ทุกชุดเท่ากันที่ DL 35–55, FRAC 0.04–0.08 · CV ผ่านที่ DL ≥ 45 หรือ FRAC ≥ 0.06 → กลางช่วงที่ผ่านทุกด่าน
+STAIN_MIN_PX = 250          # กู้สีเปื้อนด้วย pick_owl: พื้นที่ก้อนคราบขั้นต่ำที่ 512×512 (None = ปิด)
+CHROMA_SYM_MIN = 16.0       # กู้สีเปื้อน: ระยะสี (a*, b*) เทียบขาอื่นทุกมุม 90° ขั้นต่ำ (None = ใช้เฉพาะคราบหมึกเข้ม)
+STAIN_PICK_IOU = 0.375      # กู้สีเปื้อน: IoU ขั้นต่ำระหว่างกรอบ OWLv2 กับกรอบก้อนคราบ
+STAIN_MIN_SCORE = 0.0125    # กู้สีเปื้อน: คะแนน OWLv2 ขั้นต่ำของกรอบที่เลือก
 
 # ขนาดกรอบที่เป็นไปได้ (สัดส่วนพื้นที่ภาพ จากเฉลยชุดฝึก) · แบบที่ไม่ระบุใช้ (MIN_SIZE, MAX_SIZE)
 MIN_SIZE, MAX_SIZE = 0.0005, 0.5
@@ -147,6 +153,14 @@ LINE_MIN_PX = 50            # พิกเซลแถบเรียบขั�
 #           (ใช้กับน็อตและเฮเซลนัทแล้วคะแนนตก)
 ARB_PARTS = ("bottle",)
 ARB_IOU = 0.1
+# ขวด: ความต่อเนื่องของวงแก้วสีส้มรอบนอก (แยกคอขวดแตกใหญ่กับขวดบิ่น และตัดกรอบปลายรอยแตก)
+AMBER_R_BAND = (0.30, 0.36)     # ช่วงรัศมีวงแก้วสีส้มเทียบขนาดภาพ (None = ปิดกฎวงแก้วสีส้มทั้งหมด)
+AMBER_THR = 15.0                # ค่าความอุ่นสี (a*−128)+(b*−128) ขั้นต่ำที่นับว่ายังมีแก้วสีส้ม
+AMBER_L_MIN = 37.5              # ความสว่าง L ขั้นต่ำของพิกเซลแก้วสีส้ม
+BL_WEAK_MAX = 0.0185            # broken_large คะแนนต่ำกว่านี้และวงสีส้มยังครบ → ปฏิเสธ (None = ปิดกฎ A)
+BL_AMBER_MIN_DEG = 37.5         # ช่องว่างวงสีส้มขั้นต่ำ (องศา) ที่ยอมให้ broken_large คะแนนต่ำผ่าน
+SHATTER_AMBER_DEG = 77.5        # ช่องว่างวงสีส้มขั้นต่ำ (องศา) ที่ตัดกรอบบิ่น/ปนเปื้อนปลายรอยแตก (None = ปิดกฎ B)
+AMBER_PAD_DEG = 15.0            # ขยายช่วงมุมช่องว่างวงสีส้มทั้งสองข้าง (±องศา) สำหรับตัดกรอบปลายรอยแตก
 
 # แบบที่ทักผิดบ่อย ถูกตัดทิ้งเมื่อในภาพเดียวกันเจอแบบที่แม่นแล้ว (v2)
 YIELD_TO = {
@@ -473,6 +487,40 @@ def dark_ink_mask(image, dl_min, da_min, size=512):
     return ((dl > dl_min) & ((a_ch - med_a) > da_min) & union).astype(np.float32)
 
 
+def nut_stain_bbox(image, dl_min, da_min, dab_min, min_px, size=512):
+    """น็อต: กรอบรอบก้อนคราบหมึกเข้มหรือคราบสีที่ไม่สมมาตรทุกมุม 90° ที่ใหญ่สุด (พื้นที่ ≥ min_px ที่ขนาด size) หรือ None"""
+    im = _shrink(image, size)
+    filled, _ = _fill_largest(_otsu(cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), 9))
+    inner = cv2.erode(filled, np.ones((5, 5), np.uint8)) > 0
+    if not inner.any():
+        return None
+    lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 2)
+    L, a_ch, b_ch = lab[..., 0], lab[..., 1], lab[..., 2]
+    c = _refine_center(L, _centroid(filled), inner, 90, (2, 1, 0.5))
+    dl = np.min([_rot(L, c, ang) - L for ang in (90, 180, 270)], axis=0)
+    med_a = float(np.median(a_ch[inner]))
+    union = filled > 0
+    for ang in (90, 180, 270):
+        union |= _rot(filled, c, ang) > 0
+    stain = (dl > dl_min) & ((a_ch - med_a) > da_min) & union
+    if dab_min is not None:
+        d_ab = np.min([np.hypot(a_ch - _rot(a_ch, c, ang), b_ch - _rot(b_ch, c, ang))
+                       for ang in (90, 180, 270)], axis=0)
+        stain |= (d_ab > dab_min) & inner
+    if not stain.any():
+        return None
+    closed = cv2.morphologyEx(stain.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(closed)
+    if n < 2:
+        return None
+    best = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    if st[best, cv2.CC_STAT_AREA] < min_px:
+        return None
+    x, y, w, h = st[best, :4]
+    kx, ky = image.shape[1] / im.shape[1], image.shape[0] / im.shape[0]
+    return [x * kx, y * ky, (x + w) * kx, (y + h) * ky]
+
+
 def bottle_anomaly(image, size=384):
     """ขวดมองจากด้านบนเป็นวงซ้อนกัน: คลี่เป็นพิกัดเชิงขั้ว (มุม × รัศมี) แต่ละวงควรเหมือนกันทุกมุม
     ความผิดปกติ = ระยะจากค่ากลางของวง ÷ ความกระจาย (MAD) ของวง แล้วม้วนกลับเป็นภาพ"""
@@ -507,6 +555,69 @@ def _bottle_polar(image, size=384):
     mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
     d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
     return s, c, R, d
+
+
+def _bottle_polar_lab(image, size=384):
+    """ขวด: คลี่ภาพ Lab เป็นพิกัดเชิงขั้ว (720 มุม × R รัศมี) → (สเกลย่อ s, จุดกลาง c, รัศมี R, pol)"""
+    im = _shrink(image, size)
+    s = im.shape[1] / image.shape[1]
+    lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 1.5)
+    g = lab[..., 0]
+    h, w = g.shape
+    ys, xs = np.mgrid[:h, :w]
+    disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
+    c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
+    R = size / 2
+    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR)
+    return s, c, R, pol
+
+
+def bottle_amber_gap(image, r_band, amber_thr, l_min, size=384):
+    """ขวด: หาช่วงมุมที่วงแก้วสีส้มรอบนอกขาดหายต่อเนื่องยาวที่สุด → (gap_deg, gap_mask_720, s, c)"""
+    s, c, R, pol = cached(_bottle_polar_lab, image, size)
+    r1 = max(0, int(round(r_band[0] * 2 * R)))
+    r2 = min(int(R), int(round(r_band[1] * 2 * R)))
+    if r2 <= r1:
+        return 0.0, np.zeros(720, bool), s, c
+    band = pol[:, r1:r2, :]
+    warm = (band[..., 1] - 128.0) + (band[..., 2] - 128.0)
+    amber = np.where(band[..., 0] > l_min, warm, -1e9).max(axis=1)
+    missing = amber < amber_thr
+    if not missing.any():
+        return 0.0, np.zeros(720, bool), s, c
+    if missing.all():
+        return 360.0, np.ones(720, bool), s, c
+    k0 = int(np.argmin(missing))
+    m = np.roll(missing, -k0)
+    diff = np.diff(np.concatenate(([False], m, [False])).astype(np.int8))
+    starts = np.flatnonzero(diff == 1)
+    ends = np.flatnonzero(diff == -1)
+    best = int(np.argmax(ends - starts))
+    gap_mask = np.zeros(720, bool)
+    gap_mask[starts[best]:ends[best]] = True
+    return float((ends[best] - starts[best]) * 0.5), np.roll(gap_mask, k0), s, c
+
+
+def _pad_circular_mask(mask, pad_deg):
+    """ขยาย mask เชิงมุม 720 ช่อง (0.5°/ช่อง) ออกทั้งสองข้างแบบวนรอบ ±pad_deg องศา"""
+    pad = int(round(pad_deg * 2))
+    if pad <= 0 or not mask.any():
+        return mask
+    if pad >= 360:
+        return np.ones(720, bool)
+    ext = np.concatenate((mask[-pad:], mask, mask[:pad]))
+    cs = np.concatenate(([0], np.cumsum(ext, dtype=np.int32)))
+    return (cs[2 * pad + 1:] - cs[:-2 * pad - 1]) > 0
+
+
+def _box_angle_bins(box, s, c):
+    """ดัชนีมุม (0..719) ที่กรอบครอบคลุมรอบจุดศูนย์กลาง c (ในพิกัดภาพย่อสเกล s)"""
+    x1, y1, x2, y2 = [v * s for v in box]
+    if x1 <= c[0] <= x2 and y1 <= c[1] <= y2:
+        return np.arange(720)
+    gx, gy = np.meshgrid(np.linspace(x1, x2, 15), np.linspace(y1, y2, 15))
+    ang = (np.degrees(np.arctan2(gy - c[1], gx - c[0])) % 360.0) * 2.0
+    return np.unique(ang.astype(int) % 720)
 
 
 def polar_z(d, box, s, c, R):
@@ -681,7 +792,7 @@ def cached(fn, image, *params):
 # =============================================================================
 def _rule_evidence(image, detections, part):
     """หลักฐานจากภาพที่กฎต่างๆ ใช้ คำนวณเฉพาะที่ชิ้นงานนี้ต้องใช้ ผ่าน cache"""
-    ev = {"image": image, "color": None, "dark_ink": None, "anomaly": None, "polar": None, "cap": None, "shell": None, "background": {}}
+    ev = {"image": image, "color": None, "dark_ink": None, "anomaly": None, "polar": None, "amber": None, "cap": None, "shell": None, "background": {}}
     if part == "metal_nut":
         ev["color"] = cached(_colour, image, COLOR_S)
         if DARK_INK_FRAC:
@@ -690,6 +801,8 @@ def _rule_evidence(image, detections, part):
         ev["anomaly"] = cached(_anomaly256, image, part, ANOM_MASK_R.get(part, 0.5))
     if part == "bottle" and any(d["label"] in POLAR_TIER and d["score"] >= POLAR_TIER[d["label"]][0] for d in detections):
         ev["polar"] = cached(_bottle_polar, image, 384)
+    if part == "bottle" and AMBER_R_BAND is not None and (BL_WEAK_MAX is not None or SHATTER_AMBER_DEG is not None):
+        ev["amber"] = cached(bottle_amber_gap, image, tuple(AMBER_R_BAND), AMBER_THR, AMBER_L_MIN)
     if part == "hazelnut":
         if CAP_CLASSES:
             ev["cap"] = cached(cap_mask, image, *CAP_PARAMS)
@@ -764,6 +877,10 @@ def _rule_plausible(d, ev, w, h):
     if c == "hazelnut_hole" and HOLE_SPOT_DELTA and HOLE_FILL_MIN is not None:
         if not _has_hole_spot(cached(hole_spots, ev["image"], HOLE_SPOT_DELTA), d["box"], HOLE_RBOX_MIN, 0.0, HOLE_FILL_MIN):
             return False                                # รูเจาะจริงต้องมีจุดมืดทรงกลมในกรอบ
+    if (c == "bottle_broken_large" and BL_WEAK_MAX is not None
+            and ev["amber"] is not None and d["score"] < BL_WEAK_MAX
+            and ev["amber"][0] < BL_AMBER_MIN_DEG):
+        return False                                    # วงแก้วสีส้มยังครบ: กรอบแตกใหญ่คะแนนต่ำไม่ใช่คอขวดแตก
     return True
 
 
@@ -842,6 +959,18 @@ def _rule_drop_containers(by_class, detections, ev, w, h):
         by_class["metal_nut_scratch"] = new_kept
 
 
+def _rule_stain_rescue(by_class, detections, ev):
+    """น็อต: ถ้ายังไม่เจอกรอบสีเปื้อน ใช้ก้อนคราบหมึก/สีที่ไม่สมมาตรทุกมุม 90° เลือกกรอบ OWLv2 ที่ทับตรงนั้น"""
+    if not STAIN_MIN_PX or by_class.get("metal_nut_color"):
+        return
+    sb = cached(nut_stain_bbox, ev["image"], DARK_INK_DL, DARK_INK_DA, CHROMA_SYM_MIN, STAIN_MIN_PX)
+    if sb is None:
+        return
+    d = pick_owl(detections, sb, "metal_nut_color")
+    if d is not None and iou(d["box"], sb) >= STAIN_PICK_IOU and d["score"] >= STAIN_MIN_SCORE:
+        by_class["metal_nut_color"] = [d]
+
+
 def _rule_bent_evidence(by_class, detections, ev):
     """v4: ขางอต้องมีหลักฐานจากรูปทรงน็อต (ส่วนที่หมุน 90° แล้วไม่ทับตัวเอง ไม่นับส่วนที่เป็นคราบสี)
     มีหลักฐาน: ถ้ามีกรอบ bent ของ OWLv2 ที่คะแนน ≥ เกณฑ์ × SIL_LOW และแตะหลักฐาน ใช้อันคะแนนสูงสุดอันเดียว
@@ -910,6 +1039,23 @@ def _rule_arbitrate(by_class, part):
     for d in final:
         out.setdefault(d["label"], []).append(d)
     return out
+
+
+def _rule_amber_prune(by_class, ev):
+    """ขวด: เมื่อเก็บ broken_large และวงแก้วสีส้มขาดกว้าง ≥ SHATTER_AMBER_DEG ตัดกรอบบิ่น/ปนเปื้อนที่ทับช่วงมุมรอยแตก"""
+    if SHATTER_AMBER_DEG is None or ev["amber"] is None or not by_class.get("bottle_broken_large"):
+        return
+    gap_deg, gap_mask, s, c = ev["amber"]
+    if gap_deg < SHATTER_AMBER_DEG:
+        return
+    arc = _pad_circular_mask(gap_mask, AMBER_PAD_DEG)
+    for cls in ("bottle_broken_small", "bottle_contamination"):
+        if cls in by_class:
+            kept = [d for d in by_class[cls] if not arc[_box_angle_bins(d["box"], s, c)].any()]
+            if kept:
+                by_class[cls] = kept
+            else:
+                del by_class[cls]
 
 
 def wbf_refine(d, detections):
@@ -991,13 +1137,18 @@ def my_filter(image, detections):
         if d is not None:
             by_class["hazelnut_print"] = [d]
 
+    # 4.5) น็อต: กู้สีเปื้อนด้วยก้อนคราบหมึก/สีไม่สมมาตรทุกมุม 90° + pick_owl
+    if part == "metal_nut":
+        _rule_stain_rescue(by_class, detections, ev)
+
     # 5) ขางอต้องมีหลักฐานจากรูปทรงน็อต
     if part == "metal_nut":
         _rule_bent_evidence(by_class, detections, ev)
 
-    # 6) ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า แล้วขวดที่ไม่เหลือกรอบใช้ยอดเชิงขั้ว
+    # 6) ขวด: กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า ตัดเศษปลายรอยแตก แล้วขวดที่ไม่เหลือกรอบใช้ยอดเชิงขั้ว
     by_class = _rule_arbitrate(by_class, part)
     if part == "bottle":
+        _rule_amber_prune(by_class, ev)
         _rule_polar_fallback(by_class, detections, ev, w, h)
 
     # 7) แบบที่ทักผิดบ่อย ยอมให้แบบที่แม่นในภาพเดียวกัน
