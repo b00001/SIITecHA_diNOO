@@ -8,6 +8,9 @@ The upright train set is searched first; the rotated/mirrored copy only when no 
   line     : scratch pictures · a confident scratch vouches for a box on its band (LINE_SUP, v2)
   fissure  : any hazelnut · a large crack box needs a local dark fissure (CRACK_LOC_MIN, v3)
   ink      : colour-stain nuts · a dark-ink stain gets the colour boost and is not a bent tab (DARK_INK_FRAC, v4)
+  stain    : colour-stain nuts · no colour box passed, the OWLv2 box over a clear stain blob is kept (STAIN_MIN_PX, v5)
+  amber    : any bottle · a weak broken_large box on an unbroken amber ring is dropped (BL_WEAK_MAX, v5)
+  shatter  : any bottle · chip/contamination boxes inside a wide amber-ring gap are dropped (SHATTER_AMBER_DEG, v5)
 Each sample records its set ("siitec_round1_train" or "siitec_round1_rot"): both sets use the same file names.
 usage: python samples_dino7.py      (needs SIITEC_WORK with both sets + cache.pt / cache_rot.pt, SIITEC_ORG)"""
 import json, os, pickle, sys
@@ -67,7 +70,10 @@ RULES = (("hole", has("hazelnut_hole"), {"HOLE_SUPPRESS_SCORE": None}),
          ("polar", has("bottle_broken_small"), {"POLAR_TIER": {}}),
          ("line", has("metal_nut_scratch"), {"LINE_SUP": None}),
          ("fissure", lambda r: r["category"] == "hazelnut", {"CRACK_LOC_MIN": None}),
-         ("ink", has("metal_nut_color"), {"DARK_INK_FRAC": None}))
+         ("ink", has("metal_nut_color"), {"DARK_INK_FRAC": None}),
+         ("stain", has("metal_nut_color"), {"STAIN_MIN_PX": None}),
+         ("amber", lambda r: r["category"] == "bottle", {"BL_WEAK_MAX": None}),
+         ("shatter", lambda r: r["category"] == "bottle", {"SHATTER_AMBER_DEG": None}))
 
 old = json.load(open(HERE / "page" / "trace.json", encoding="utf-8"))["samples"]
 pick = {}
@@ -75,17 +81,37 @@ for k, v in old.items():
     if k not in dict((r[0], 0) for r in RULES):
         name = v.get("set", TRAIN)
         pick[k] = (name, next(i for i, r in enumerate(load(name)[0]) if r["file"] == v["file"]))
+def boxes(out):
+    return sorted((d["label"], tuple(round(float(v), 1) for v in d["box"])) for d in out)
+
+
 for key, want, off in RULES:
+    found = {}
     for name in (TRAIN, ROT):
-        recs = load(name)[0]
-        gain = [(errors(run(name, i, **off), r) - errors(run(name, i), r), right(run(name, i), r), -i)
-                for i, r in enumerate(recs) if want(r)]
-        best = max(gain)
+        rows = []
+        for i, r in enumerate(load(name)[0]):
+            if want(r):
+                on_out, off_out = run(name, i), run(name, i, **off)
+                rows.append((errors(off_out, r) - errors(on_out, r), boxes(off_out) != boxes(on_out), right(on_out, r), -i))
+        best = max(rows)
+        found[name] = best
         if best[0] > 0:
-            pick[key] = (name, -best[2])
+            pick[key] = (name, -best[3])
             break
     else:
-        sys.exit(f"no picture in either set where the {key} rule removes an error")
+        # a later rule can cover the same picture (v5's stain rescue also fixes v4's ink picture): show a picture where
+        # switching the rule off still changes the boxes, or keep the one already on the page
+        changed = [(f[2], name == TRAIN, name, -f[3]) for name, f in found.items() if f[1]]
+        if changed:
+            best = max(changed)
+            pick[key] = (best[2], best[3])
+            print(f"{key}: no picture where the rule removes an error any more; showing one where it changes the boxes")
+        elif key in old:
+            name = old[key].get("set", TRAIN)
+            pick[key] = (name, next(i for i, r in enumerate(load(name)[0]) if r["file"] == old[key]["file"]))
+            print(f"{key}: the rule no longer changes any picture; keeping the picture already on the page")
+        else:
+            sys.exit(f"no picture in either set where the {key} rule changes the boxes")
 save = {}
 for k, (name, i) in pick.items():
     recs, cands = load(name)

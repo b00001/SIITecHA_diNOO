@@ -349,6 +349,92 @@ notes("_rule_bent_evidence", [
      "v4: ก้อนที่ติดคราบหมึกเข้ม ≥ 7% คือรอยที่ Otsu ตัดคราบออก ไม่ใช่ขางอ"),
 ])
 
+# ---------------------------------------------------------------- DINO-VII v5: colour stain rescue + bottle amber ring
+EXPL["nut_stain_bbox"] = {
+    "group": "color", "title": "กรอบรอบก้อนคราบที่ไม่สมมาตร",
+    "what": ("แบบเดียวกับ dark_ink_mask (มืดกว่าขาอื่นทุกมุม 90° และแดงกว่าปกติ) รวมกับสีที่ต่างจากขาอื่นทุกมุม 90° "
+             "(ระยะ a*b* ≥ 16) · ปิดช่องเล็ก แยกก้อน เอาก้อนใหญ่สุด ถ้า ≥ 250 px คืนกรอบรอบก้อนนั้น"),
+    "io": "รับ image, dl_min, da_min, dab_min, min_px, size · คืนกรอบ (พิกัดภาพเดิม) หรือ None",
+    "why": ("v5 (H4 จาก Gemini Neon รอบ 3): สีเปื้อนที่ OWLv2 ให้คะแนนต่ำจนไม่ผ่านเกณฑ์ แต่ภาพเห็นคราบชัด "
+            "· กรอบนี้ใช้แค่เลือกกรอบ OWLv2 (pick_owl) ไม่ถูกส่งคืน · train_0020 ตั้งตรงถูกแล้วทั้งสองชุด"),
+    "lines": {at("nut_stain_bbox", "dl = np.min([_rot(L, c, ang) - L"): "มืดกว่าขาอื่นทุกขา (แบบ dark_ink_mask)",
+              at("nut_stain_bbox", "stain = (dl > dl_min)"): "คราบหมึกเข้ม",
+              at("nut_stain_bbox", "d_ab = np.min([np.hypot(a_ch - _rot(a_ch"): "สีต่างจากขาอื่นแค่ไหน (ค่าน้อยสุดของสามมุม)",
+              at("nut_stain_bbox", "stain |= (d_ab > dab_min) & inner"): "หรือสีต่างจากขาอื่นทุกขา = คราบสี",
+              at("nut_stain_bbox", "closed = cv2.morphologyEx("): "ปิดช่องเล็ก (Close 7×7) ให้คราบเป็นก้อนเดียว",
+              at("nut_stain_bbox", "n, _, st, _ = cv2.connectedComponentsWithStats(closed)"): "แยกก้อน",
+              at("nut_stain_bbox", "best = 1 + int(np.argmax("): "ก้อนที่ใหญ่สุด",
+              at("nut_stain_bbox", "if st[best, cv2.CC_STAT_AREA] < min_px:"): "เล็กกว่า 250 px = ไม่ใช่คราบชัด",
+              at("nut_stain_bbox", "return [x * kx, y * ky"): "กรอบรอบก้อนในพิกัดภาพเดิม (ใช้เลือกเท่านั้น)"}}
+EXPL["_rule_stain_rescue"] = {
+    "group": "rules", "title": "กู้สีเปื้อนจากก้อนคราบ",
+    "what": ("ถ้ายังไม่มีกรอบสีเปื้อนผ่าน และมีก้อนคราบชัด → pick_owl เลือกกรอบ OWLv2 ที่ทับก้อนมากสุด "
+             "รับเมื่อ IoU กับก้อน ≥ 0.375 และคะแนน OWLv2 ≥ 0.0125"),
+    "io": "รับ by_class, detections, ev · แก้ by_class ในที่",
+    "why": "v5: train_0020 (คราบสีที่ OWLv2 ให้คะแนนต่ำ) · กรอบที่ส่งคืนเป็นกรอบของ OWLv2 ตามพิกัดเดิม",
+    "lines": {at("_rule_stain_rescue", "if not STAIN_MIN_PX or by_class.get"): "ปิดกฎ หรือมีกรอบสีเปื้อนอยู่แล้ว",
+              at("_rule_stain_rescue", "sb = cached(nut_stain_bbox"): "กรอบรอบก้อนคราบของภาพนี้",
+              at("_rule_stain_rescue", 'd = pick_owl(detections, sb, "metal_nut_color")'): "กรอบ OWLv2 ที่ทับก้อนมากสุด ติดป้ายสีเปื้อน",
+              at("_rule_stain_rescue", "if d is not None and iou(d[\"box\"], sb) >= STAIN_PICK_IOU"): "ทับพอและคะแนนไม่ต่ำเกิน",
+              at("_rule_stain_rescue", 'by_class["metal_nut_color"] = [d]'): "เก็บเป็นคำตอบสีเปื้อน"}}
+EXPL["_bottle_polar_lab"] = {
+    "group": "sym", "title": "คลี่ขวดเป็นพิกัดเชิงขั้ว (ค่าสี Lab)",
+    "what": "แบบเดียวกับ _bottle_polar แต่คืนภาพ Lab ที่คลี่แล้ว (720 มุม × R) ไม่ใช่ความเบี่ยงเบน",
+    "io": "รับ image, size · คืน (สเกลย่อ, จุดกลาง, R, ภาพ Lab เชิงขั้ว)",
+    "why": "v5: วงแก้วสีส้มต้องดูค่าสีจริงในแต่ละมุม",
+    "lines": {at("_bottle_polar_lab", "c = _refine_center"): "จุดกลางขวด: จุดที่หมุนแล้วทับตัวเองดีที่สุด",
+              at("_bottle_polar_lab", "pol = cv2.warpPolar"): "คลี่เป็น 720 มุม × R รัศมี"}}
+EXPL["bottle_amber_gap"] = {
+    "group": "sym", "title": "วงแก้วสีส้มขาดกว้างกี่องศา",
+    "what": ("ในแถบรัศมี 0.30–0.36 ของภาพ แต่ละมุมดูว่ายังมีพิกเซลแก้วสีส้ม (L > 37.5 และ (a*−128)+(b*−128) ≥ 15) ไหม "
+             "· หาช่วงมุมที่ขาดต่อเนื่องยาวที่สุด (วนรอบได้)"),
+    "io": "รับ image, r_band, amber_thr, l_min · คืน (องศาที่ขาด, mask 720 มุม, สเกล, จุดกลาง)",
+    "why": ("v5 (H3 จาก Gemini Neon รอบ 3): คอขวดแตกใหญ่ทำให้วงแก้วสีส้มรอบนอกขาดเป็นช่วงกว้าง ขวดบิ่นเล็กแทบไม่ขาด "
+            "· นับเป็นองศาจึงไม่ขึ้นกับการหมุนภาพ"),
+    "lines": {at("bottle_amber_gap", "band = pol[:, r1:r2, :]"): "แถบรัศมีของวงแก้วสีส้ม",
+              at("bottle_amber_gap", "warm = (band[..., 1] - 128.0)"): "ความอุ่นของสี (แดง + เหลือง)",
+              at("bottle_amber_gap", "amber = np.where(band[..., 0] > l_min"): "แต่ละมุม: สีอุ่นที่สุดในแถบ (เฉพาะพิกเซลที่ไม่มืด)",
+              at("bottle_amber_gap", "missing = amber < amber_thr"): "มุมที่ไม่มีแก้วสีส้ม",
+              at("bottle_amber_gap", "k0 = int(np.argmin(missing))"): "เริ่มนับจากมุมที่ยังมีแก้ว ช่วงที่ขาดจะไม่ถูกตัดที่ 0°",
+              at("bottle_amber_gap", "best = int(np.argmax(ends - starts))"): "ช่วงที่ขาดยาวที่สุด",
+              at("bottle_amber_gap", "return float((ends[best] - starts[best]) * 0.5)"): "ความยาวเป็นองศา (ช่องละ 0.5°)"}}
+EXPL["_pad_circular_mask"] = {
+    "group": "box", "title": "ขยายช่วงมุมแบบวนรอบ",
+    "what": "ขยาย mask 720 มุมออกทั้งสองข้าง ±pad องศา โดยปลายต่อกับต้น (0° = 360°)",
+    "io": "รับ mask, pad_deg · คืน mask ที่ขยายแล้ว",
+    "why": "ใช้ใน _rule_amber_prune: กรอบบิ่นที่อยู่ติดปลายรอยแตกใหญ่ก็ตัดด้วย",
+    "lines": {at("_pad_circular_mask", "ext = np.concatenate((mask[-pad:]"): "ต่อปลายทั้งสองข้างให้วนรอบ",
+              at("_pad_circular_mask", "return (cs[2 * pad + 1:]"): "มีมุมที่ขาดในหน้าต่าง ±pad = อยู่ในช่วง"}}
+EXPL["_box_angle_bins"] = {
+    "group": "box", "title": "กรอบครอบมุมไหนบ้าง",
+    "what": "สุ่มจุด 15×15 ในกรอบ คำนวณมุมรอบจุดกลางขวด (0–719 ครึ่งองศา) · กรอบที่คลุมจุดกลางได้ทุกมุม",
+    "io": "รับกรอบ, สเกล, จุดกลาง · คืนดัชนีมุม",
+    "why": "ใช้ใน _rule_amber_prune เทียบกรอบกับช่วงมุมที่วงแก้วขาด",
+    "lines": {at("_box_angle_bins", "if x1 <= c[0] <= x2 and y1 <= c[1] <= y2:"): "กรอบคลุมจุดกลาง = ทุกมุม",
+              at("_box_angle_bins", "ang = (np.degrees(np.arctan2("): "มุมของแต่ละจุดในกรอบ"}}
+EXPL["_rule_amber_prune"] = {
+    "group": "rules", "title": "ตัดเศษปลายรอยแตกใหญ่ (วงแก้วสีส้ม)",
+    "what": ("ถ้าเก็บ broken_large ไว้ และวงแก้วสีส้มขาด ≥ 77.5° → กรอบบิ่น/ปนเปื้อนที่อยู่ในช่วงมุมที่ขาด (±15°) "
+             "คือเศษของรอยแตกเดียวกัน ตัดทิ้ง"),
+    "io": "รับ by_class, ev · แก้ by_class ในที่",
+    "why": "v5: ชุดหมุน train_0019 / 0062 / 0150 (กรอบบิ่นซ้อนบนคอขวดที่แตกใหญ่) · ภาพที่หัวหน้าทีมบอกว่า 'ถูกก่อนกลับด้าน'",
+    "lines": {at("_rule_amber_prune", "if SHATTER_AMBER_DEG is None"): "ปิดกฎ หรือไม่มี broken_large",
+              at("_rule_amber_prune", "if gap_deg < SHATTER_AMBER_DEG:"): "วงขาดไม่กว้างพอ = ไม่ยุ่ง",
+              at("_rule_amber_prune", "arc = _pad_circular_mask(gap_mask, AMBER_PAD_DEG)"): "ช่วงมุมที่ขาด ขยาย ±15°",
+              at("_rule_amber_prune", "kept = [d for d in by_class[cls] if not arc[_box_angle_bins"): "เก็บเฉพาะกรอบที่อยู่นอกช่วงนั้น"}}
+notes("_rule_evidence", [
+    ('ev["amber"] = cached(bottle_amber_gap', "v5: ขวด: วงแก้วสีส้มขาดกว้างแค่ไหน (คำนวณครั้งเดียวต่อภาพ)"),
+])
+notes("_rule_plausible", [
+    ('if (c == "bottle_broken_large" and BL_WEAK_MAX is not None', "v5: broken_large คะแนนต่ำ (< 0.0185)"),
+    ('and ev["amber"][0] < BL_AMBER_MIN_DEG):', "และวงแก้วสีส้มขาดไม่ถึง 37.5° = คอขวดยังดี"),
+    ("return False                                    # วงแก้วสีส้มยังครบ", "ไม่ใช่คอขวดแตกใหญ่ ตัดทิ้ง (train_0059)"),
+])
+notes("my_filter", [
+    ("_rule_stain_rescue(by_class, detections, ev)", "v5 (ขั้น 4.5): ยังไม่มีสีเปื้อน แต่มีก้อนคราบชัด เลือกกรอบ OWLv2 ที่ทับก้อน"),
+    ("_rule_amber_prune(by_class, ev)", "v5: คอขวดแตกใหญ่ ตัดกรอบบิ่น/ปนเปื้อนที่อยู่ในช่วงวงแก้วที่ขาด"),
+])
+
 
 if __name__ == "__main__":
     for fn in sorted(EXPL):

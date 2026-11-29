@@ -317,6 +317,65 @@ new_ink = {
               "ชุดหมุน 0.8630 → 0.8710 · GPU float16 0.8717 / 0.8388 → 0.8778 / 0.8469 · CV 0.8010 → 0.8048 · ชุดฝึกเท่าเดิม 0.8853"],
     "table": None}
 put_after("t33", new_ink)
+
+# ---------------------------------------------------------------- DINO-VII v5 functions that reuse an existing transform
+for tid, fn, snip in (("t3", "nut_stain_bbox", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t30", "nut_stain_bbox", "c = _refine_center("), ("t32", "nut_stain_bbox", "d_ab = np.min([np.hypot("),
+                      ("t19", "nut_stain_bbox", "closed = cv2.morphologyEx("),
+                      ("t26", "nut_stain_bbox", "n, _, st, _ = cv2.connectedComponentsWithStats(closed)"),
+                      ("t13", "_bottle_polar_lab", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t30", "_bottle_polar_lab", "c = _refine_center"), ("t31", "_bottle_polar_lab", "pol = cv2.warpPolar")):
+    items[tid]["where"].append(at(fn, snip))
+
+# ---------------------------------------------------------------- 9. new (v5): longest gap in the amber glass ring
+sh = SM["shatter"]
+sset = sh.get("set", "siitec_round1_train")
+simg = rd(sh["file"], sset)
+gap_deg, gap_mask, s_, c_ = ns["bottle_amber_gap"](simg, tuple(ns["AMBER_R_BAND"]), ns["AMBER_THR"], ns["AMBER_L_MIN"])
+_, _, R_, pol_ = ns["_bottle_polar_lab"](simg, 384)
+r1 = max(0, int(round(ns["AMBER_R_BAND"][0] * 2 * R_)))
+r2 = min(int(R_), int(round(ns["AMBER_R_BAND"][1] * 2 * R_)))
+band = pol_[:, r1:r2, :]
+amber = np.where(band[..., 0] > ns["AMBER_L_MIN"], (band[..., 1] - 128.0) + (band[..., 2] - 128.0), -1e9).max(axis=1)
+unwrapped = cv2.cvtColor(np.clip(pol_, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).transpose(1, 0, 2).copy()
+unwrapped[[r1, r2 - 1], :] = GT_C
+unwrapped[:, gap_mask] = (0.5 * unwrapped[:, gap_mask] + 0.5 * np.array(OLD_C)).astype(np.uint8)
+plot = np.full((160, 720, 3), 250, np.uint8)
+plot[:, gap_mask] = (250, 215, 215)
+av = np.clip(amber, -10, 60)
+yy = (150 - (av + 10) / 70 * 140).astype(int)
+cv2.polylines(plot, [np.stack([np.arange(720), yy], 1).astype(np.int32)], False, (40, 40, 60), 1)
+yt = int(150 - (ns["AMBER_THR"] + 10) / 70 * 140)
+cv2.line(plot, (0, yt), (719, yt), GT_C, 1)
+sns = {"np": np, "cv2": cv2}
+exec(compile(SRC, "script.py", "exec"), sns)
+sns["SHATTER_AMBER_DEG"] = None
+off_out = sns["my_filter"](simg, [dict(d, box=list(d["box"])) for d in sh["cands"]])
+on_out = ns["my_filter"](simg, [dict(d, box=list(d["box"])) for d in sh["cands"]])
+on_boxes = {tuple(d["box"]) for d in on_out}
+dropped = [d for d in off_out if tuple(d["box"]) not in on_boxes]
+bimg = draw(simg, [(d["box"], KEEP_C) for d in on_out] + [(d["box"], OLD_C) for d in dropped] + [(b["box"], GT_C) for b in sh["answers"]])
+short = lambda ds: [(d["label"].split("_", 1)[1], round(d["score"], 3)) for d in ds] or "ไม่มีกรอบ"
+sw = "ชุดหมุน/กลับด้าน" if sset.endswith("rot") else "ชุดฝึก"
+new_amber = {
+    "id": "t48", "cat": "geom", "title": "ช่วงมุมที่วงแก้วสีส้มขาดยาวที่สุด",
+    "code": "amber[θ] = max ในแถบรัศมี 0.30–0.36 ของ (a* − 128) + (b* − 128)   (เฉพาะ L > 37.5)\n"
+            "missing = amber < 15 → ช่วงต่อเนื่องที่ยาวที่สุดแบบวนรอบ (720 มุม × 0.5°)",
+    "where": [at("bottle_amber_gap", "missing = amber < amber_thr"), at("bottle_amber_gap", "best = int(np.argmax(ends - starts))"),
+              at("_rule_plausible", "and ev[\"amber\"][0] < BL_AMBER_MIN_DEG):"),
+              at("_rule_amber_prune", "arc = _pad_circular_mask(gap_mask, AMBER_PAD_DEG)")],
+    "what": ("ขวดที่คลี่เป็นพิกัดเชิงขั้ว (มุม × รัศมี) แต่ละมุมดูว่าในแถบรัศมีของวงแก้วสีส้มรอบนอกยังมีพิกเซลสีอุ่นไหม "
+             "แล้วหาช่วงมุมที่ไม่มีต่อเนื่องยาวที่สุด (เริ่มนับจากมุมที่ยังมีแก้ว ช่วงที่ขาดจึงไม่ถูกตัดที่ 0°)"),
+    "use": ("v5: broken_large คะแนนต่ำบนวงที่ขาดไม่ถึง 37.5° ถูกตัด (คอขวดยังดี) · เมื่อเก็บ broken_large และวงขาด ≥ 77.5° "
+            "กรอบบิ่น/ปนเปื้อนในช่วงที่ขาด ±15° เป็นเศษของรอยแตกเดียวกัน ถูกตัด · นับเป็นองศา ไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(unwrapped, f"คลี่แล้ว: แนวนอน = 720 มุม · แนวตั้ง = รัศมี · เขียว = แถบวงแก้ว · แดง = มุมที่ขาด ({gap_deg:.0f}°)"),
+             I(plot, f"amber[θ] ตามมุม · เขียว = เกณฑ์ {ns['AMBER_THR']:g} · ชมพู = ช่วงที่ขาด"),
+             I(bimg, f"{sh['file']} ({sw}): ส้ม = กรอบที่เก็บ · แดง = กรอบที่กฎนี้ตัด · เขียว = เฉลย")],
+    "facts": [f"ภาพนี้ วงขาด {gap_deg:.1f}° · ปิดกฎ: {short(off_out)} · เปิดกฎ: {short(on_out)}",
+              "v5 ทั้งสองกฎ (วงแก้ว + กู้สีเปื้อน): ชุดฝึก 0.8853 → 0.8939 · ชุดหมุน 0.8710 → 0.8823 · CV 0.8048 → 0.8264"],
+    "table": None}
+put_after("t31", new_amber)
+
 for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)
