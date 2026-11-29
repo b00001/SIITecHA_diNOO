@@ -205,16 +205,16 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="eyebrow">round1 / dino_vii / script.py · v3 · 59 ฟังก์ชัน · ตัวล่าสุด · ทุกกรอบเป็นกรอบของ OWLv2</div>
+      <div class="eyebrow">round1 / dino_vii / script.py · v6 · 71 ฟังก์ชัน · ตัวล่าสุด · ทุกกรอบเป็นกรอบของ OWLv2</div>
       <h1>เดินโค้ด DINO-VII ทีละบรรทัด</h1>
-      <p>โค้ดรันจริงกับภาพชุดฝึก 12 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ</p>
+      <p>โค้ดรันจริงกับภาพชุดฝึก 17 ภาพ (สามภาพจากชุดหมุน) แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ</p>
     </div>
     <div class="samples" id="samples" role="group" aria-label="ภาพตัวอย่าง"></div>
   </header>
 
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabWalk" aria-selected="true" type="button">เดินโค้ดทีละบรรทัด<span class="n">59 ฟังก์ชัน</span></button>
-    <button class="tab" role="tab" id="tabTf" aria-selected="false" type="button">การแปลงภาพทั้งหมด<span class="n" id="tfCount">46 แบบ</span></button>
+    <button class="tab" role="tab" id="tabWalk" aria-selected="true" type="button">เดินโค้ดทีละบรรทัด<span class="n">71 ฟังก์ชัน</span></button>
+    <button class="tab" role="tab" id="tabTf" aria-selected="false" type="button">การแปลงภาพทั้งหมด<span class="n" id="tfCount">49 แบบ</span></button>
     <button class="backbtn" id="bBack" type="button" disabled title="ยังไม่มีหน้าก่อนหน้า">← ย้อนกลับ</button>
     <div class="theme" role="group" aria-label="ธีม">
       <button type="button" data-mode="auto" aria-pressed="true" title="ตามการตั้งค่าของเครื่อง">อัตโนมัติ</button>
@@ -278,12 +278,35 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 
   try { const saved = JSON.parse(localStorage.getItem("v7walk") || "null"); if (saved) { S.fn = saved.fn; S.sample = saved.sample; } } catch (e) {}
 
-  fetch("trace.json").then(r => r.json()).then(data => {
+  // JSON with up to 3 tries (the later ones skip the cache); the error says which step failed
+  async function getJSON(url) {
+    let last;
+    for (let k = 0; k < 3; k++) {
+      try {
+        const r = await fetch(url, k ? { cache: "no-store" } : undefined);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return await r.json();
+      } catch (e) { last = e; await new Promise(res => setTimeout(res, 700 * (k + 1))); }
+    }
+    throw new Error(`${url}: ${last && last.message ? last.message : last}`);
+  }
+  const why = (e) => (e && e.message ? e.message : String(e));
+  getJSON("trace.json").then(data => {
     D = data;
-    if (!D.funcs[S.fn]) S.fn = "my_filter";
-    if (!D.calls[S.fn][S.sample]) S.sample = D.funcs[S.fn].pref;
-    buildNav(); bindKeys(); select(S.fn, S.sample); route();
-  }).catch((e) => { console.error(e); $("info").textContent = "โหลดข้อมูลไม่ได้ ลองเปิดหน้านี้ใหม่"; });
+    const start = () => {
+      if (!D.funcs[S.fn]) S.fn = "my_filter";
+      if (!D.calls[S.fn] || !D.calls[S.fn][S.sample]) S.sample = D.funcs[S.fn].pref;
+      if (!$("fnList").childElementCount) { buildNav(); bindKeys(); }
+      select(S.fn, S.sample); route();
+    };
+    try { start(); }
+    catch (e) {                                  // a choice saved by an older version: start over from my_filter
+      console.error(e);
+      try { localStorage.removeItem("v7walk"); } catch (e2) {}
+      S.fn = "my_filter"; S.sample = D.funcs.my_filter.pref;
+      try { start(); } catch (e3) { console.error(e3); $("info").textContent = `แสดงผลไม่ได้ (${why(e3)}) ลองเปิดหน้านี้ใหม่`; }
+    }
+  }).catch((e) => { console.error(e); $("info").textContent = `โหลดข้อมูลไม่ได้ (${why(e)}) ลองเปิดหน้านี้ใหม่`; });
 
   // ------------------------------------------------------------ navigation
   function buildNav() {
@@ -612,7 +635,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 
   // ------------------------------------------------------------ views
   const HEAD = {
-    walk: "โค้ดรันจริงกับภาพชุดฝึก 12 ภาพ แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ",
+    walk: "โค้ดรันจริงกับภาพชุดฝึก 17 ภาพ (สามภาพจากชุดหมุน) แล้วบันทึกทุกบรรทัดที่ทำงาน แถบสีส้มคือบรรทัดที่กำลังทำงาน ทางขวาคือภาพและตัวแปรหลังบรรทัดนั้นทำงานเสร็จ",
     tf: "ทุกการแปลงภาพที่ใช้ใน DINO-VII จัดเป็นหมวด แต่ละแบบมีโค้ด บรรทัดที่ใช้ ภาพจริงก่อน/หลัง และบอกว่าผลถูกเอาไปใช้ต่อที่ไหน",
   };
   let TF = null;
@@ -665,8 +688,8 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   window.addEventListener("hashchange", route);
 
   function loadTf() {
-    fetch("transforms.json").then(r => r.json()).then(data => { TF = data; renderTf(); })
-      .catch((e) => { console.error(e); $("tfMain").replaceChildren(el("p", null, "โหลดข้อมูลการแปลงภาพไม่ได้ ลองเปิดหน้านี้ใหม่")); });
+    getJSON("transforms.json").then(data => { TF = data; renderTf(); })
+      .catch((e) => { console.error(e); $("tfMain").replaceChildren(el("p", null, `โหลดข้อมูลการแปลงภาพไม่ได้ (${why(e)}) ลองเปิดหน้านี้ใหม่`)); });
   }
   function renderTf() {
     const main = $("tfMain"), nav = $("tfNav"); main.replaceChildren(); nav.replaceChildren();

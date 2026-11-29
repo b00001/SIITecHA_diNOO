@@ -16,7 +16,7 @@ FN = "script.py"
 SRC = open(V7 + "script.py", encoding="utf-8").read()
 LINES = SRC.splitlines()
 SAMPLES = pickle.load(open(f"{WORK}/explain_samples.pkl", "rb"))   # from samples_dino7.py
-ORDER = ["bent", "color", "flip", "crack", "print", "good", "small", "hole", "scratch", "line", "polar", "fissure"]
+ORDER = ["bent", "color", "flip", "crack", "print", "good", "small", "hole", "scratch", "line", "polar", "fissure", "ink", "stain", "amber", "shatter", "shoulder"]
 
 # ---------------------------------------------------------------- source structure
 tree = ast.parse(SRC)
@@ -251,7 +251,7 @@ exec(code, ns)
 samples = {}
 for key in ORDER:
     smp = SAMPLES[key]
-    img = cv2.cvtColor(cv2.imread(f"{WORK}/siitec_round1_train/images/{smp['file']}"), cv2.COLOR_BGR2RGB)
+    img = cv2.cvtColor(cv2.imread(f"{WORK}/{smp.get('set', 'siitec_round1_train')}/images/{smp['file']}"), cv2.COLOR_BGR2RGB)
     dets = [dict(d, box=list(d["box"])) for d in smp["cands"]]
     cur["sample"] = key
     sys.settrace(gtrace)
@@ -262,7 +262,7 @@ for key in ORDER:
     s = 420 / max(H, W)
     small = cv2.resize(img, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
     ok, buf = cv2.imencode(".jpg", cv2.cvtColor(small, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 80])
-    samples[key] = {"file": smp["file"], "category": smp["cat"], "gt": [det({**g, "score": 1}) for g in smp["answers"]],
+    samples[key] = {"file": smp["file"], "set": smp.get("set", "siitec_round1_train"), "category": smp["cat"], "gt": [det({**g, "score": 1}) for g in smp["answers"]],
                     "W": W, "H": H, "img": "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode(),
                     "out": [det(o) for o in out], "cands": [det(d) for d in dets], "drawn": thumb(drawn)}
     print(key, smp["file"], "->", [(o["label"], round(o["score"], 3)) for o in out], flush=True)

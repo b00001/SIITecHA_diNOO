@@ -13,6 +13,8 @@ FP16 = os.environ.get("H2_FP16") == "1"   # Colab GPU path: OWLv2 in float16 (ca
 F = so.Finder()
 if FP16:
     F.dtype = torch.float16; F.model = F.model.to(torch.float16)
+elif os.environ.get("H2_FP32_GPU") == "1":   # float32 on a GPU (Finder picks float16 on CUDA by itself)
+    F.dtype = torch.float32; F.model = F.model.to(torch.float32)
 W = Path(WORK)
 def _load(name, cache):
     top = W / name

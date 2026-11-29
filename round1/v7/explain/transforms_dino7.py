@@ -27,8 +27,8 @@ def at(func, snippet):
     return [func, hits[0]]
 
 
-def rd(f):
-    return cv2.cvtColor(cv2.imread(str(WORK / "siitec_round1_train" / "images" / f)), cv2.COLOR_BGR2RGB)
+def rd(f, picture_set="siitec_round1_train"):
+    return cv2.cvtColor(cv2.imread(str(WORK / picture_set / "images" / f)), cv2.COLOR_BGR2RGB)
 
 
 def uri(a, side=220):
@@ -106,7 +106,12 @@ for tid, fn, snip in (("t3", "local_dark_map", "COLOR_RGB2LAB"), ("t11", "local_
                       ("t13", "_bottle_polar", "lab = cv2.GaussianBlur(cv2.cvtColor"), ("t30", "_bottle_polar", "c = _refine_center"),
                       ("t31", "_bottle_polar", "pol = cv2.warpPolar"), ("t35", "_bottle_polar", "med = np.median(pol, axis=0"),
                       ("t3", "_band_map", "COLOR_RGB2LAB"), ("t10", "_band_map", "t = cv2.GaussianBlur(np.abs(L - cv2.GaussianBlur"),
-                      ("t21", "_band_map", "m = cv2.erode(filled")):
+                      ("t21", "_band_map", "m = cv2.erode(filled"),
+                      ("t3", "dark_ink_mask", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t13", "dark_ink_mask", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t21", "dark_ink_mask", "inner = cv2.erode(filled"), ("t30", "dark_ink_mask", "c = _refine_center("),
+                      ("t32", "dark_ink_mask", "dl = np.min([_rot(L, c, ang) - L"),
+                      ("t33", "dark_ink_mask", "union |= _rot(filled, c, ang) > 0")):
     items[tid]["where"].append(at(fn, snip))
 
 # ---------------------------------------------------------------- 4. new: roundness and fill of each dark spot
@@ -272,6 +277,156 @@ put_after("t25", new_shape)
 put_after("t40", new_pick)
 put_after("t31", new_line)
 put_after("t35", new_polar)
+
+# ---------------------------------------------------------------- 8. new (v4): dark-ink stain = darker than every 90-degree turn and redder
+ik = SM["ink"]
+iset = ik.get("set", "siitec_round1_train")
+iimg = rd(ik["file"], iset)
+im = ns["_shrink"](iimg, 512)
+k = im.shape[1] / iimg.shape[1]
+filled, _ = ns["_fill_largest"](ns["_otsu"](cv2.cvtColor(im, cv2.COLOR_RGB2GRAY), 9))
+inner = cv2.erode(filled, np.ones((5, 5), np.uint8)) > 0
+lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 2)
+cc = ns["_refine_center"](lab[..., 0], ns["_centroid"](filled), inner, 90, (2, 1, 0.5))
+dl = np.min([ns["_rot"](lab[..., 0], cc, a) - lab[..., 0] for a in (90, 180, 270)], axis=0)
+ink = ns["dark_ink_mask"](iimg, ns["DARK_INK_DL"], ns["DARK_INK_DA"]) > 0
+iout = ns["my_filter"](iimg, [dict(d, box=list(d["box"])) for d in ik["cands"]])
+ov = im.copy()
+ov[ink] = (0.4 * ov[ink] + 0.6 * np.array((60, 200, 255))).astype(np.uint8)
+ov = draw(ov, [([v * k for v in d["box"]], KEEP_C) for d in iout] + [([v * k for v in b["box"]], GT_C) for b in ik["answers"]])
+ns2 = {"np": np, "cv2": cv2}
+exec(compile(SRC, "script.py", "exec"), ns2)
+ns2["DARK_INK_FRAC"] = None
+off = [(o["label"].split("_", 2)[-1], round(o["score"], 3)) for o in ns2["my_filter"](iimg, [dict(d, box=list(d["box"])) for d in ik["cands"]])]
+on = [(o["label"].split("_", 2)[-1], round(o["score"], 3)) for o in iout]
+where_set = "ชุดหมุน/กลับด้าน" if iset.endswith("rot") else "ชุดฝึก"
+new_ink = {
+    "id": "t47", "cat": "self", "title": "คราบหมึกเข้ม: มืดกว่าตัวเองทุกมุม 90° และแดงกว่าปกติ",
+    "code": "dl = np.min([rot(L, c, a) - L for a in (90, 180, 270)], axis=0)\n"
+            "ink = (dl > 50) & (a* − median(a*) > 8) & union",
+    "where": [at("dark_ink_mask", "dl = np.min([_rot(L, c, ang) - L"), at("dark_ink_mask", "return ((dl > dl_min)"),
+              at("_rule_need", 'or (ev["dark_ink"] is not None and box_mean(ev["dark_ink"], d["box"]'),
+              at("_rule_bent_evidence", 'and (ev["dark_ink"] is None or box_mean(ev["dark_ink"], _expand_box(b, pad, w, h)')],
+    "what": ("น็อตสมมาตร 90° ตรงไหนที่มืดกว่าตำแหน่งเดียวกันของขาอื่นทุกขา (ค่าน้อยสุดของสามมุมยังมืดกว่า) และ a* สูงกว่าค่ากลาง "
+             "คือคราบที่ไม่ได้มาจากรูปทรงหรือแสง · คราบดำ/แดงเข้มมี S ต่ำ การหาพิกเซลสีด้วย HSV จึงมองไม่เห็น"),
+    "use": ("v4: กรอบสีเปื้อนที่มีคราบหมึก ≥ 7% ได้เกณฑ์ × 0.5 แบบเดียวกับกรอบที่มีสี · ก้อนรูปทรงที่ติดคราบหมึกไม่นับเป็นหลักฐานขางอ "
+            "(Otsu ตัดคราบมืดออกจนน็อตดูแหว่ง) · เทียบกับตัวเองจึงไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(heat(np.clip(dl, 0, None) * inner, 100.0), "dl: มืดกว่าขาอื่นทุกขากี่หน่วย L (สว่าง = มาก)"),
+             I(ov, f"{ik['file']} ({where_set}): ฟ้า = คราบหมึก · ส้ม = กรอบที่เก็บ · เขียว = เฉลย")],
+    "facts": [f"ภาพนี้ ปิดกฎ: {off or 'ไม่มีกรอบ'} · เปิดกฎ: {on or 'ไม่มีกรอบ'}",
+              "ชุดหมุน 0.8630 → 0.8710 · GPU float16 0.8717 / 0.8388 → 0.8778 / 0.8469 · CV 0.8010 → 0.8048 · ชุดฝึกเท่าเดิม 0.8853"],
+    "table": None}
+put_after("t33", new_ink)
+
+# ---------------------------------------------------------------- DINO-VII v5 functions that reuse an existing transform
+for tid, fn, snip in (("t3", "nut_stain_bbox", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t30", "nut_stain_bbox", "c = _refine_center("), ("t32", "nut_stain_bbox", "d_ab = np.min([np.hypot("),
+                      ("t19", "nut_stain_bbox", "closed = cv2.morphologyEx("),
+                      ("t26", "nut_stain_bbox", "n, _, st, _ = cv2.connectedComponentsWithStats(closed)"),
+                      ("t13", "_bottle_polar_lab", "lab = cv2.GaussianBlur(cv2.cvtColor"),
+                      ("t30", "_bottle_polar_lab", "c = _refine_center"), ("t31", "_bottle_polar_lab", "pol = cv2.warpPolar")):
+    items[tid]["where"].append(at(fn, snip))
+
+# ---------------------------------------------------------------- 9. new (v5): longest gap in the amber glass ring
+sh = SM["shatter"]
+sset = sh.get("set", "siitec_round1_train")
+simg = rd(sh["file"], sset)
+gap_deg, gap_mask, s_, c_ = ns["bottle_amber_gap"](simg, tuple(ns["AMBER_R_BAND"]), ns["AMBER_THR"], ns["AMBER_L_MIN"])
+_, _, R_, pol_ = ns["_bottle_polar_lab"](simg, 384)
+r1 = max(0, int(round(ns["AMBER_R_BAND"][0] * 2 * R_)))
+r2 = min(int(R_), int(round(ns["AMBER_R_BAND"][1] * 2 * R_)))
+band = pol_[:, r1:r2, :]
+amber = np.where(band[..., 0] > ns["AMBER_L_MIN"], (band[..., 1] - 128.0) + (band[..., 2] - 128.0), -1e9).max(axis=1)
+unwrapped = cv2.cvtColor(np.clip(pol_, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).transpose(1, 0, 2).copy()
+unwrapped[[r1, r2 - 1], :] = GT_C
+unwrapped[:, gap_mask] = (0.5 * unwrapped[:, gap_mask] + 0.5 * np.array(OLD_C)).astype(np.uint8)
+plot = np.full((160, 720, 3), 250, np.uint8)
+plot[:, gap_mask] = (250, 215, 215)
+av = np.clip(amber, -10, 60)
+yy = (150 - (av + 10) / 70 * 140).astype(int)
+cv2.polylines(plot, [np.stack([np.arange(720), yy], 1).astype(np.int32)], False, (40, 40, 60), 1)
+yt = int(150 - (ns["AMBER_THR"] + 10) / 70 * 140)
+cv2.line(plot, (0, yt), (719, yt), GT_C, 1)
+sns = {"np": np, "cv2": cv2}
+exec(compile(SRC, "script.py", "exec"), sns)
+sns["SHATTER_AMBER_DEG"] = None
+off_out = sns["my_filter"](simg, [dict(d, box=list(d["box"])) for d in sh["cands"]])
+on_out = ns["my_filter"](simg, [dict(d, box=list(d["box"])) for d in sh["cands"]])
+on_boxes = {tuple(d["box"]) for d in on_out}
+dropped = [d for d in off_out if tuple(d["box"]) not in on_boxes]
+bimg = draw(simg, [(d["box"], KEEP_C) for d in on_out] + [(d["box"], OLD_C) for d in dropped] + [(b["box"], GT_C) for b in sh["answers"]])
+short = lambda ds: [(d["label"].split("_", 1)[1], round(d["score"], 3)) for d in ds] or "ไม่มีกรอบ"
+sw = "ชุดหมุน/กลับด้าน" if sset.endswith("rot") else "ชุดฝึก"
+new_amber = {
+    "id": "t48", "cat": "geom", "title": "ช่วงมุมที่วงแก้วสีส้มขาดยาวที่สุด",
+    "code": "amber[θ] = max ในแถบรัศมี 0.30–0.36 ของ (a* − 128) + (b* − 128)   (เฉพาะ L > 37.5)\n"
+            "missing = amber < 15 → ช่วงต่อเนื่องที่ยาวที่สุดแบบวนรอบ (720 มุม × 0.5°)",
+    "where": [at("bottle_amber_gap", "missing = amber < amber_thr"), at("bottle_amber_gap", "best = int(np.argmax(ends - starts))"),
+              at("_rule_plausible", "and ev[\"amber\"][0] < BL_AMBER_MIN_DEG):"),
+              at("_rule_amber_prune", "arc = _pad_circular_mask(gap_mask, AMBER_PAD_DEG)")],
+    "what": ("ขวดที่คลี่เป็นพิกัดเชิงขั้ว (มุม × รัศมี) แต่ละมุมดูว่าในแถบรัศมีของวงแก้วสีส้มรอบนอกยังมีพิกเซลสีอุ่นไหม "
+             "แล้วหาช่วงมุมที่ไม่มีต่อเนื่องยาวที่สุด (เริ่มนับจากมุมที่ยังมีแก้ว ช่วงที่ขาดจึงไม่ถูกตัดที่ 0°)"),
+    "use": ("v5: broken_large คะแนนต่ำบนวงที่ขาดไม่ถึง 37.5° ถูกตัด (คอขวดยังดี) · เมื่อเก็บ broken_large และวงขาด ≥ 77.5° "
+            "กรอบบิ่น/ปนเปื้อนในช่วงที่ขาด ±15° เป็นเศษของรอยแตกเดียวกัน ถูกตัด · นับเป็นองศา ไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(unwrapped, f"คลี่แล้ว: แนวนอน = 720 มุม · แนวตั้ง = รัศมี · เขียว = แถบวงแก้ว · แดง = มุมที่ขาด ({gap_deg:.0f}°)"),
+             I(plot, f"amber[θ] ตามมุม · เขียว = เกณฑ์ {ns['AMBER_THR']:g} · ชมพู = ช่วงที่ขาด"),
+             I(bimg, f"{sh['file']} ({sw}): ส้ม = กรอบที่เก็บ · แดง = กรอบที่กฎนี้ตัด · เขียว = เฉลย")],
+    "facts": [f"ภาพนี้ วงขาด {gap_deg:.1f}° · ปิดกฎ: {short(off_out)} · เปิดกฎ: {short(on_out)}",
+              "v5 ทั้งสองกฎ (วงแก้ว + กู้สีเปื้อน): ชุดฝึก 0.8853 → 0.8939 · ชุดหมุน 0.8710 → 0.8823 · CV 0.8048 → 0.8264"],
+    "table": None}
+put_after("t31", new_amber)
+
+# ---------------------------------------------------------------- DINO-VII v6: refs + bright line across the bottle shoulder
+for tid, snip in (("t35", "med = np.median(L_band, axis=0"), ("t31", "cart = cv2.warpPolar(pol_mask")):
+    items[tid]["where"].append(at("bottle_shoulder_bridge", snip))
+so_ = SM["shoulder"]
+oset = so_.get("set", "siitec_round1_train")
+oimg = rd(so_["file"], oset)
+s6, c6, R6, pol6 = ns["_bottle_polar_lab"](oimg, 384)
+rb = tuple(ns["SHLDR_R_BAND"])
+q1, q2 = max(0, int(round(rb[0] * 2 * R6))), min(int(R6), int(round(rb[1] * 2 * R6)))
+Lb = pol6[:, q1:q2, 0]
+bright6 = Lb > (np.median(Lb, axis=0, keepdims=True) + ns["SHLDR_DL"])
+line6 = ns["bottle_shoulder_bridge"](oimg, rb, ns["SHLDR_DL"], ns["SHLDR_MAX_DEG"]) > 0
+uw = cv2.cvtColor(np.clip(pol6, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB).transpose(1, 0, 2).copy()
+uw[[q1, q2 - 1], :] = GT_C
+bt_ = np.zeros_like(uw[:, :, 0], bool)
+bt_[q1:q2, :] = bright6.T
+uw[bt_] = OLD_C
+sm6 = ns["_shrink"](oimg, 384)
+ov6 = sm6.copy()
+ov6[line6] = (60, 200, 255)
+k6 = sm6.shape[1] / oimg.shape[1]
+ns6 = {"np": np, "cv2": cv2}
+exec(compile(SRC, "script.py", "exec"), ns6)
+ns6["CONTAM_SHLDR_LO"] = None
+off6 = ns6["my_filter"](oimg, [dict(d, box=list(d["box"])) for d in so_["cands"]])
+on6 = ns["my_filter"](oimg, [dict(d, box=list(d["box"])) for d in so_["cands"]])
+ov6 = draw(ov6, [([v * k6 for v in d["box"]], OLD_C) for d in off6 if d not in on6] + [([v * k6 for v in d["box"]], KEEP_C) for d in on6]
+           + [([v * k6 for v in b["box"]], GT_C) for b in so_["answers"]])
+ow = "ชุดหมุน/กลับด้าน" if oset.endswith("rot") else "ชุดฝึก"
+new_shoulder = {
+    "id": "t49", "cat": "geom", "title": "เส้นสว่างแคบในแถบไหล่ขวด (พิกัดเชิงขั้ว)",
+    "code": "bright = L[แถบรัศมี 0.36–0.45] > ค่ากลางของวง + 57.5\n"
+            "เก็บช่วงมุมที่แคบ ≤ 27.5° และพาดข้ามแถบ ≥ ครึ่ง → warpPolar(..., WARP_INVERSE_MAP) กลับเป็นภาพ",
+    "where": [at("bottle_shoulder_bridge", "bright = L_band > (med + dl_thr)"),
+              at("bottle_shoulder_bridge", "if (en - st) <= max_bins and b_roll[st:en].any(axis=0).mean() >= 0.5:"),
+              at("bottle_shoulder_bridge", "cart = cv2.warpPolar(pol_mask"),
+              at("_rule_has_shoulder_bridge", "_box_region(ev[\"shoulder\"], d[\"box\"], w, h).sum()")],
+    "what": ("ในพิกัดเชิงขั้ว แต่ละวงรัศมีเทียบกับค่ากลางของวงตัวเอง พิกเซลที่สว่างกว่ามากคือแสงสะท้อนหรือวัตถุ · "
+             "วัตถุที่พาดข้ามไหล่ขวดเป็นช่วงมุมแคบที่ยาวตลอดแถบรัศมี ส่วนแสงสะท้อนปกติกว้างหรือสั้น · "
+             "เลือกได้ในพิกัดเชิงขั้วแล้วม้วนกลับด้วย warpPolar ย้อนกลับ"),
+    "use": ("v6: กรอบสิ่งปนเปื้อนที่มีเส้นนี้ ≥ 21 px และผิดปกติ ≥ 10 ผ่านเกณฑ์ที่ 0.0215 และตัดกรอบบิ่นคะแนนต่ำที่ทับกัน "
+            "· นับตามมุม ไม่ขึ้นกับการหมุนภาพ"),
+    "imgs": [I(uw, "คลี่แล้ว: แนวนอน = 720 มุม · เขียว = แถบไหล่ขวด · แดง = สว่างกว่าวงของตัวเอง"),
+             I(ov6, f"{so_['file']} ({ow}): ฟ้า = เส้นที่เก็บ · ส้ม = กรอบที่เก็บ · แดง = กรอบที่กฎนี้ตัด · เขียว = เฉลย")],
+    "facts": [f"ภาพนี้ ปิดกฎ: {[(d['label'].split('_', 1)[1], round(d['score'], 3)) for d in off6] or 'ไม่มีกรอบ'} · "
+              f"เปิดกฎ: {[(d['label'].split('_', 1)[1], round(d['score'], 3)) for d in on6] or 'ไม่มีกรอบ'}",
+              "v6: ชุดหมุน 0.8823 → 0.8910 · float16 ชุดหมุน 0.8577 → 0.8662 · CV 0.8264 → 0.8313 · ชุดฝึกเท่าเดิม 0.8939"],
+    "table": None}
+put_after("t48", new_shoulder)
+
+
 for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)
