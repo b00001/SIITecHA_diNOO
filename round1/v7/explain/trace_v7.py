@@ -16,7 +16,7 @@ FN = "script.py"
 SRC = open(V7 + "script.py", encoding="utf-8").read()
 LINES = SRC.splitlines()
 SAMPLES = pickle.load(open(f"{WORK}/explain_samples.pkl", "rb"))   # from samples_dino7.py
-ORDER = ["bent", "color", "flip", "crack", "print", "good", "small", "hole", "scratch"]
+ORDER = ["bent", "color", "flip", "crack", "print", "good", "small", "hole", "scratch", "line", "polar", "fissure"]
 
 # ---------------------------------------------------------------- source structure
 tree = ast.parse(SRC)
