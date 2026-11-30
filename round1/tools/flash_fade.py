@@ -103,18 +103,26 @@ grnd = random.Random(9)
 TITLE_FONT = ImageFont.truetype(FONT_B, 140)
 
 
-# Glitch: a Conway's Game of Life on a coarse pixel grid. Lightweight spaceships start at 1/7, 1/4, 3/5 and 2/3 of the
-# screen width and travel right; every live cell recolours the block of picture under it (HSV false colour or swapped
+# Glitch: a Conway's Game of Life on a grid locked to the tiles (each tile = SUB x SUB blocks, gaps never touched).
+# Lightweight spaceships start at 1/7, 1/4, 3/5, 2/3 (and more) of the wall's width and travel right, and a new one
+# enters from the left every 15 frames; every live block recolours that part of its tile (HSV false colour or swapped
 # channels). The title is drawn on top afterwards, so it stays clean.
-CELL = 40
-GW, GH = W // CELL, H // CELL
+SUB = 8
+GW, GH = COLS * SUB, ROWS * SUB
 LWSS_RIGHT = [(0, 0), (3, 0), (4, 1), (0, 2), (4, 2), (1, 3), (2, 3), (3, 3), (4, 3)]   # (x, y), moves +x at c/2
+lrnd = random.Random(12)
 life = np.zeros((GH, GW), bool)
-for fx, row in ((1 / 7, 3), (1 / 4, 16), (3 / 5, 8), (2 / 3, 20)):
-    x0 = int(GW * fx)
+
+
+def add_ship(g, x0, row):
     for dx, dy in LWSS_RIGHT:
-        life[row + dy, x0 + dx] = True
-cell_kind = np.random.default_rng(4).integers(0, 2, (GH, GW))     # which recolour each block uses
+        if 0 <= x0 + dx < GW and 0 <= row + dy < GH:
+            g[row + dy, x0 + dx] = True
+
+
+for fx in (1 / 7, 1 / 4, 3 / 5, 2 / 3, 1 / 10, 2 / 5, 1 / 2, 4 / 5, 1 / 3, 5 / 7, 6 / 7, 3 / 7):
+    add_ship(life, int(GW * fx), lrnd.randint(0, GH - 4))
+cell_kind = np.random.default_rng(4).integers(0, 2, (GH, GW))
 
 
 def life_step(g):
@@ -124,13 +132,22 @@ def life_step(g):
     return g
 
 
-def glitch_life(c, g):
+def glitch_life(c, g, z):
+    """Recolour every live block inside its own tile at the current zoom z."""
     arr = np.asarray(c).copy()
     hsv = cv2.cvtColor(arr, cv2.COLOR_RGB2HSV)
     swap = arr[..., [2, 0, 1]]
+    size, step = TILE * z, (TILE + GAP) * z
     for gy, gx in zip(*np.nonzero(g)):
-        ys, xs = slice(gy * CELL, (gy + 1) * CELL), slice(gx * CELL, (gx + 1) * CELL)
-        arr[ys, xs] = hsv[ys, xs] if cell_kind[gy, gx] else swap[ys, xs]
+        tc, tr = gx // SUB, gy // SUB
+        left = W / 2 + (tc - COLS // 2) * step - size / 2
+        top = H / 2 + (tr - ROWS // 2) * step - size / 2
+        x0, x1 = int(left + (gx % SUB) * size / SUB), int(left + (gx % SUB + 1) * size / SUB)
+        y0, y1 = int(top + (gy % SUB) * size / SUB), int(top + (gy % SUB + 1) * size / SUB)
+        x0, x1, y0, y1 = max(0, x0), min(W, x1), max(0, y0), min(H, y1)
+        if x1 > x0 and y1 > y0:
+            src = hsv if cell_kind[gy, gx] else swap
+            arr[y0:y1, x0:x1] = src[y0:y1, x0:x1]
     return Image.fromarray(arr)
 
 
@@ -178,7 +195,9 @@ for fr in range(TOTAL):
         if fr >= TITLE:
             if (fr - TITLE) % 2 == 0 and fr > TITLE:
                 life = life_step(life)
-            c = title_text(glitch_life(c, life), fr - TITLE)
+            if (fr - TITLE) % 15 == 0:
+                add_ship(life, 0, lrnd.randint(0, GH - 4))
+            c = title_text(glitch_life(c, life, z), fr - TITLE)
     proc.stdin.write(c.tobytes())
 proc.stdin.close(); proc.wait()
 print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s; {len(flicker)} of {len(cells)} tiles keep flickering; life glitch from 1/7, 1/4, 3/5, 2/3")
