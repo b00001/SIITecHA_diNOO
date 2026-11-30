@@ -8,7 +8,7 @@ CSV, OUT = sys.argv[1], sys.argv[2]
 LAST = float(sys.argv[3]) if len(sys.argv) > 3 else 0.946
 W, H, FPS, DRAW_S, HOLD_S = 1920, 1080, 30, 3.0, 2.0
 f = lambda s, b=False: ImageFont.truetype("C:/Windows/Fonts/" + ("leelawdb.ttf" if b else "LeelawUI.ttf"), s)
-BG, GRID, MUTED, ORANGE = (16, 20, 26), (40, 48, 58), (140, 152, 166), (255, 159, 67)
+BG, GRID, MUTED, ORANGE = (16, 20, 26), (52, 61, 73), (222, 228, 236), (255, 159, 67)
 
 rows = [r for r in csv.DictReader(open(CSV, encoding="utf-8-sig")) if "cleanup" not in r["version"]]
 names = [r["version"].replace("ตั้งต้น (ร่างของผู้จัด)", "ร่างตั้งต้น").replace("v7 / v7_clean", "v7").replace("DINO-", "D-")
@@ -16,7 +16,7 @@ names = [r["version"].replace("ตั้งต้น (ร่างของผ�
 vals = [float(r["train"]) for r in rows]
 vals[-1] = LAST                                         # DINO-VIII v3 as scored on Colab
 N = len(vals)
-L, R, T, B = 140, 150, 70, 150
+L, R, T, B = 170, 150, 60, 190
 PW, PH = W - L - R, H - T - B
 pts = [(L + PW * i / (N - 1), T + PH * (1 - v)) for i, v in enumerate(vals)]
 seg = [math.dist(pts[i], pts[i + 1]) for i in range(N - 1)]
@@ -28,9 +28,11 @@ def base():
     for k in range(11):
         v = k / 10; y = T + PH * (1 - v)
         d.line([(L, y), (W - R, y)], fill=GRID, width=1)
-        d.text((L - 18, y), f"{v:.3f}", font=f(24), fill=MUTED, anchor="rm")
-    for (x, _), n in zip(pts, names):
-        d.text((x, T + PH + 20), n, font=f(19), fill=MUTED, anchor="mt")
+        d.text((L - 20, y), f"{v:.3f}", font=f(34, True), fill=MUTED, anchor="rm")
+    for i, ((x, _), n) in enumerate(zip(pts, names)):          # two staggered rows so the larger labels fit
+        y = T + PH + 22 + (44 if i % 2 else 0)
+        d.line([(x, T + PH), (x, y - 4)], fill=GRID, width=2)
+        d.text((x, y), n, font=f(30, True), fill=MUTED, anchor="mt")
     return img
 
 
