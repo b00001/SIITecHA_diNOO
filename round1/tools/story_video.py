@@ -87,13 +87,11 @@ def text_fit(d, xy, text, font, fill, max_w, anchor="la", scene=""):
 
 
 def headline(d, sf, label, title, sub=None):
-    """Scene title in the opening's style: small orange label, big white title sliding in."""
-    u = ease(sf / 14)
-    d.text((80 - 40 * (1 - u), 56), label, font=fnt(30, True), fill=YELLOW + (int(255 * u),))
-    text_fit(d, (80 - 60 * (1 - u), 96), title, fnt(58, True), WHITE + (int(255 * u),), W - 160, scene=label)
+    """Scene title: one big line, and one plain line under it when needed."""
+    u = ease(sf / 8)
+    text_fit(d, (80, 60), title, fnt(66, True), WHITE + (int(255 * u),), W - 160, scene=label)
     if sub:
-        u2 = ease((sf - 8) / 14)
-        text_fit(d, (80, 176), sub, fnt(30), MUTED + (int(255 * u2),), W - 160, scene=label)
+        text_fit(d, (80, 150), sub, fnt(36), MUTED + (int(255 * ease((sf - 6) / 8)),), W - 160, scene=label)
 
 
 # ---- data -----------------------------------------------------------------------------------------------------------
@@ -183,14 +181,17 @@ def example_for(part, cls):
 
 
 EXAMPLES = {p: [(c, example_for(p, c)) for c in cs] for p, cs in CLASSES.items()}
+N_NORMAL = sum(1 for f in FILES if not labels[f]["boxes"])
+SMALL = min(((b["box"][2] - b["box"][0]) * (b["box"][3] - b["box"][1]) / (labels[f]["width"] * labels[f]["height"]), f, b["box"])
+            for f in FILES for b in labels[f]["boxes"])
 N_PART = {p: sum(1 for f in FILES if labels[f]["category"] == p) for p in CLASSES}
 TS, TG = 206, 34
 
 
 def scene_data(j):
     c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    headline(d, j, "ข้อมูล", f"ชิ้นงาน {len(CLASSES)} แบบ · ตำหนิ {sum(map(len, CLASSES.values()))} แบบ",
-             f"ชุดฝึก {len(FILES)} ภาพ (ขวด {N_PART['bottle']} · เฮเซลนัท {N_PART['hazelnut']} · น็อต {N_PART['metal_nut']}) ภาพปกติไม่มีกรอบเลย")
+    headline(d, j, "ข้อมูล", f"ตำหนิ {sum(map(len, CLASSES.values()))} แบบ บนชิ้นงาน {len(CLASSES)} แบบ",
+             f"ชุดฝึก {len(FILES)} ภาพ ในนั้น {N_NORMAL} ภาพเป็นของดีที่ต้องไม่มีกรอบเลย")
     x_lab = 90
     for r_, (p, items) in enumerate(EXAMPLES.items()):
         y0 = 232 + r_ * (TS + 64)
@@ -214,12 +215,12 @@ def scene_data(j):
             text_fit(d, (x0 + TS / 2, y0 + TS + 10), TH[cls], fnt(28, True), WHITE + (int(255 * u),), TS + TG, "ma", "data")
     if j > 350:                                           # the smallest defect: the one a person misses
         c = Image.blend(c, Image.new("RGB", (W, H), BG), 0.45 * ease((j - 350) / 20)); d = ImageDraw.Draw(c, "RGBA")
-        f = EXAMPLES["bottle"][1][1]
+        f = SMALL[1]
         x0, y0 = 400 + 1 * (TS + TG), 232
         u = ease((j - 350) / 20)
         big = 560
         crop = photo(f)
-        b = labels[f]["boxes"][0]["box"]; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; half = max(b[2] - b[0], b[3] - b[1]) * 1.3
+        b = SMALL[2]; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; half = max(b[2] - b[0], b[3] - b[1]) * 1.3
         half = min(half, cx, cy, crop.width - cx, crop.height - cy)        # stay inside the picture
         z = crop.crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half))).resize((big, big), Image.LANCZOS)
         zx, zy = W - big - 90, 300
@@ -228,7 +229,7 @@ def scene_data(j):
         d = ImageDraw.Draw(c, "RGBA")
         d.line([(x0 + TS, y0), (zx, zy)], fill=YELLOW + (int(200 * u),), width=3)
         d.line([(x0 + TS, y0 + TS), (zx, zy + big)], fill=YELLOW + (int(200 * u),), width=3)
-        d.text((zx + big / 2, zy + big + 30), "บางจุดเล็กจนตาคนยังพลาด", font=fnt(34, True), fill=YELLOW + (int(255 * u),), anchor="ma")
+        d.text((zx + big / 2, zy + big + 30), f"ตำหนิที่เล็กที่สุด {SMALL[0] * 100:.2f}% ของภาพ", font=fnt(38, True), fill=YELLOW + (int(255 * u),), anchor="ma")
     return c
 
 
@@ -250,7 +251,7 @@ def ver_at(j):
 
 def scene_f1(j):
     c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    headline(d, j, "จากร่างตั้งต้นถึง DINO-VIII v3", "เส้นทาง F1 บนชุดฝึก")
+    headline(d, j, "f1", f"F1 บนชุดฝึก จาก {vals[0]:.3f} ถึง {vals[-1]:.3f}")
     v = ver_at(j); i0 = int(v); fr_ = v - i0
     f_now = vals[i0] + (vals[min(i0 + 1, len(vals) - 1)] - vals[i0]) * fr_
     n_green = int(round(len(good_final) * f_now / vals[-1]))
@@ -422,14 +423,14 @@ I1 = [photo(I1_FILE).resize((IP, IP), Image.LANCZOS), Image.fromarray(np.rot90(i
 SIG = []
 f_ = EXAMPLES["hazelnut"][3][1]; im_ = np.asarray(photo(f_))
 hsv = cv2.cvtColor(im_, cv2.COLOR_RGB2HSV); shell = ns["cached"](ns["shell_mask"], im_) > 0
-SIG.append(("ตัวพิมพ์", "พิกเซลขาวบนเปลือก", f_, (hsv[..., 1] < 60) & (hsv[..., 2] > 170) & shell, (255, 255, 255)))
+SIG.append(("ตัวพิมพ์", "พิกเซลสีขาวบนเปลือก", f_, (hsv[..., 1] < 60) & (hsv[..., 2] > 170) & shell, (255, 255, 255)))
 f_ = "train_0089.jpg"; im_ = np.asarray(photo(f_)); m_ = np.zeros(im_.shape[:2], np.uint8)
 for sp in ns["hole_spots"](im_, ns["HOLE_SPOT_DELTA"]):
     cv2.circle(m_, (int(sp[0]), int(sp[1])), int(max(8, sp[2] * 1.4)), 1, max(4, im_.shape[1] // 120))
 SIG.append(("รูเจาะ", "จุดมืดทรงกลม", f_, m_ > 0, (255, 90, 90)))
 f_ = EXAMPLES["hazelnut"][0][1]; im_ = np.asarray(photo(f_))
 SIG.append(("รอยแตก", "เนื้อในสีมืดที่เผยออก", f_, cv2.resize(ns["dark_map"](im_, ns["DARK_DELTA"]), im_.shape[1::-1]) > 0, (90, 200, 255)))
-SIG.append(("น็อตคว่ำ", "ผิวเรียบ ไม่มีลายกลึง", N_FLIP, None, None))
+SIG.append(("น็อตคว่ำ", "ผิวเรียบกว่าด้านหน้า", N_FLIP, None, None))
 SP_ = 380
 SIG_IM = []
 for lab_, cap_, f_, m_, col_ in SIG:
@@ -452,13 +453,13 @@ TT_BOX = max((d for d in b_ds if d["label"] == TT_C), key=lambda d: d["score"])
 TT_ANOM = ns["box_anomaly"](b_ev["anomaly"], TT_BOX["box"], b_img.shape[1], b_img.shape[0])
 # idea 4: never tune on the test
 I4 = photo(N_GOOD).resize((420, 420), Image.LANCZOS)
-SETS4 = [("ปรับค่า", f"ชุดฝึก {len(FILES)} ภาพ", ORANGE), ("ตรวจ", f"ชุดหมุน/กลับด้าน {N_ROT} ภาพ", BLUE),
-         ("ตรวจ", "ความละเอียด fp16 แบบ Colab T4", BLUE), ("ตรวจ", "cross-validation (แบ่งชุดฝึกสลับกัน)", BLUE),
+SETS4 = [("ปรับค่า", f"ชุดฝึก {len(FILES)} ภาพ", ORANGE), ("ตรวจ", f"ชุดหมุนและกลับด้าน {N_ROT} ภาพ", BLUE),
+         ("ตรวจ", "ตัวเลข fp16 แบบการ์ดจอ T4 ของ Colab", BLUE), ("ตรวจ", "cross-validation บนชุดฝึก", BLUE),
          ("ด่านสุดท้าย", f"ชุดทดสอบเพิ่ม {N_VAR} ภาพ ไม่เคยใช้ปรับค่า", YELLOW)]
-IDEAS = [("แนวคิด 1/4", "เทียบกับตัวเอง", "ชิ้นงานสมมาตร: ส่วนที่ไม่เหมือนตัวเองคือจุดเสีย ไม่ต้องเทรนโมเดล"),
-         ("แนวคิด 2/4", "ตำหนิแต่ละแบบมีลายเซ็น", "เขียน OpenCV หาหลักฐานเฉพาะแบบ แทนการเชื่อคะแนนอย่างเดียว"),
-         ("แนวคิด 3/4", "เกณฑ์สองชั้น", "คะแนนก้ำกึ่งไม่ตัดทิ้งทันที ให้หลักฐานจากภาพเป็นคนตัดสิน"),
-         ("แนวคิด 4/4", "กันจำข้อสอบ", "ปรับค่าบนชุดฝึก แต่ต้องไม่ตกบนภาพที่หมุน ภาพแปลง และภาพที่ไม่เคยเห็น")]
+IDEAS = [("ideas", "1  เทียบชิ้นงานกับตัวเอง", "หมุนน็อต 90° แล้วลบกัน ส่วนที่ต่างคือจุดเสีย ไม่ต้องเทรนโมเดล"),
+         ("ideas", "2  ตำหนิแต่ละแบบมีหลักฐานที่วัดได้", "OpenCV วัดหลักฐานของแต่ละแบบ แทนการเชื่อคะแนนอย่างเดียว"),
+         ("ideas", "3  เกณฑ์สองชั้น", "กรอบที่คะแนนก้ำกึ่งจะเก็บไว้ เมื่อภาพตรงนั้นผิดปกติชัด"),
+         ("ideas", "4  ทดสอบกับภาพที่ไม่เคยใช้ปรับค่า", "ทุกการเปลี่ยนต้องไม่ทำให้ชุดไหนตก")]
 IDEA_LEN = 225
 
 
@@ -474,8 +475,6 @@ def scene_ideas(j):
     k = min(3, j // IDEA_LEN); q = j - k * IDEA_LEN
     lab, title, sub = IDEAS[k]
     headline(d, q, lab, title, sub)
-    for n in range(4):                                    # four dots: which idea this is
-        d.ellipse([W - 260 + n * 46, 70, W - 236 + n * 46, 94], fill=YELLOW if n == k else ((90, 98, 110) if n > k else GREEN))
     if k == 0:
         caps = ["ภาพ", "ตัวเองที่หมุน 90°", "ส่วนที่ไม่เหมือนกัน = ผิดปกติ"]
         x0 = (W - (3 * IP + 2 * 120)) / 2
@@ -490,7 +489,7 @@ def scene_ideas(j):
             if n:
                 arrow(d, x - 100, y + IP / 2, x - 30, YELLOW, ease((q - n * 30) / 12))
         if q > 120:
-            d.text((W / 2, 900), "ขวดใช้หลักเดียวกัน: คลี่เป็นแถบ แล้วเทียบแต่ละวงกับตัวเองรอบวง", font=fnt(34), fill=YELLOW + (int(255 * ease((q - 120) / 15)),), anchor="ma")
+            d.text((W / 2, 900), "ขวดใช้หลักเดียวกัน โดยเทียบแต่ละวงของขวดกับตัวเองรอบวง", font=fnt(34), fill=YELLOW + (int(255 * ease((q - 120) / 15)),), anchor="ma")
     elif k == 1:
         x0 = (W - (4 * SP_ + 3 * 50)) / 2
         for n, ((lab_, cap_, *_), (base_, over_)) in enumerate(zip(SIG, SIG_IM)):
@@ -539,7 +538,7 @@ def scene_ideas(j):
             d.line([(tx, gy + 44), (tx, gy + 106)], fill=WHITE, width=5)
             d.text((gx + gw + 30, gy + 75), f"{TT_ANOM * u:.1f}", font=fnt(48, True), fill=GREEN if TT_ANOM >= TT_AN else RED, anchor="lm")
             if q > 150:
-                d.text((W / 2, gy + 140), "ผิดปกติชัด จึงเก็บกรอบนี้ไว้ แม้คะแนนไม่ถึงเกณฑ์ปกติ", font=fnt(36, True),
+                d.text((W / 2, gy + 140), f"{TT_ANOM:.1f} ≥ {TT_AN:g} จึงเก็บกรอบนี้", font=fnt(40, True),
                        fill=GREEN + (int(255 * ease((q - 150) / 14)),), anchor="ma")
     else:
         ang = 90 * ease((q - 20) / 40) + 90 * ease((q - 90) / 40)
@@ -554,11 +553,11 @@ def scene_ideas(j):
             if u <= 0:
                 continue
             x = 700 + 60 * (1 - min(1, u)); y = 290 + n * 118
-            d.rounded_rectangle([x, y, x + 1100, y + 96], 18, fill=(22, 27, 35), outline=col_ + (int(255 * min(1, u)),), width=3)
-            d.text((x + 30, y + 48), tag, font=fnt(32, True), fill=col_, anchor="lm")
-            text_fit(d, (x + 240, y + 48), txt, fnt(34), WHITE, 840, "lm", "ideas")
+            d.line([(x, y + 96), (x + 1100, y + 96)], fill=(40, 46, 56), width=2)
+            d.text((x, y + 48), tag, font=fnt(34, True), fill=col_, anchor="lm")
+            text_fit(d, (x + 240, y + 48), txt, fnt(36), WHITE, 840, "lm", "ideas")
         if q > 120:
-            d.text((700, 905), "การเปลี่ยนไหนทำให้ชุดใดตก ไม่รับการเปลี่ยนนั้น", font=fnt(34, True), fill=YELLOW + (int(255 * ease((q - 120) / 14)),))
+            d.text((700, 905), "ถ้าชุดไหนตก ไม่รับการเปลี่ยนนั้น", font=fnt(34, True), fill=YELLOW + (int(255 * ease((q - 120) / 14)),))
     return c
 
 
@@ -568,32 +567,90 @@ RES = [("ชุดฝึก", "train"), ("ชุดหมุน/กลับด�
 
 def scene_results(j):
     c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    headline(d, j, "ผลลัพธ์", f"{final['version']} · F1 ทุกชุด")
-    cw, gap = 330, 28
-    x0 = (W - (len(RES) * cw + (len(RES) - 1) * gap)) / 2
+    headline(d, j, "results", f"{final['version']} ได้ F1 เกิน 0.94 บนชุดฝึก ชุดหมุน และ fp16")
+    cw = (W - 160) / len(RES)
     for k, (name, key) in enumerate(RES):
-        u = back((j - 20 - k * 8) / 16)
+        u = ease((j - 10 - k * 6) / 10)
         if u <= 0:
             continue
-        val = float(final[key]); cnt = val * ease((j - 30 - k * 8) / 50)
-        x = x0 + k * (cw + gap); y = 280 + 40 * (1 - min(1, u))
-        d.rounded_rectangle([x, y, x + cw, y + 300], 22, fill=CARD)
-        text_fit(d, (x + cw / 2, y + 30), name, fnt(30, True), INK, cw - 30, "ma", "results")
-        d.text((x + cw / 2, y + 150), f"{cnt:.3f}", font=fnt(82, True), fill=(18, 150, 92) if cnt >= 0.94 else INK, anchor="mm")
-        bx0, bx1, by = x + 30, x + cw - 30, y + 240
-        d.rounded_rectangle([bx0, by, bx1, by + 18], 9, fill=(205, 211, 220))
-        d.rounded_rectangle([bx0, by, bx0 + max(18, (bx1 - bx0) * cnt), by + 18], 9, fill=(18, 150, 92) if cnt >= 0.94 else BLUE)
-        tx = bx0 + (bx1 - bx0) * 0.94
-        d.line([(tx, by - 10), (tx, by + 28)], fill=INK, width=4)
-    if j > 110:
-        d.text((W / 2, 625), "ขีดดำ = 0.94 เป้าของทีม · ชุดฝึก ชุดหมุน และ fp16 ผ่านทุกชุด", font=fnt(28), fill=MUTED, anchor="mm")
-    if j > 170:                                           # the set that was never used for tuning
-        u = back((j - 170) / 18); cnt = float(final["var_test"]) * ease((j - 180) / 40)
-        box_ = [W / 2 - 620, 700 + 30 * (1 - min(1, u)), W / 2 + 620, 930 + 30 * (1 - min(1, u))]
-        d.rounded_rectangle(box_, 26, outline=YELLOW + (int(255 * min(1, u)),), width=6, fill=(22, 27, 35))
-        d.text((box_[0] + 50, box_[1] + 40), "ชุดทดสอบที่ไม่เคยใช้ปรับค่าเลย", font=fnt(42, True), fill=WHITE)
-        d.text((box_[0] + 50, box_[1] + 110), f"ภาพแปลงใหม่ {N_VAR} ภาพ (แสง สี มุม ขนาด)", font=fnt(32), fill=MUTED)
-        d.text((box_[2] - 50, (box_[1] + box_[3]) / 2), f"{cnt:.3f}", font=fnt(110, True), fill=YELLOW, anchor="rm")
+        val = float(final[key]); cnt = val * ease((j - 12 - k * 6) / 30)
+        x = 80 + k * cw + cw / 2
+        d.text((x, 420), f"{cnt:.3f}", font=fnt(104, True), fill=(GREEN if val >= 0.94 else WHITE) + (int(255 * u),), anchor="mm")
+        text_fit(d, (x, 500), name, fnt(34), MUTED + (int(255 * u),), cw - 20, "ma", "results")
+    if j > 150:
+        u = ease((j - 150) / 12); cnt = float(final["var_test"]) * ease((j - 150) / 30)
+        d.line([(80, 640), (W - 80, 640)], fill=(40, 46, 56), width=2)
+        d.text((80, 700), "ชุดทดสอบที่ไม่เคยใช้ปรับค่าเลย", font=fnt(48, True), fill=WHITE + (int(255 * u),))
+        d.text((80, 775), f"ภาพแปลงใหม่ {N_VAR} ภาพ (แสง สี มุม ขนาด)", font=fnt(34), fill=MUTED + (int(255 * u),))
+        d.text((W - 80, 740), f"{cnt:.3f}", font=fnt(130, True), fill=YELLOW + (int(255 * u),), anchor="rm")
+    return c
+
+
+# ---- scene 6b: what this can be used for next ---------------------------------------------------------------------------
+CPU = "Intel Core i5-10300H"
+MS_MEDIAN, MS_P90 = 107, 298                          # my_filter on the 178 training pictures, measured on this CPU
+NEXT_LEN = 200
+
+
+def box_flow(d, x, y, labels_, u, hi=None):
+    """A row of plain boxes joined by drawn arrows (the UI font has no arrow glyph)."""
+    bw, gap = 300, 90
+    for n, lab_ in enumerate(labels_):
+        v = ease((u - n * 0.15) / 0.3)
+        if v <= 0:
+            continue
+        bx = x + n * (bw + gap)
+        col_ = YELLOW if n == hi else WHITE
+        d.rectangle([bx, y, bx + bw, y + 130], outline=col_ + (int(255 * v),), width=4)
+        d.text((bx + bw / 2, y + 65), lab_, font=fnt(40, True), fill=col_ + (int(255 * v),), anchor="mm")
+        if n:
+            arrow(d, bx - gap + 10, y + 65, bx - 30, MUTED, v)
+
+
+def scene_next(j):
+    c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
+    k = min(2, j // NEXT_LEN); q = j - k * NEXT_LEN
+    if k == 0:
+        headline(d, q, "next", "ใช้งานต่อ 1  ต่อท้ายกล้องบนสายการผลิต", "my_filter ไม่ใช้ GPU และไม่ต้องเทรน")
+        box_flow(d, 150, 380, ["กล้อง", "OWLv2", "my_filter", "ผ่าน / คัดออก"], q / 60, hi=2)
+        if q > 70:
+            u = ease((q - 70) / 14)
+            d.text((150, 640), f"{MS_MEDIAN} ms", font=fnt(130, True), fill=YELLOW + (int(255 * u),))
+            d.text((150, 800), f"ต่อภาพ (ค่ากลาง) บน CPU โน้ตบุ๊ก {CPU} · 90% ของภาพเสร็จภายใน {MS_P90} ms",
+                   font=fnt(34), fill=WHITE + (int(255 * u),))
+    elif k == 1:
+        headline(d, q, "next", "ใช้งานต่อ 2  ชิ้นงานใหม่ไม่ต้องเทรนโมเดล", "เขียนหลักฐานของชิ้นงานนั้นด้วย OpenCV แล้วปรับเกณฑ์บนภาพตัวอย่าง")
+        ts_ = 300
+        for n, p_ in enumerate(["bottle", "hazelnut", "metal_nut"]):
+            u = ease((q - 10 - n * 8) / 12)
+            if u <= 0:
+                continue
+            f_ = next(f for f in FILES if labels[f]["category"] == p_ and not labels[f]["boxes"])
+            x = 150 + n * (ts_ + 60)
+            c.paste(Image.blend(Image.new("RGB", (ts_, ts_), BG), thumb(f_, ts_), u), (x, 330))
+            d = ImageDraw.Draw(c, "RGBA")
+            d.text((x + ts_ / 2, 330 + ts_ + 20), f"{PART[p_]} {N_PART[p_]} ภาพ", font=fnt(34, True), fill=WHITE + (int(255 * u),), anchor="ma")
+        if q > 50:
+            u = ease((q - 50) / 12)
+            x = 150 + 3 * (ts_ + 60)
+            dashed(d, [x, 330, x + ts_, 330 + ts_], YELLOW + (int(255 * u),), 4, 18)
+            d.text((x + ts_ / 2, 330 + ts_ / 2), "ชิ้นงานใหม่", font=fnt(40, True), fill=YELLOW + (int(255 * u),), anchor="mm")
+            d.text((x + ts_ / 2, 330 + ts_ + 20), "ภาพตัวอย่างหลักสิบ", font=fnt(34, True), fill=YELLOW + (int(255 * u),), anchor="ma")
+        if q > 90:
+            d.text((150, 820), "ชุดฝึกของเราใช้ 49 ถึง 74 ภาพต่อชิ้นงาน", font=fnt(38), fill=WHITE + (int(255 * ease((q - 90) / 12)),))
+    else:
+        headline(d, q, "next", "ใช้งานต่อ 3  ทุกกรอบบอกเหตุผลได้", "คนคุมสายการผลิตเห็นว่าทำไมเก็บ ทำไมตัด")
+        bx = photo("train_0082.jpg").resize((560, 560), Image.LANCZOS)
+        c.paste(bx, (150, 300)); d = ImageDraw.Draw(c, "RGBA")
+        sk = 560 / photo("train_0082.jpg").width
+        bb = TT_BOX["box"]
+        d.rectangle([150 + bb[0] * sk, 300 + bb[1] * sk, 150 + bb[2] * sk, 300 + bb[3] * sk], outline=GREEN, width=6)
+        lines = [(f"ปากบิ่นเล็ก คะแนน {TT_BOX['score']:.3f}", WHITE), (f"ต่ำกว่าเกณฑ์ปกติ {TT_T:.3f}", MUTED),
+                 (f"ผิดปกติ {TT_ANOM:.1f} ≥ {TT_AN:g}", MUTED), ("ขนาดและตำแหน่งตรงกับปากบิ่น", MUTED), ("เก็บ", GREEN)]
+        for n, (ln, col_) in enumerate(lines):
+            u = ease((q - 15 - n * 14) / 10)
+            if u > 0:
+                d.text((800 + 30 * (1 - u), 330 + n * 100), ln, font=fnt(48 if n in (0, 4) else 40, n in (0, 4)), fill=col_ + (int(255 * u),))
     return c
 
 
@@ -626,64 +683,30 @@ def scene_close(j):
     return c
 
 
-# ---- the presenter layout: content at 80 %, the speaker's camera top right, chapters along the bottom ---------------------
+# ---- the presenter layout: content at 80 % on the left, the speaker's camera slot on the right ---------------------
 CS = 0.8
 CW, CH = int(W * CS), int(H * CS)                         # 1536 x 864
-C0 = (24, 24)
-COLX0, COLX1 = C0[0] + CW + 24, W - 24                    # right column 1584..1896
-CAM = (COLX0, 24, COLX1, 24 + 416)                        # speaker camera slot, 312 x 416 (3:4)
-NOTE = (COLX0, CAM[3] + 24, COLX1, C0[1] + CH)
-BAR = (24, C0[1] + CH + 24, W - 24, H - 24)
-CHAPTERS = [("data", "ข้อมูล"), ("ideas", "แนวคิด"), ("f1", "เส้นทาง F1"), ("bottle", "ขวด"), ("hazelnut", "เฮเซลนัท"),
-            ("nut", "น็อต"), ("results", "ผลลัพธ์")]
-POINT = {"ideas": ["ไม่เทรนโมเดล", "ให้ภาพ", "เป็นหลักฐานเอง"],
-         "data": [f"ตำหนิ {sum(map(len, CLASSES.values()))} แบบ", "บางจุดเล็กมาก", "จนตาคนยังพลาด"],
-         "f1": ["ชุดฝึก", f"จาก {vals[0]:.3f}", f"ถึง {vals[-1]:.3f}"],
-         "bottle": ["คลี่ขวดออก", "หาวงที่ไม่เหมือน", "วงเดียวกัน"],
-         "hazelnut": ["คะแนนต่ำ", "แต่หลักฐาน", "จากภาพบอกว่า", "เป็นรูจริง"],
-         "nut": [f"ผิวเรียบกว่า {FLIP_T}", "แปลว่าวางคว่ำ"],
-         "results": ["ทุกชุด ≥ 0.94", "ชุดที่ไม่เคยเห็น", f"{float(final['var_test']):.3f}"]}
+C0 = (24, (H - CH) // 2)
+CAM = (C0[0] + CW + 24, C0[1], W - 24, C0[1] + 416)       # speaker camera slot, 312 x 416 (3:4)
+FRAMED = {"data", "ideas", "f1", "bottle", "hazelnut", "nut", "results", "next"}
 
 
-def framed(content, name, j, n, t_all, t0, t1):
-    """Content scaled into the left, the camera slot and the scene's point on the right, chapter bar below."""
+def framed(content):
     c = Image.new("RGB", (W, H), BG)
     c.paste(content.resize((CW, CH), Image.LANCZOS), C0)
-    d = ImageDraw.Draw(c, "RGBA")
-    d.rectangle([C0[0] - 1, C0[1] - 1, C0[0] + CW, C0[1] + CH], outline=(40, 46, 56), width=1)
-    # camera slot: left empty (dark) for the speaker; a thin frame shows where it goes
-    d.rounded_rectangle(CAM, 18, fill=(18, 22, 28), outline=(60, 68, 80), width=2)
-    d.text(((CAM[0] + CAM[2]) / 2, (CAM[1] + CAM[3]) / 2), "กล้องผู้พูด", font=fnt(26), fill=(70, 78, 90), anchor="mm")
-    # the one point of this scene
-    d.rounded_rectangle(NOTE, 18, fill=(22, 27, 35))
-    u = ease((j - 10) / 20)
-    d.text((NOTE[0] + 24, NOTE[1] + 22), "ประเด็น", font=fnt(24, True), fill=YELLOW + (int(255 * u),))
-    y = NOTE[1] + 70
-    for ln in POINT[name]:
-        if y + 46 > NOTE[3] - 10 or d.textlength(ln, font=fnt(34, True)) > NOTE[2] - NOTE[0] - 40:
-            OVERFLOW.append((name, ln))
-        d.text((NOTE[0] + 24, y), ln, font=fnt(34, True), fill=WHITE + (int(255 * u),)); y += 48
-    # chapter bar: one segment per chapter, sized by its length, the current one filling up
-    x0, y0, x1, y1 = BAR
-    span = [(k, lab, SPANS[k]) for k, lab in CHAPTERS]
-    tot = sum(b - a for _, _, (a, b) in span)
-    x = x0
-    for k, lab, (a, b) in span:
-        wseg = (x1 - x0 - 8 * (len(span) - 1)) * (b - a) / tot
-        done = 1.0 if t_all >= b else (0.0 if t_all < a else (t_all - a) / (b - a))
-        d.rounded_rectangle([x, y0 + 60, x + wseg, y0 + 72], 6, fill=(40, 46, 56))
-        if done > 0:
-            d.rounded_rectangle([x, y0 + 60, x + max(12, wseg * done), y0 + 72], 6, fill=ORANGE if k == name else GREEN)
-        on = k == name
-        d.text((x + 4, y0 + 14), lab, font=fnt(28 if on else 24, on), fill=(WHITE if on else (GREEN if done >= 1 else MUTED)))
-        x += wseg + 8
+    ImageDraw.Draw(c).rectangle(CAM, outline=(46, 52, 62), width=2)
     return c
 
 
-SCENES = [("opening", 420, Video(EXP / "flash_fade_tf.mp4")), ("data", 480, scene_data), ("ideas", 900, scene_ideas),
-          ("f1", 660, scene_f1), ("bottle", 720, Video(EXP / "story" / "s5a_bottle.mp4")),
-          ("hazelnut", 720, Video(EXP / "story" / "s5b_hazelnut.mp4")), ("nut", 720, scene_nut),
-          ("results", 420, scene_results), ("close", 360, scene_close)]
+def warp(fn, made_for, n):
+    """Play a scene written for made_for frames in n frames (faster, same animation)."""
+    return lambda j: fn(min(made_for - 1, int(j * made_for / n)))
+
+
+SCENES = [("opening", 420, Video(EXP / "flash_fade_tf.mp4")), ("data", 420, warp(scene_data, 480, 420)),
+          ("ideas", 720, warp(scene_ideas, 900, 720)), ("f1", 540, warp(scene_f1, 660, 540)), ("bottle", 660, Video(EXP / "story" / "s5a_bottle.mp4")),
+          ("hazelnut", 660, Video(EXP / "story" / "s5b_hazelnut.mp4")), ("nut", 660, warp(scene_nut, 720, 660)),
+          ("results", 420, scene_results), ("next", 600, scene_next), ("close", 300, warp(scene_close, 360, 300))]
 TOTAL = sum(n for _, n, _ in SCENES)
 assert TOTAL == 180 * FPS, TOTAL
 SPANS, t_ = {}, 0
@@ -697,9 +720,9 @@ for name, n, fn in SCENES:
     marks.append((name, fr / FPS))
     for j in range(n):
         im = fn(j)
-        if name in POINT:
-            im = framed(im, name, j, n, fr / FPS, *SPANS[name])
-        if last is not None and j < TRANS:
+        if name in FRAMED:
+            im = framed(im)
+        if name == "data" and j < TRANS:                 # one glitch cut out of the opening, then plain cuts
             im = transition(last, im, j)
         if SNAP and fr % 45 == 0:
             im.save(f"{SNAP}/{fr // FPS:03d}_{name}.jpg", quality=85)
@@ -708,5 +731,5 @@ for name, n, fn in SCENES:
     print(f"{name} done at {fr / FPS:.1f} s", flush=True)
 proc.stdin.close(); proc.wait()
 print("TEXT OVERFLOW:", OVERFLOW[:5] if OVERFLOW else "none")
-print(f"camera slot x {CAM[0]}-{CAM[2]}, y {CAM[1]}-{CAM[3]} ({CAM[2] - CAM[0]} x {CAM[3] - CAM[1]}) from {SPANS['data'][0]:.0f} s to {SPANS['results'][1]:.0f} s")
+print(f"camera slot x {CAM[0]}-{CAM[2]}, y {CAM[1]}-{CAM[3]} ({CAM[2] - CAM[0]} x {CAM[3] - CAM[1]}) from {SPANS['data'][0]:.0f} s to {SPANS['next'][1]:.0f} s")
 print(f"wrote {OUT}: {TOTAL / FPS:.0f} s; scenes at", ", ".join(f"{n} {t:.0f}s" for n, t in marks))

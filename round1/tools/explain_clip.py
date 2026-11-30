@@ -202,7 +202,7 @@ def ease(t):
 
 SCENES = [("intro", 4), ("cands", 6), ("evidence", 10), ("check", 18), ("later", 14), ("result", 8)]
 if SHORT:
-    SCENES = [("cands", 3), ("evidence", 4.5), ("check", 7.5), ("later", 5), ("result", 4)]
+    SCENES = [("cands", 2.5), ("evidence", 4), ("check", 7), ("later", 4.5), ("result", 4)]
 starts, t = {}, 0
 for name, sec in SCENES:
     starts[name] = (t, t + int(sec * FPS)); t += int(sec * FPS)
@@ -301,7 +301,7 @@ if SHORT:                                                 # only the rules that 
                or (e[0] == "s7" and removed7) or (e[0] == "s71" and added71) or (e[0] == "p4" and pr is not None)]
     quiet = [EV_SHORT.get(e[0], e[0]) for e in EVENTS if e not in kept_ev]
     if quiet:                                             # the rules that changed nothing, named in one line
-        EVENTS = [("skip", "ตรวจกฎที่เหลือแล้ว (" + ", ".join(quiet) + "): ไม่มีกรอบไหนเปลี่ยน")] + kept_ev
+        EVENTS = [("skip", "กฎที่เหลือ (" + ", ".join(quiet) + ") ไม่เปลี่ยนกรอบไหน")] + kept_ev
         EV_SHORT["skip"] = "กฎอื่น"
         EV_COUNT["skip"] = len(flat(after7)) if part == "hazelnut" else len(flat(final_by))
     else:
@@ -403,6 +403,8 @@ PIPE = [("cands", "0", "OWLv2 เสนอ"), ("evidence", "2", "หลักฐ
 
 def pipeline(d, scene, sf):
     """Strip of my_filter's stages at the bottom of the panel; the current one is filled orange, finished ones green."""
+    if SHORT:                                             # the short cut sits in the pitch video, which keeps the screen plain
+        return PY + PIC - 20
     y0, y1 = PY + PIC - 92, PY + PIC - 18
     n = len(PIPE); gap = 30; cw = (RW - (n - 1) * gap) / n
     order = [p[0] for p in PIPE]
@@ -491,7 +493,8 @@ for fr in range(TOTAL):
     d.text((28, 26), f"my_filter · {example}" if SHORT else "my_filter(image, detections)", font=fnt(40, True), fill=INK)
     tu = ease(sf / 10)                                       # the step title slides in at each scene change
     d.text((28 - int(30 * (1 - tu)), 82), STEP_TITLE[scene], font=fnt(32, True), fill=ORANGE + (int(255 * tu),))
-    d.text((W - 28, 40), f"{FILE} · {part}", font=fnt(24), fill=MUTED, anchor="ra")
+    if not SHORT:
+        d.text((W - 28, 40), f"{FILE} · {part}", font=fnt(24), fill=MUTED, anchor="ra")
     d.rounded_rectangle([RX - 10, PY, W - 18, PY + PIC], 14, fill=PANEL)
     if scene == "intro":
         z = 1.0 + 0.05 * ease(t)                             # gentle push in on the picture
@@ -817,7 +820,8 @@ for fr in range(TOTAL):
             d.rounded_rectangle([RX + 316, yq + 8, RX + 316 + bw, yq + fh_ - 8], 8, fill=colq + (int(230 * uq),))
             d.text((RX + 328 + bw, yq + fh_ / 2), str(cnt), font=fnt(30, True), fill=colq + (int(255 * uq),), anchor="lm")
     d = ImageDraw.Draw(c)
-    d.rectangle([28, H - 30, 28 + (W - 56) * fr / TOTAL, H - 24], fill=ORANGE)
+    if not SHORT:
+        d.rectangle([28, H - 30, 28 + (W - 56) * fr / TOTAL, H - 24], fill=ORANGE)
     arr = np.asarray(c)
     if CLEAR or DARK:                                   # opaque: title card, picture, panel, and anything drawn outside them
         alpha = np.maximum(CARDS, np.where(np.abs(arr.astype(np.int16) - BG).sum(-1) > 6, 255, 0).astype(np.uint8))
