@@ -1,0 +1,223 @@
+<meta charset="utf-8">
+<title>ภาพทดสอบ DINO-VIII</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Inspection bench: summary strip, filter bar, then a contact sheet of every test picture with its boxes. */
+:root {
+  --bg: #eef0f2; --panel: #ffffff; --ink: #172026; --muted: #5d6973; --line: #d6dbe0;
+  --kept: #d96a0b; --wrong: #d0312d; --answer: #12895c; --accent: #1f5f8b; --accent-soft: rgba(31, 95, 139, .12);
+  --sans: "IBM Plex Sans Thai", "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161b; --panel: #192129; --ink: #e4e9ee; --muted: #93a0ab; --line: #2a343e;
+  --kept: #f39a3e; --wrong: #ff6b63; --answer: #3fcf93; --accent: #74b4e3; --accent-soft: rgba(116, 180, 227, .16); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11161b; --panel: #192129; --ink: #e4e9ee; --muted: #93a0ab; --line: #2a343e;
+  --kept: #f39a3e; --wrong: #ff6b63; --answer: #3fcf93; --accent: #74b4e3; --accent-soft: rgba(116, 180, 227, .16); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+h1 { margin: 0; font-size: 1.4rem; font-weight: 600; text-wrap: balance; }
+button, select { font: inherit; color: inherit; }
+button:focus-visible, select:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.sub { margin: 2px 0 0; color: var(--muted); max-width: 72ch; }
+.eyebrow { font-family: var(--mono); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.summary { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: baseline; }
+.big { font-family: var(--mono); font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big small { font-size: .8rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
+.vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; }
+.vrow { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: .82rem; align-items: center; }
+.vrow .bar { grid-column: 1 / -1; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.vrow .bar i { display: block; height: 100%; background: var(--accent); }
+.vrow b { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px);
+  z-index: 5; background: var(--bg); padding-block: 8px; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; background: none; padding: 5px 11px; cursor: pointer; font-size: .86rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 500; }
+select { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 5px 8px; font-size: .86rem; }
+.count { font-family: var(--mono); font-size: .82rem; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; min-width: 0; text-align: left; padding: 0; }
+.card.bad { border-color: var(--wrong); }
+.stage { position: relative; background: #000; }
+.stage img { display: block; width: 100%; height: auto; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.meta { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 3px; font-size: .78rem; min-width: 0; }
+.meta .top { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.meta .no { font-family: var(--mono); font-weight: 600; }
+.meta .var { color: var(--muted); font-family: var(--mono); font-size: .72rem; overflow-wrap: anywhere; }
+.chip { font-size: .7rem; border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.chip.ok { background: color-mix(in srgb, var(--answer) 18%, transparent); color: var(--answer); }
+.chip.no { background: color-mix(in srgb, var(--wrong) 16%, transparent); color: var(--wrong); }
+.boxes { color: var(--muted); overflow-wrap: anywhere; }
+.boxes .w { color: var(--wrong); }
+.boxes .k { color: var(--kept); }
+.empty { color: var(--muted); padding: 30px 0; }
+.zoom { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 94%, transparent); overflow: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(16px, env(safe-area-inset-left, 0px)); }
+.zoom .in { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.zoom .close { align-self: flex-end; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.zoom dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: .9rem; }
+.zoom dt { color: var(--muted); }
+.zoom dd { margin: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1>ภาพทดสอบทั้งหมด พร้อมกรอบที่โปรแกรมเลือก</h1>
+    <p class="sub">ภาพชุดฝึกที่ปรับแสง คอนทราสต์ JPEG เบลอ ย่อ และหมุน/กลับด้าน ใช้ทดสอบเท่านั้น ไม่เคยใช้ปรับค่าใดๆ แตะภาพเพื่อดูขนาดใหญ่และรายละเอียด</p>
+  </header>
+  <section class="summary" id="summary"></section>
+  <section class="vars" id="vars" aria-label="คะแนนแยกตามการปรับภาพ"></section>
+  <div class="bar-tools">
+    <div class="seg" role="group" aria-label="ความละเอียดตัวเลข">
+      <button type="button" id="m32" aria-pressed="true">fp32</button>
+      <button type="button" id="m16" aria-pressed="false">fp16 (แบบ Colab)</button>
+    </div>
+    <div class="seg" role="group" aria-label="แสดง">
+      <button type="button" data-show="all" aria-pressed="true">ทั้งหมด</button>
+      <button type="button" data-show="bad" aria-pressed="false">เฉพาะที่ผิด</button>
+      <button type="button" data-show="good" aria-pressed="false">เฉพาะที่ถูก</button>
+    </div>
+    <select id="cat" aria-label="ชิ้นงาน"><option value="">ทุกชิ้นงาน</option><option value="bottle">ขวด</option><option value="hazelnut">เฮเซลนัท</option><option value="metal_nut">น็อต</option></select>
+    <select id="variant" aria-label="การปรับภาพ"><option value="">ทุกการปรับภาพ</option></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="legend">
+    <span><i style="border-top-color: var(--answer); border-top-style: dashed"></i>เฉลย</span>
+    <span><i style="border-top-color: var(--kept)"></i>กรอบที่โปรแกรมเลือก (ถูก)</span>
+    <span><i style="border-top-color: var(--wrong)"></i>กรอบที่โปรแกรมเลือก (ผิด)</span>
+  </div>
+  <main class="grid" id="grid"></main>
+</div>
+<div class="zoom" id="zoom" hidden></div>
+
+<script>
+(() => {
+  const D = /*DATA*/null;
+  const $ = (id) => document.getElementById(id);
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const NS = "http://www.w3.org/2000/svg";
+  const S = { mode: "fp32", show: "all", cat: "", variant: "" };
+  try { Object.assign(S, JSON.parse(localStorage.getItem("vargal") || "{}")); } catch (e) {}
+  const save = () => { try { localStorage.setItem("vargal", JSON.stringify(S)); } catch (e) {} };
+  const kind = (v) => v.split("+")[0];
+  const NAME = { bottle: "ขวด", hazelnut: "เฮเซลนัท", metal_nut: "น็อต" };
+
+  $("eyebrow").textContent = `${D.version} · ชุด ${D.set} · ${D.pics.length} ภาพ`;
+  for (const k of Object.keys(D.byVar.fp32)) { const o = el("option", null, k); o.value = k; $("variant").append(o); }
+
+  function svgFor(p, r) {
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", `0 0 ${p.w} ${p.h}`); s.setAttribute("preserveAspectRatio", "none");
+    const css = getComputedStyle(document.documentElement);
+    const col = (n) => css.getPropertyValue(n).trim();
+    const rect = (b, color, w, dash, label) => {
+      const q = document.createElementNS(NS, "rect");
+      q.setAttribute("x", b[0]); q.setAttribute("y", b[1]); q.setAttribute("width", Math.max(1, b[2] - b[0])); q.setAttribute("height", Math.max(1, b[3] - b[1]));
+      q.setAttribute("fill", "none"); q.setAttribute("stroke", color); q.setAttribute("stroke-width", w); q.setAttribute("vector-effect", "non-scaling-stroke");
+      if (dash) q.setAttribute("stroke-dasharray", "6 4");
+      s.append(q);
+      if (label) {
+        const t = document.createElementNS(NS, "text");
+        t.setAttribute("x", b[0] + 3); t.setAttribute("y", Math.max(13, b[1] - 3)); t.setAttribute("fill", color);
+        t.setAttribute("font-size", Math.max(11, p.w * 0.04)); t.setAttribute("font-family", "IBM Plex Mono, monospace"); t.setAttribute("font-weight", "600");
+        t.setAttribute("stroke", "rgba(0,0,0,.7)"); t.setAttribute("stroke-width", "2.5"); t.setAttribute("paint-order", "stroke");
+        t.textContent = label; s.append(t);
+      }
+    };
+    for (const g of p.gt) rect(g.b, col("--answer"), 2, true, null);
+    for (const k of r.k) rect(k.b, k.ok ? col("--kept") : col("--wrong"), 2.5, false, `${k.l} ${k.s.toFixed(3)}`);
+    return s;
+  }
+  function status(r) {
+    if (!r.fa && !r.miss) return el("span", "chip ok", "ถูก");
+    const parts = []; if (r.fa) parts.push(`ทักผิด ${r.fa}`); if (r.miss) parts.push(`พลาด ${r.miss}`);
+    return el("span", "chip no", parts.join(" · "));
+  }
+  function boxesText(p, r) {
+    const box = el("div", "boxes");
+    box.append(document.createTextNode(`เฉลย: ${p.gt.length ? p.gt.map(g => g.l).join(", ") : "ไม่มี (ภาพปกติ)"} · เลือก: `));
+    if (!r.k.length) box.append(document.createTextNode("ไม่มี"));
+    r.k.forEach((k, i) => { if (i) box.append(document.createTextNode(", ")); box.append(el("span", k.ok ? "k" : "w", `${k.l} ${k.s.toFixed(3)}`)); });
+    return box;
+  }
+  function card(p) {
+    const r = p[S.mode], bad = r.fa || r.miss;
+    const c = el("button", "card" + (bad ? " bad" : "")); c.type = "button";
+    const st = el("div", "stage"); const im = document.createElement("img");
+    im.src = "data:image/jpeg;base64," + p.img; im.alt = `${p.f} ${p.v}`; im.loading = "lazy"; im.width = p.w; im.height = p.h;
+    st.append(im, svgFor(p, r));
+    const m = el("div", "meta"); const top = el("div", "top");
+    top.append(el("span", "no", p.f.replace(/\D/g, "").replace(/^0+/, "") || p.f), status(r));
+    m.append(top, el("div", "var", `${NAME[p.cat] || p.cat} · ${p.v}`), boxesText(p, r));
+    c.append(st, m);
+    c.addEventListener("click", () => openZoom(p));
+    return c;
+  }
+  function openZoom(p) {
+    const r = p[S.mode], z = $("zoom"); z.replaceChildren();
+    const inn = el("div", "in"); const close = el("button", "close", "ปิด"); close.type = "button";
+    close.addEventListener("click", () => { z.hidden = true; });
+    const st = el("div", "stage"); const im = document.createElement("img"); im.src = "data:image/jpeg;base64," + p.img; im.alt = p.f;
+    st.append(im, svgFor(p, r));
+    const dl = el("dl");
+    const add = (k, v) => dl.append(el("dt", null, k), el("dd", null, v));
+    add("ไฟล์", p.f); add("ชิ้นงาน", NAME[p.cat] || p.cat); add("การปรับภาพ", p.v); add("ผล", r.fa || r.miss ? `ทักผิด ${r.fa} · พลาด ${r.miss}` : "ถูกทั้งหมด");
+    add("เฉลย", p.gt.length ? p.gt.map(g => g.l).join(", ") : "ไม่มี (ภาพปกติ)");
+    add("กรอบที่เลือก", r.k.length ? r.k.map(k => `${k.l} ${k.s.toFixed(3)} (${k.ok ? "ถูก" : "ผิด"})`).join(", ") : "ไม่มี");
+    add("ตัวเลข", S.mode === "fp16" ? "fp16 (แบบ Colab)" : "fp32");
+    inn.append(close, st, dl); z.append(inn); z.hidden = false; close.focus();
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("zoom").hidden = true; });
+  $("zoom").addEventListener("click", (e) => { if (e.target === $("zoom")) $("zoom").hidden = true; });
+
+  function render() {
+    for (const b of document.querySelectorAll("[data-show]")) b.setAttribute("aria-pressed", b.dataset.show === S.show ? "true" : "false");
+    $("m32").setAttribute("aria-pressed", S.mode === "fp32" ? "true" : "false");
+    $("m16").setAttribute("aria-pressed", S.mode === "fp16" ? "true" : "false");
+    $("cat").value = S.cat; $("variant").value = S.variant;
+    const sum = $("summary"); sum.replaceChildren();
+    const bad = D.pics.filter(p => p[S.mode].fa || p[S.mode].miss).length;
+    const big = el("div", "big", D.score[S.mode].toFixed(4)); big.append(el("small", null, `คะแนน ${S.mode}`));
+    const b2 = el("div", "big", String(D.pics.length - bad)); b2.append(el("small", null, "ภาพถูกทั้งหมด"));
+    const b3 = el("div", "big", String(bad)); b3.append(el("small", null, "ภาพที่ผิดหรือพลาด"));
+    sum.append(big, b2, b3);
+    const vs = $("vars"); vs.replaceChildren();
+    for (const [k, v] of Object.entries(D.byVar[S.mode])) {
+      const row = el("div", "vrow"); row.append(el("span", null, k), el("b", null, v.toFixed(3)));
+      const bar = el("div", "bar"); const fill = el("i"); fill.style.width = `${Math.round(v * 100)}%`; bar.append(fill); row.append(bar); vs.append(row);
+    }
+    const list = D.pics.filter(p => {
+      const r = p[S.mode], isBad = r.fa || r.miss;
+      if (S.show === "bad" && !isBad) return false;
+      if (S.show === "good" && isBad) return false;
+      if (S.cat && p.cat !== S.cat) return false;
+      if (S.variant && kind(p.v) !== S.variant) return false;
+      return true;
+    });
+    $("count").textContent = `${list.length} ภาพ`;
+    const g = $("grid"); g.replaceChildren();
+    if (!list.length) g.append(el("p", "empty", "ไม่มีภาพที่ตรงกับตัวกรองนี้"));
+    for (const p of list) g.append(card(p));
+    save();
+  }
+  $("m32").addEventListener("click", () => { S.mode = "fp32"; render(); });
+  $("m16").addEventListener("click", () => { S.mode = "fp16"; render(); });
+  for (const b of document.querySelectorAll("[data-show]")) b.addEventListener("click", () => { S.show = b.dataset.show; render(); });
+  $("cat").addEventListener("change", (e) => { S.cat = e.target.value; render(); });
+  $("variant").addEventListener("change", (e) => { S.variant = e.target.value; render(); });
+  render();
+})();
+</script>

@@ -31,7 +31,12 @@ PREF = {"my_filter": "bent", "my_draw": "crack", "is_flipped": "flip", "_flip_in
         "_pad_circular_mask": "shatter", "_box_angle_bins": "shatter", "_rule_amber_prune": "shatter",
         "bottle_shoulder_bridge": "shoulder", "_rule_has_shoulder_bridge": "shoulder", "_rule_shoulder_bridge": "shoulder",
         "nut_exterior_map": "notch", "_rule_bent_exterior_fallback": "notch", "ok": "notch",
-        "bottle_bore_inversion": "liquid", "_band": "liquid", "_rule_liquid_bore": "liquid"}
+        "bottle_bore_inversion": "liquid", "_band": "liquid", "_rule_liquid_bore": "liquid",
+        "bottle_lip_fracture": "lipchip", "_sector_bins_mask": "lipchip", "_rule_lip_fracture_fallback": "lipchip",
+        "_hole_bh_map": "hairline", "_trace_hole_hairline": "hairline", "hole_crack_ext_bbox": "hairline",
+        "_rule_hole_hairline_rescue": "hairline", "_pick_ext": "hairline", "_rule_scratch_pair": "pair",
+        "_rule_scratch_pair.area": "pair", "_rule_scratch_pair.contain": "pair", "get_line": "pair",
+        "bottle_wide_crescent": "wide", "_rule_wide_lip_crescent": "wide", "bottle_bore_grad": "bore"}
 for f, e in EXPL.items():
     D["funcs"][f].update(e)
     D["funcs"][f]["lines"] = {str(k): v for k, v in e["lines"].items()}
@@ -47,10 +52,16 @@ D["sampleNames"] = {"bent": "น็อตขางอ", "color": "น็อต�
                      "ink": "น็อตคราบหมึกเข้ม (v4)", "stain": "น็อตคราบสีที่ OWLv2 ให้คะแนนต่ำ (v5)",
                      "amber": "ขวดบิ่น วงแก้วสีส้มยังครบ (v5)", "shatter": "คอขวดแตกใหญ่ ตัดเศษปลายรอยแตก (v5)",
                      "shoulder": "ขวดมีเส้นพาดไหล่ขวด ปนเปื้อนไม่ใช่บิ่น (v6)",
-                     "notch": "น็อตขางอในร่องขา (VIII)", "liquid": "ขวดมีของเหลว (VIII)"}
+                     "notch": "น็อตขางอในร่องขา (VIII)", "liquid": "ขวดมีของเหลว (VIII)",
+                     "lipchip": "ขวดบิ่นบนขอบปากมืด (VIII v2)", "holelo": "รูเจาะเกณฑ์ต่ำเมื่อมีจุดมืด (VIII v2)",
+                     "hairline": "รูเจาะกับรอยร้าวเส้นผม (VIII v2)", "pair": "รอยขีดคู่ในกรอบแม่ (VIII v2)",
+                     "wide": "ขวดบิ่นเสี้ยวกว้าง (VIII v3)", "crackgate": "รอยแตกเห็นเนื้อในชัด (VIII v3)",
+                     "bore": "เงาก้นขวดไม่ใช่สิ่งปนเปื้อน (VIII v3)"}
 for k, smp in D["samples"].items():                  # same file names in both sets: say when a picture is the rotated copy
     if smp.get("set") == "siitec_round1_rot":
         D["sampleNames"][k] += " · ภาพหมุน/กลับด้าน"
+    if smp.get("fp16"):                               # candidates as Colab's GPU (float16) gives them
+        D["sampleNames"][k] += " · float16"
 os.makedirs(C["page"], exist_ok=True)
 json.dump(D, open(C["page"] / "trace.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("ok", os.path.getsize(C["page"] / "trace.json"), "bytes;", len(D["funcs"]), "functions")

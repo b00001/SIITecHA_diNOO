@@ -21,14 +21,15 @@ SAMPLES = pickle.load(open(f"{WORK}/{C['pkl']}", "rb"))   # from samples_dino7.p
 ORDER = list(SAMPLES)              # samples_dino7.py keeps the page's order and appends new rules
 
 # ---------------------------------------------------------------- source structure
+from linemap import func_keys
 tree = ast.parse(SRC)
-FUNCS, LOOPS = {}, collections.defaultdict(list)
+FUNCS, LOOPS = func_keys(SRC), collections.defaultdict(list)   # key: name, or '<parent>.<name>' for a repeated name
+KEY_AT = {a: k for k, (a, b) in FUNCS.items()}                 # def line → key (a code object's co_firstlineno)
 for node in ast.walk(tree):
     if isinstance(node, ast.FunctionDef):
-        FUNCS[node.name] = (node.lineno, node.end_lineno)
         for sub in ast.walk(node):
             if isinstance(sub, (ast.For, ast.While)) and sub is not node:
-                LOOPS[node.name].append((sub.lineno, sub.end_lineno))
+                LOOPS[KEY_AT[node.lineno]].append((sub.lineno, sub.end_lineno))
 # a nested def's loops belong to it, not to its parent
 for name, (a, b) in FUNCS.items():
     LOOPS[name] = [lp for lp in LOOPS[name]
@@ -181,9 +182,9 @@ class Call:
 def gtrace(frame, event, arg):
     if event != "call" or frame.f_code.co_filename != FN:
         return None
-    name = frame.f_code.co_name
-    if name.startswith("<"):
+    if frame.f_code.co_name.startswith("<"):
         return None
+    name = KEY_AT.get(frame.f_code.co_firstlineno, frame.f_code.co_name)
     p = frame.f_back
     while p is not None and p.f_code.co_filename == FN and p.f_code.co_name.startswith("<"):
         p = p.f_back
@@ -264,7 +265,7 @@ for key in ORDER:
     s = 420 / max(H, W)
     small = cv2.resize(img, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
     _, small_uri = encode(cv2.cvtColor(small, cv2.COLOR_RGB2BGR), C["img_fmt"], C["img_q"])
-    samples[key] = {"file": smp["file"], "set": smp.get("set", "siitec_round1_train"), "category": smp["cat"], "gt": [det({**g, "score": 1}) for g in smp["answers"]],
+    samples[key] = {"file": smp["file"], "set": smp.get("set", "siitec_round1_train"), "fp16": bool(smp.get("fp16")), "category": smp["cat"], "gt": [det({**g, "score": 1}) for g in smp["answers"]],
                     "W": W, "H": H, "img": small_uri,
                     "out": [det(o) for o in out], "cands": [det(d) for d in dets], "drawn": thumb(drawn)}
     print(key, smp["file"], "->", [(o["label"], round(o["score"], 3)) for o in out], flush=True)

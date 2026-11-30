@@ -3,13 +3,13 @@
 # line map; notes for new or changed lines are keyed by a code snippet (at()), so an edit of script.py fails loudly here.
 import ast
 import copy
-from linemap import line_map, R1
+from linemap import line_map, func_keys, R1
 from explain_dino7 import GROUPS, EXPL as _VII
 
 OLD, NEW = R1 / "dino_vii" / "script.py", R1 / "dino_viii" / "script.py"
 _M = line_map(OLD, NEW)
 SRC = open(NEW, encoding="utf-8").read().splitlines()
-_RANGE = {n.name: (n.lineno, n.end_lineno) for n in ast.walk(ast.parse("\n".join(SRC))) if isinstance(n, ast.FunctionDef)}
+_RANGE = func_keys("\n".join(SRC))     # nested repeats are "<parent>.<name>"
 
 
 def at(func, snippet):
@@ -131,3 +131,194 @@ EXPL["ok"] = {
               at("ok", "if ext_px < EXT_MIN_PX or float(np.percentile(g_sub, 95)) < EXT_PEAK_MIN:"): "สว่างไม่พอ = ไม่มีขาในร่อง",
               at("ok", "return sum(int(_box_region(rb, d[\"box\"], w, h)[e_sub].sum()) < EXT_SYM_RATIO * ext_px"):
                   "มุมหมุนอย่างน้อยสองมุมไม่มีส่วนสว่างตรงนี้ = ไม่สมมาตร = ขางอ"}}
+
+# ================================================================ DINO-VIII v2 / v3 (Gemini Neon rounds 5-6)
+m["why"] = ("ระบบของผู้จัดเรียกฟังก์ชันนี้กับทุกภาพเมื่อกด Run ตั้งแต่ตั้งต้น (0.123) ถึง DINO-VIII v3 "
+            "(ชุดฝึก 0.948 · ภาพหมุน 0.944 · cross-validation 0.905 · GPU float16 0.946 / 0.942) · "
+            "ทุกกรอบที่คืนเป็นกรอบของ OWLv2 ตามพิกัดเดิม OpenCV แค่ตัดสินว่าเก็บกรอบไหนและติดป้ายอะไร")
+notes("my_filter", [
+    ("_rule_wide_lip_crescent(by_class, detections, ev, w, h)", "v3 (ขั้น 6.45): รอยบิ่นเสี้ยวกว้างบนขอบปาก เลือกกรอบบิ่นที่ครอบช่วงมุมนั้น"),
+    ("_rule_lip_fracture_fallback(by_class, detections, ev, w, h)", "v2 (ขั้น 6.8): ขวดที่ไม่เหลือกรอบ รอยบิ่นสีเข้มบนขอบปากมืด"),
+    ("_rule_hole_hairline_rescue(by_class, detections, ev, w, h)", "v2 (ขั้น 7.1): เฮเซลนัทที่ไม่เหลือกรอบ รูเจาะที่มีรอยร้าวเส้นผมต่อออกไป"),
+])
+notes("_rule_scratch_line", [
+    ("_rule_scratch_pair(by_class, detections, ev, w, h)", "v2: น็อตที่ยังไม่มีกรอบเลย ลองกู้คู่รอยขีดแนวเดียวกันแทน"),
+])
+
+# ---------------------------------------------------------------- rewritten lines of _rule_need / _rule_plausible
+notes("_rule_need", [
+    ("if score >= lo:", "คะแนนถึงเกณฑ์ต่ำของรอยแตก (0.21)"),
+    ("if dm >= dark_min:", "เนื้อในมืด ≥ 10% ของกรอบ"),
+    ("need = lo                               # v4", "รับที่เกณฑ์ต่ำ 0.21"),
+    ("if score < need and CRACK_LOC_GATE_LO is not None", "v3 สะพานเกณฑ์: คะแนน ≥ 0.25 แต่ไม่ถึงเกณฑ์ปกติ 0.28"),
+    ("if (dm >= (CRACK_DARK[2] if CRACK_DARK else 0.0)", "เนื้อในมืด ≥ 7% (เท่าที่รอยแตกกรอบใหญ่ต้องมี) และ"),
+    ("d[\"box\"], w, h) >= CRACK_LOC_GATE_MIN):", "รอยแยก/โพรงมืดเฉพาะที่ ≥ 2%"),
+    ("need = CRACK_LOC_GATE_LO", "ผ่านที่ 0.25 · train_0098 ใน float16 คะแนนตกใต้ 0.28 พอดี"),
+    ("if c == \"hazelnut_hole\" and HOLE_SPOT_DELTA and HOLE_SPOT_LO is not None", "v2: รูเจาะคะแนน 0.2565 ขึ้นไปแต่ไม่ถึงเกณฑ์ปกติ"),
+    ("max(0.0, x2 - x1) * max(0.0, y2 - y1) / (w * h) >= HOLE_SPOT_MIN_AREA", "กรอบไม่เล็กเกิน (≥ 0.65% ของภาพ) และ"),
+    ("and _has_hole_spot(cached(hole_spots, ev[\"image\"], HOLE_SPOT_DELTA), d[\"box\"], *HOLE_SUPPRESS_SPOT)):",
+     "มีจุดมืดกลมชัดแบบรูเจาะในกรอบ"),
+    ("need = HOLE_SPOT_LO", "ผ่านที่ 0.2565 · ช่วยภาพที่ float16 ทำคะแนนรูเจาะตกเล็กน้อย (train_0041)"),
+])
+notes("_rule_plausible", [
+    ("area = (x2 - x1) * (y2 - y1) / (w * h)", "พื้นที่กรอบเทียบภาพ"),
+    ("if not lo <= area <= hi:", "ขนาดนอกช่วงที่เป็นไปได้ของแบบนี้"),
+    ("r_center = np.hypot(cx / w - 0.5, cy / h - 0.5)", "ระยะจากกลางภาพถึงกลางกรอบ (ไม่เปลี่ยนเมื่อหมุนภาพ)"),
+    ("if not r_lo <= r_center <= r_hi:", "อยู่นอกวงที่จุดเสียแบบนี้อยู่"),
+    ("if (c == \"bottle_contamination\" and CONTAM_BORE_GRAD_MIN is not None", "v3: กรอบปนเปื้อนคะแนนต่ำ (< 0.046) กลางขวด กรอบเล็ก"),
+    ("grad, inv_dL = cached(bottle_bore_grad", "ขอบคมในภาพ และช่องกลางสว่างกว่าวงขอบปากไหม"),
+    ("if inv_dL < liq_thr:", "ไม่มีของเหลว (ช่องกลางมืด)"),
+    ("g_p98 = float(np.percentile(g_sub, 98))", "ขอบคมที่สุดในกรอบ (p98)"),
+    ("if box_anomaly(anom, d[\"box\"], w, h) < CONTAM_BORE_ANOM_MIN:", "ไม่มีขอบคม และสมมาตรรอบขวด"),
+    ("return False                        # ช่องในขวดว่าง", "= เงาสะท้อนก้นขวด ไม่ใช่สิ่งปนเปื้อน (train_0076 ใน float16)"),
+])
+
+# ---------------------------------------------------------------- v2: hole with a hairline crack
+EXPL["_hole_bh_map"] = {
+    "group": "hazel", "title": "แผนที่รอยร้าวเส้นผม (black-hat)",
+    "what": ("ที่ความละเอียดจริง: black-hat ของความสว่าง (มืดกว่ารอบข้างในเคอร์เนลเล็ก 7 px) บนเปลือกที่ไม่ใช่ขั้ว · "
+             "ตัดสองระดับแบบ hysteresis: ก้อนที่มีจุดเกิน 21 อย่างน้อยหนึ่งจุด เก็บทั้งก้อนที่ระดับ 11.5"),
+    "io": "รับ image, ขนาดเคอร์เนล, เกณฑ์สูง, เกณฑ์ต่ำ, ค่าขั้ว · คืน (L, เปลือก, ระดับต่ำ, ป้ายก้อน, ก้อนที่ผ่าน) หรือ None",
+    "why": ("v2 (Gemini Neon รอบ 5): เฉลยรูเจาะวาดคลุมรอยร้าวเส้นผมรอบรู รอยร้าวบางมากจนต้องดูที่ความละเอียดจริง "
+            "· v3 ปรับเกณฑ์เป็น 21 / 11.5"),
+    "lines": {at("_hole_bh_map", "bh = cv2.morphologyEx(L8, cv2.MORPH_BLACKHAT, disk)"): "black-hat: มืดกว่ารอบข้าง (เส้นบาง)",
+              at("_hole_bh_map", "low = (bh >= bh_low) & smooth"): "ระดับต่ำ 11.5 (ต่อเส้น)",
+              at("_hole_bh_map", "high = (bh >= bh_high) & smooth"): "ระดับสูง 21 (จุดที่มั่นใจ)",
+              at("_hole_bh_map", "low_br = cv2.dilate(low.astype(np.uint8), disk7)"): "ขยายเล็กน้อยให้เส้นที่ขาดต่อกัน",
+              at("_hole_bh_map", "n, cc = cv2.connectedComponents(low_br)"): "แยกก้อน",
+              at("_hole_bh_map", "valid[cc[high]] = True"): "เก็บเฉพาะก้อนที่มีจุดระดับสูง (hysteresis)"}}
+EXPL["_trace_hole_hairline"] = {
+    "group": "hazel", "title": "ลากรอยร้าวจากรูเจาะ",
+    "what": ("รอบจุดรูเจาะ (cx, cy, r) ขยายวงออก · ก้อนรอยร้าวที่แตะวงนั้นทั้งก้อนคือรอยร้าวที่ต่อจากรู · "
+             "วัดระยะที่ยื่นออกไกลสุด (ที่ 1024 px) ถ้าถึงขั้นต่ำคืนกรอบรวมรู + รอยร้าว"),
+    "io": "รับข้อมูลจาก _hole_bh_map, cx, cy, r, ระยะขั้นต่ำ · คืน (ระยะที่ยื่น, กรอบอ้างอิง) หรือ (ระยะ, None)",
+    "why": "กรอบที่ได้ใช้เลือกกรอบ OWLv2 เท่านั้น (_pick_ext) ไม่ถูกส่งคืน",
+    "lines": {at("_trace_hole_hairline", "in_dil = (xx - cx) ** 2"): "วงรอบรูเจาะที่ขยายแล้ว",
+              at("_trace_hole_hairline", "hits = np.unique(sub_cc[in_dil & valid[sub_cc]])"): "ก้อนรอยร้าวที่แตะวงรอบรู",
+              at("_trace_hole_hairline", "ys, xs = np.nonzero(low & reached[cc])"): "ทุกพิกเซลของก้อนเหล่านั้น (ทั้งเส้น)",
+              at("_trace_hole_hairline", "ext_px = float(np.sqrt("): "ยื่นออกจากรูไกลสุดเท่าไร (หน่วย 1024 px)",
+              at("_trace_hole_hairline", "if ext_px < min_ext_px:"): "สั้นเกิน = ไม่ใช่รอยร้าวที่เฉลยวาดคลุม",
+              at("_trace_hole_hairline", "bbox = ["): "กรอบอ้างอิงคลุมรู + รอยร้าว"}}
+EXPL["hole_crack_ext_bbox"] = {
+    "group": "hazel", "title": "กรอบรูเจาะรวมรอยร้าว (ทุกจุดรูเจาะ)",
+    "what": "ทุกจุดมืดทรงกลมในภาพ (hole_spots) ลากรอยร้าวด้วย _trace_hole_hairline เก็บจุดที่ได้กรอบรวม",
+    "io": "รับ image และค่าตั้ง · คืน list ของ (cx, cy, r, ความกลม, ความเต็ม, ระยะที่ยื่น, กรอบอ้างอิง)",
+    "why": "คำนวณครั้งเดียวต่อภาพผ่าน cache",
+    "lines": {at("hole_crack_ext_bbox", "bh_data = cached(_hole_bh_map"): "แผนที่รอยร้าวเส้นผมของภาพนี้",
+              at("hole_crack_ext_bbox", "ext_px, bbox = _trace_hole_hairline("): "ลากรอยร้าวจากจุดนี้",
+              at("hole_crack_ext_bbox", "out.append((cx, cy, r, circ, fill, ext_px, bbox))"): "จุดที่มีรอยร้าวยื่นพอ"}}
+EXPL["_rule_hole_hairline_rescue"] = {
+    "group": "rules", "title": "เฮเซลนัทที่ไม่เหลือกรอบ: รูเจาะกับรอยร้าวเส้นผม",
+    "what": ("เฮเซลนัทที่กฎอื่นไม่เหลือกรอบ และมีกรอบรูเจาะคะแนน ≥ 0.17 ที่มีจุดมืดกลมชัด → ลากรอยร้าวจากจุดนั้น "
+             "แล้วเลือกกรอบรูเจาะของ OWLv2 (คะแนน ≥ 0.018) ที่ IoU กับกรอบรู + รอยร้าว ≥ 0.375"),
+    "io": "รับ by_class, detections, ev, w, h · แก้ by_class ในที่",
+    "why": ("v2: train_0089 · กรอบรูเจาะที่ตรงตัวรูพอดีไม่ผ่าน IoU 0.3 กับเฉลยที่วาดคลุมรอยร้าว จึงเลือกกรอบ OWLv2 ที่ใหญ่กว่า "
+            "· ทางที่สอง (HOLE_KERNEL_ANCHOR) ปิดอยู่"),
+    "lines": {at("_rule_hole_hairline_rescue", "or any(by_class.values())):"): "ปิดกฎ หรือมีกรอบอื่นแล้ว",
+              at("_rule_hole_hairline_rescue", "hole_cands = [d for d in detections if d[\"label\"] == \"hazelnut_hole\""): "กรอบรูเจาะคะแนน ≥ 0.018",
+              at("_rule_hole_hairline_rescue", "if any(d[\"score\"] >= HOLE_SUPPRESS_SCORE and _has_hole_spot("): "มีรูเจาะที่ชัด (คะแนน + จุดมืดกลม)",
+              at("_rule_hole_hairline_rescue", "ext_spots = cached(hole_crack_ext_bbox"): "จุดรูเจาะที่มีรอยร้าวยื่นออก",
+              at("_rule_hole_hairline_rescue", "                        picked = _pick_ext(b_ext)"): "เลือกกรอบ OWLv2 ที่ตรงกับรู + รอยร้าว",
+              at("_rule_hole_hairline_rescue", "if not HOLE_KERNEL_ANCHOR:"): "ทางที่สองปิดอยู่ (False)"}}
+EXPL["_pick_ext"] = {
+    "group": "box", "title": "เลือกกรอบรูเจาะที่ตรงกับรู + รอยร้าว (ใน _rule_hole_hairline_rescue)",
+    "what": "กรอบรูเจาะของ OWLv2 ที่ IoU กับกรอบอ้างอิงสูงสุด (เท่ากันเอาคะแนนสูงกว่า) ถ้า IoU ≥ 0.375",
+    "io": "รับกรอบอ้างอิง · คืนกรอบ OWLv2 หรือ None",
+    "why": "กรอบอ้างอิงใช้เลือกเท่านั้น คำตอบเป็นกรอบ OWLv2 พิกัดเดิม",
+    "lines": {at("_pick_ext", "best = max(hole_cands"): "กรอบที่ตรงที่สุด",
+              at("_pick_ext", "return best if"): "ตรงพอ (IoU ≥ 0.375) จึงใช้"}}
+
+# ---------------------------------------------------------------- v2: dark-lip chip / v3: wide lip crescent / v3: bore
+EXPL["bottle_lip_fracture"] = {
+    "group": "sym", "title": "รอยบิ่นบนขอบปากมืด (ตามมุม)",
+    "what": ("จากขวดที่คลี่แล้ว แถบขอบปากมืด (รัศมี 0.17–0.25): ความต่างของ L และ b* ข้ามมุม ±4° → ยอดที่โดด (z) "
+             "· รัศมีขอบช่องกลางขวดแต่ละมุม: ช่องที่เว้าออกด้านนอก = เนื้อแก้วหาย · คืนช่วงมุมรอบยอดและกรอบอ้างอิงของช่วงนั้น"),
+    "io": "รับ image, รัศมีแถบ, ระยะก้าวมุม, L สูงสุดของช่องมืด · คืน (z สูงสุด, ระยะเว้า px, กรอบอ้างอิง, ช่วงมุม)",
+    "why": "v2 (Gemini Neon รอบ 5): รอยบิ่นเล็กบนขอบปากมืดที่วงแก้วสีส้มยังครบ (train_0059, train_0095) · วัดตามมุม ไม่ขึ้นกับการหมุน",
+    "lines": {at("bottle_lip_fracture", "dL = np.abs(np.roll(L_lip, -half, axis=0)"): "ความสว่างต่างกันข้ามมุม ±4°",
+              at("bottle_lip_fracture", "g = np.percentile(dL + db, 90, axis=1)"): "ความคมของขอบตามมุม (p90 ในแถบ)",
+              at("bottle_lip_fracture", "edge_z = (g - med_g) / mad_g"): "โดดกว่ามุมอื่นกี่ MAD",
+              at("bottle_lip_fracture", "r_bore = np.where(has_above"): "รัศมีขอบช่องกลางขวดแต่ละมุม",
+              at("bottle_lip_fracture", "dr_out = (rb_med - float(np.median(rb_med)))"): "ช่องกลางเว้าออกด้านนอกเท่าไร (px ที่ 512)",
+              at("bottle_lip_fracture", "bore_excision_px = float(dr_out[idx].max())"): "เว้ามากสุดใกล้ยอด",
+              at("bottle_lip_fracture", "sector_bbox = ["): "กรอบอ้างอิงของช่วงมุมนั้น (ใช้เลือกเท่านั้น)"}}
+EXPL["_sector_bins_mask"] = {
+    "group": "box", "title": "ช่วงมุมเป็นหน้ากาก 720 ช่อง",
+    "what": "ช่วงมุม [θ1, θ2] (องศา วนรอบได้) → หน้ากาก 720 ช่อง ช่องละ 0.5°",
+    "io": "รับมุมเริ่ม มุมจบ · คืน mask 720", "why": "ใช้ใน _rule_lip_fracture_fallback เทียบช่วงมุมกับกรอบ",
+    "lines": {at("_sector_bins_mask", "if b1 <= b2:"): "ไม่ข้าม 0°",
+              at("_sector_bins_mask", "mask[b1:] = True"): "ข้าม 0°: สองช่วง"}}
+EXPL["_rule_lip_fracture_fallback"] = {
+    "group": "rules", "title": "ขวดที่ไม่เหลือกรอบ: รอยบิ่นบนขอบปากมืด",
+    "what": ("ขวดที่กฎอื่นไม่เหลือกรอบและวงแก้วสีส้มขาดไม่ถึง 37.5° · ถ้าขอบปากมียอด z ≥ 7.5 พร้อมช่องกลางเว้า ≥ 6 px "
+             "(หรือ z ≥ 12 อย่างเดียว) → เลือกกรอบบิ่นของ OWLv2 (คะแนน ≥ 0.030, เล็ก) ที่ทับช่วงมุมนั้นมากสุด"),
+    "io": "รับ by_class, detections, ev, w, h · แก้ by_class ในที่",
+    "why": "v2: train_0059 (ภาพที่ v5 ตัด broken_large ที่ทักผิดแล้วแต่ยังพลาดรอยบิ่น)",
+    "lines": {at("_rule_lip_fracture_fallback", "if LIP_EDGE_Z is None or any(by_class.values()):"): "ปิดกฎ หรือมีกรอบอื่นแล้ว",
+              at("_rule_lip_fracture_fallback", "edge_z_max, bore_excision_px, sector_bbox, sector_theta_span = cached("): "วัดขอบปากของภาพนี้",
+              at("_rule_lip_fracture_fallback", "triggered = (edge_z_max >= LIP_EDGE_Z"): "ยอดชัด + ช่องเว้า หรือยอดชัดมาก",
+              at("_rule_lip_fracture_fallback", "ang_ov = inter / max(1, sec_n + len(bins) - inter)"): "กรอบทับช่วงมุมแค่ไหน",
+              at("_rule_lip_fracture_fallback", "by_class[\"bottle_broken_small\"] = [best]"): "เก็บกรอบ OWLv2 ที่ตรงที่สุด"}}
+EXPL["bottle_wide_crescent"] = {
+    "group": "sym", "title": "รอยบิ่นเสี้ยวกว้างบนขอบปาก",
+    "what": ("แถบรัศมี 0.23–0.31 (ขอบปากและร่องนอก): แต่ละมุมสว่างเกินระดับ p35 ของวงเฉลี่ยเท่าไร · มุมที่เกิน 14 = เสียหาย "
+             "· ปิดช่องว่างเล็ก ≤ 6° แล้วหาช่วงต่อเนื่องที่ยาวสุด"),
+    "io": "รับ image, แถบรัศมี, เกณฑ์, ช่องว่างที่ปิด · คืน (องศา, mask, ความสว่างสูงสุด, กรอบอ้างอิง, สเกล, จุดกลาง)",
+    "why": "v3 (Gemini Neon รอบ 6): ปากขวดบิ่นกว้างที่เป็นเสี้ยวยาว แต่ไม่ขาดถึงวงแก้วสีส้ม (train_0121, train_0150)",
+    "lines": {at("bottle_wide_crescent", "L_base = np.percentile(L_band, 35, axis=0"): "ระดับพื้นของแต่ละวงรัศมี (p35)",
+              at("bottle_wide_crescent", "ex = np.mean(np.maximum(0.0, L_band - L_base), axis=1)"): "สว่างเกินพื้นเฉลี่ยแต่ละมุม",
+              at("bottle_wide_crescent", "damaged = ex >= dl_min"): "มุมที่เสียหาย",
+              at("bottle_wide_crescent", "closed = ~_pad_circular_mask(~_pad_circular_mask(damaged, half_deg), half_deg)"): "ปิดช่องว่างเล็ก (morphology ตามมุม)",
+              at("bottle_wide_crescent", "best = int(np.argmax(ends - starts))"): "ช่วงที่ยาวที่สุด",
+              at("bottle_wide_crescent", "arc_bbox = ["): "กรอบอ้างอิงของช่วงนั้น"}}
+EXPL["_rule_wide_lip_crescent"] = {
+    "group": "rules", "title": "ปากขวดบิ่นเสี้ยวกว้าง",
+    "what": ("ขวดที่ว่างหรือมีแค่สิ่งปนเปื้อนแถวขอบ และวงแก้วสีส้มไม่ขาด · ถ้ารอยเสี้ยวกว้าง ≥ 65° มีแสงสะท้อนรอยแตก (L ≥ 140) "
+             "→ เลือกกรอบบิ่นของ OWLv2 (คะแนน ≥ 0.0925, พื้นที่ 10–50%) ที่ครอบช่วงมุม ≥ 72.5% และตรงกรอบอ้างอิงที่สุด"),
+    "io": "รับ by_class, detections, ev, w, h · แก้ by_class ในที่",
+    "why": "v3: ปากขวดบิ่นที่ OWLv2 ให้กรอบ แต่กรอบอื่นหรือเกณฑ์ตัดทิ้ง · กรอบที่ส่งคืนเป็นกรอบ OWLv2",
+    "lines": {at("_rule_wide_lip_crescent", "if active_cls != {\"bottle_contamination\"}:"): "มีกรอบแบบอื่นอยู่ = ไม่ยุ่ง",
+              at("_rule_wide_lip_crescent", "arc_deg, arc_mask, arc_max_L, arc_bbox, s, c = cached("): "รอยเสี้ยวของภาพนี้",
+              at("_rule_wide_lip_crescent", "if arc_deg < WIDE_ARC_MIN or arc_max_L < WIDE_GLINT_L:"): "แคบไป หรือไม่มีแสงสะท้อนรอยแตก",
+              at("_rule_wide_lip_crescent", "arc_cov = float(arc_mask[bins].sum()) / arc_n"): "กรอบครอบช่วงมุมแค่ไหน",
+              at("_rule_wide_lip_crescent", "by_class[\"bottle_broken_small\"] = [best]"): "แทนด้วยกรอบบิ่นของ OWLv2"}}
+EXPL["bottle_bore_grad"] = {
+    "group": "sym", "title": "ขอบคมในขวด (Scharr) และช่องกลาง",
+    "what": "ขนาดเกรเดียนต์ของ L ด้วย Scharr ทั้งภาพ และค่าช่องกลางสว่างกว่าวงขอบปาก (จาก bottle_bore_inversion)",
+    "io": "รับ image, size · คืน (แผนที่เกรเดียนต์, ช่องกลางสว่างกว่าวงขอบปาก)",
+    "why": "v3: สิ่งปนเปื้อนจริงมีขอบคม เงาสะท้อนก้นขวดว่างเรียบ",
+    "lines": {at("bottle_bore_grad", "gx = cv2.Scharr(L, cv2.CV_32F, 1, 0)"): "อนุพันธ์แนวนอน (Scharr)",
+              at("bottle_bore_grad", "grad = np.hypot(gx, gy) / 16.0"): "ขนาดเกรเดียนต์",
+              at("bottle_bore_grad", "return grad, bottle_bore_inversion(pol, R)[0]"): "พร้อมค่าช่องกลาง"}}
+
+# ---------------------------------------------------------------- v2: collinear scratch pair
+EXPL["_rule_scratch_pair"] = {
+    "group": "rules", "title": "น็อตที่ไม่เหลือกรอบ: คู่รอยขีดแนวเดียวกัน",
+    "what": ("น็อตที่ยังไม่มีกรอบเลย: กรอบรอยขีดใหญ่ (กรอบแม่) ที่ผิดปกติพอ ถ้ามีกรอบย่อย ≥ 2 กรอบข้างใน และคู่หนึ่งอยู่บน "
+             "แถบเรียบแนวเดียวกัน (แถบในแนวทั้งสองกรอบ ≥ 18%) → เก็บคู่นั้นเป็นรอยขีดสองกรอบ"),
+    "io": "รับ by_class, detections, ev, w, h · แก้ by_class ในที่",
+    "why": "v2: train_0144 บนชุดหมุนใน float16 กรอบแม่ไม่ผ่านเกณฑ์ กฎกรอบที่ครอบกรอบย่อยจึงไม่ได้ทำงาน",
+    "lines": {at("_rule_scratch_pair", "if LINE_PAIR_LO is None or not CONT_AREA or any(by_class.values()):"): "ปิดกฎ หรือมีกรอบแล้ว",
+              at("_rule_scratch_pair", "if pa / img_area < CONT_AREA or not _rule_plausible(p, ev, w, h):"): "กรอบแม่ต้องใหญ่ (≥ 20.5%) และเป็นไปได้",
+              at("_rule_scratch_pair", "if p_anom < LINE_PAIR_CONT_ANOM:"): "กรอบแม่ต้องผิดปกติพอ",
+              at("_rule_scratch_pair", "children.append((idx, c))"): "กรอบย่อยที่อยู่ในกรอบแม่",
+              at("_rule_scratch_pair", "if iou(c1[\"box\"], c2[\"box\"]) >= CONT_DISJOINT_IOU:"): "คู่ต้องแยกกัน",
+              at("_rule_scratch_pair", "ln = get_line(idx_seed, seed[\"box\"])"): "แนวแถบจากกรอบหนึ่งของคู่",
+              at("_rule_scratch_pair", "if s1 is not None and s2 is not None and s1 >= LINE_PAIR_SUP"): "ทั้งสองกรอบอยู่บนแนวเดียวกัน",
+              at("_rule_scratch_pair", "by_class[\"metal_nut_scratch\"] = [c1, c2]"): "เก็บคู่กรอบ OWLv2"}}
+EXPL["_rule_scratch_pair.area"] = {
+    "group": "box", "title": "พื้นที่กรอบ (ใน _rule_scratch_pair)",
+    "what": "กว้าง × สูงของกรอบ (ด้านติดลบนับเป็น 0)", "io": "รับกรอบ · คืนพื้นที่",
+    "why": "ฟังก์ชันย่อยชื่อซ้ำกับใน _rule_drop_containers จึงแสดงชื่อเต็ม",
+    "lines": {at("_rule_scratch_pair.area", "return max(0.0"): "กว้าง × สูง"}}
+EXPL["_rule_scratch_pair.contain"] = {
+    "group": "box", "title": "กรอบย่อยอยู่ในกรอบแม่แค่ไหน (ใน _rule_scratch_pair)",
+    "what": "พื้นที่ส่วนที่ซ้อน ÷ พื้นที่กรอบย่อย", "io": "รับกรอบแม่ p, กรอบย่อย c · คืน 0–1",
+    "why": "ฟังก์ชันย่อยชื่อซ้ำกับใน _rule_drop_containers จึงแสดงชื่อเต็ม",
+    "lines": {at("_rule_scratch_pair.contain", "return (iw * ih / ca)"): "สัดส่วนของกรอบย่อยที่อยู่ในกรอบแม่"}}
+EXPL["get_line"] = {
+    "group": "sym", "title": "แนวแถบของกรอบ (เก็บไว้ใช้ซ้ำ)",
+    "what": "แนวแถบเรียบของกรอบด้วย PCA แล้วปรับด้วยแถบทั้งเส้น (band_line + band_refine) คำนวณครั้งเดียวต่อกรอบ",
+    "io": "รับลำดับกรอบ, กรอบ · คืนแนวเส้น หรือ None", "why": "ฟังก์ชันย่อยของ _rule_scratch_pair",
+    "lines": {at("get_line", "ln = band_line(E, m, box, s, LINE_BAND_T, LINE_MIN_PX)"): "แนวจาก PCA",
+              at("get_line", "ln = band_refine(E, m, ln, LINE_BAND_T, LINE_REFINE)"): "ปรับด้วยแถบทั้งเส้น"}}
