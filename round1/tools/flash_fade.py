@@ -120,7 +120,7 @@ wrng = np.random.default_rng(21)
 def wave_mask(t):
     """Blocks glitched t frames after the title appears: union over the waves currently crossing the wall."""
     m = np.zeros((GH, GW), bool)
-    for w0 in range(0, t + 1, WAVE_EVERY):
+    for w0 in (0,):                                     # one sweep only
         front = (t - w0) * WAVE_SPEED - BAND * 0.2
         if front - BAND > U_MAX:
             continue
@@ -157,7 +157,9 @@ def title_text(c, t):
     """Clean white title on the dimmed wall: DINO-VIII v3 for 2 s, then the team name in its place."""
     d = ImageDraw.Draw(c, "RGBA")
     if t < SWAP - TITLE:
-        d.text((W / 2, H / 2), "DINO-VIII v3", font=TITLE_FONT, fill=(255, 255, 255, int(255 * ease(t / 12))), anchor="mm")
+        a = int(255 * ease(t / 12))
+        d.text((W / 2, H / 2), "DINO-VIII v3", font=TITLE_FONT, fill=(255, 255, 255, a), anchor="mm")
+        d.text((W / 2, H / 2 + 105), "attempt : 20", font=ImageFont.truetype(FONT_B, 44), fill=(220, 226, 232, a), anchor="mm")
     else:
         d.text((W / 2, H / 2), TEAM, font=TEAM_FONT, fill=(255, 255, 255, 255), anchor="mm")
     return c
