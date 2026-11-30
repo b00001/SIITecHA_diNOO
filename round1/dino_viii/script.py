@@ -23,11 +23,13 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
   2. หลักฐานจากภาพ: พิกเซลสี + คราบหมึกเข้ม (น็อต, DARK_INK), แผนที่ความไม่สมมาตร, ขั้วผิวหยาบและเปลือก (เฮเซลนัท)
   3. ไล่กรอบจากคะแนนสูงไปต่ำ: ผ่านเกณฑ์ (หลักฐานช่วยลดเกณฑ์ได้) → ขนาด → ระยะจากกลางภาพ (รอยแตกกรอบใหญ่ต้องมีรอยแยก/โพรงมืดเฉพาะที่: CRACK_LOC_MIN)
      → อยู่บนเปลือก → ไม่อยู่บนขั้ว → (รูเจาะ) มีจุดมืดทรงกลม → เก็บไม่เกิน TOP_K กรอบต่อแบบ · รูเจาะที่มีจุดมืดทรงกลมชัดผ่านที่ HOLE_SPOT_LO (กันคะแนนตกใน float16)
+     · รอยแตกที่ใกล้เกณฑ์ผ่านที่ CRACK_LOC_GATE_LO ถ้ามีรอยแยกมืดเฉพาะที่ · กรอบปนเปื้อนคะแนนต่ำกลางขวดต้องมีขอบคม/ความผิดปกติพอ (CONTAM_BORE_*)
   3.5 น็อต: กรอบรอยขีดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ แทนด้วยกรอบย่อย
   4. ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วเลือกกรอบ OWLv2 ที่ทับบริเวณนั้นมากสุด
   4.5 สีเปื้อน: ไม่มีกรอบสีที่ผ่าน แต่มีก้อนคราบสี/หมึกชัด → คัดกรอบ OWLv2 ที่คะแนนถึงเกณฑ์ก่อน แล้วเลือกอันที่ทับก้อนนั้นมากสุด (STAIN_*, CHROMA_SYM_MIN)
   5. ขางอ: ต้องมีหลักฐานจากรูปทรงน็อต
   6. ขวด: เส้นสว่างแคบพาดข้ามไหล่ขวดด้านนอก (วัตถุแปลกปลอม) ผ่อนเกณฑ์ปนเปื้อนและตัดกรอบบิ่นคะแนนต่ำที่ทับกัน (CONTAM_SHLDR_LO, SHLDR_*) · กรอบต่างแบบที่ทับกัน เก็บอันที่คะแนนสูงกว่า
+  6.45 ขวด: รอยบิ่นเสี้ยวพระจันทร์กว้างบนวงขอบปากและร่องนอก (r ∈ WIDE_LIP_R) → กู้กรอบปากขวดบิ่นและตัดกรอบปนเปื้อนขอบปาก (WIDE_*)
   6.5 ขวดที่ไม่เหลือกรอบ: คลี่ขอบเป็นพิกัดเชิงขั้ว ยอดความเบี่ยงเบนตามมุม (z) ชัด → กรอบ OWLv2 ปากขวดบิ่น (POLAR_TIER)
   6.6 ขวด: วงแก้วสีส้มขาดเป็นช่วงกว้างแค่ไหน แยก broken_large กับ broken_small และตัดกรอบที่ปลายรอยแตกใหญ่ (AMBER_*, BL_*, SHATTER_*)
   6.7 ขวดที่ไม่เหลือกรอบ: ช่องกลางขวดสว่างและอุ่นกว่าวงขอบปาก (ของเหลวขุ่นเต็มคอขวด) → กรอบ OWLv2 ปนเปื้อนที่คลุมช่องกลาง (LIQ_*)
@@ -95,6 +97,8 @@ DARK_DELTA = 25             # มืดกว่าค่ากลางขอ�
 CRACK_LOC_MIN = 0.009       # รอยแตกกรอบใหญ่: สัดส่วนรอยแยก/โพรงมืดเฉพาะที่ขั้นต่ำ (None = ปิด)
 LOC_DARK_DELTA = 23.5       # มืดกว่าผิวรอบข้าง (medianBlur 31 px) กี่หน่วย (L ใน Lab)
 DEEP_DARK_DELTA = 48.0      # หรือมืดลึกกว่าค่ากลางเปลือกกี่หน่วย (ลึกกว่าเงาโค้งปกติ)
+CRACK_LOC_GATE_LO = 0.25    # สะพานเกณฑ์รอยแตก (เห็นเนื้อเมล็ด): คะแนนขั้นต่ำเมื่อมีรอยแยกมืดเฉพาะที่ชัด (None = ปิด)
+CRACK_LOC_GATE_MIN = 0.020  # สะพานเกณฑ์รอยแตก: สัดส่วนรอยแยก/โพรงมืดเฉพาะที่ขั้นต่ำในกรอบ
 
 # สีเปื้อน (v2): กรอบที่มีพิกเซลสีจริงใช้เกณฑ์ต่ำลง
 COLOR_S = 90                # ความอิ่มสี (S ใน HSV) เกินนี้ = มีสี (ผิวโลหะปกติ S ต่ำ)
@@ -140,11 +144,11 @@ HOLE_SUPPRESS_SPOT = (0.20, 0.38, 0.40)   # รูเจาะตัดรอย
 HOLE_SPOT_LO = 0.2565       # รูเจาะมีจุดมืดทรงกลมชัด: คะแนนขั้นต่ำที่ยอมให้ผ่าน (None = ปิด)
 HOLE_SPOT_MIN_AREA = 0.0065 # รูเจาะมีจุดมืดทรงกลมชัด: สัดส่วนพื้นที่กรอบขั้นต่ำ (กันกรอบรูพรุนจิ๋ว)
 HOLE_BH_K = 7               # กู้รูเจาะ+รอยแตกร้าวเส้นผม (1024px): ขนาดเคอร์เนลวงกลม black-hat
-HOLE_BH_HIGH = 25.0         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: เกณฑ์ยอดสัน black-hat ขั้นสูง (หน่วย L)
-HOLE_BH_LOW = 13.5          # กู้รูเจาะ+รอยแตกร้าวเส้นผม: เกณฑ์ต่อเนื่อง black-hat ขั้นต่ำ (หน่วย L)
+HOLE_BH_HIGH = 21.0         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: เกณฑ์ยอดสัน black-hat ขั้นสูง (หน่วย L)
+HOLE_BH_LOW = 11.5          # กู้รูเจาะ+รอยแตกร้าวเส้นผม: เกณฑ์ต่อเนื่อง black-hat ขั้นต่ำ (หน่วย L)
 HOLE_EXT_MIN_PX = 120       # กู้รูเจาะ+รอยแตกร้าวเส้นผม: ระยะยื่นของรอยแตกจากจุดรูเจาะที่ 1024px ขั้นต่ำ (None = ปิด)
 HOLE_EXT_LO = 0.018         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: คะแนน OWLv2 ขั้นต่ำของกรอบรูเจาะที่เลือก
-HOLE_EXT_IOU = 0.45         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: IoU ขั้นต่ำระหว่างกรอบ OWLv2 กับกรอบรวมรู+รอยแตก
+HOLE_EXT_IOU = 0.375         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: IoU ขั้นต่ำระหว่างกรอบ OWLv2 กับกรอบรวมรู+รอยแตก
 HOLE_KERNEL_ANCHOR = False  # กู้รูเจาะ+รอยแตกร้าวเส้นผม: ยอมรับรูเจาะที่เห็นเนื้อเมล็ด (คะแนน ≥ 0.14 + ขอบครีมสว่าง) เป็นจุดเริ่มด้วย
 
 # น็อต
@@ -209,6 +213,20 @@ LIP_CHIP_IOU = 0.25             # IoU ขั้นต่ำระหว่าง
 LIP_R_BAND = (0.17, 0.25)       # ช่วงรัศมีวงขอบปากมืดเทียบขนาดภาพ
 LIP_DTHETA_DEG = 4.0            # ระยะก้าวเชิงมุม (องศา) สำหรับคำนวณอนุพันธ์ตามมุม
 LIP_BORE_L_MAX = 40.0           # เกณฑ์ความสว่าง L สูงสุดของช่องมืดกลางขวด สำหรับหาเส้นขอบช่องในขวด
+# ขวด: รอยบิ่นเสี้ยวพระจันทร์กว้างบนวงขอบปากและร่องนอก (เทียบฐาน p35 ของส่วนที่สมบูรณ์)
+WIDE_ARC_MIN = 65.0             # ความกว้างเชิงมุมขั้นต่ำของรอยบิ่นเสี้ยวกว้าง (องศา · None = ปิดกฎนี้)
+WIDE_LIP_R = (0.23, 0.31)       # ช่วงรัศมีวงขอบปากและร่องนอกเทียบขนาดภาพ
+WIDE_DL_MIN = 14.0              # ความสว่างเฉลี่ยเหนือฐาน p35 ขั้นต่ำ (หน่วย L)
+WIDE_GLINT_L = 140.0            # ความสว่างสูงสุดของแสงสะท้อนรอยแตกในช่วงมุมขั้นต่ำ (หน่วย L)
+WIDE_BS_LO = 0.0925             # คะแนน OWLv2 ขั้นต่ำของกรอบปากขวดบิ่นที่เลือก
+WIDE_ARC_COV = 0.725            # สัดส่วนช่วงมุมรอยบิ่นที่กรอบต้องครอบคลุมขั้นต่ำ
+WIDE_CLOSE_DEG = 6.0            # ปิดช่องว่างเล็กๆ ในช่วงมุมรอยบิ่นแบบวนรอบ (องศา)
+WIDE_AREA_RANGE = (0.10, 0.50)  # ช่วงสัดส่วนพื้นที่กรอบปากขวดบิ่นที่ยอมรับ (ยกเว้นเกณฑ์ RADIUS r_lo)
+WIDE_CONTAM_R_MIN = 0.10        # ระยะจากกลางภาพขั้นต่ำของกรอบปนเปื้อนที่ยอมให้กฎนี้ทำงานทับได้
+# ขวด: กรองกรอบปนเปื้อนคะแนนต่ำกลางช่องในขวดที่ว่าง เรียบ และสมมาตร (กันเงาสะท้อนก้นขวดนอกระยะโฟกัส)
+CONTAM_BORE_GRAD_MIN = 10.0     # เกรเดียนต์ความสว่าง L (p98 ของ Scharr) ขั้นต่ำในกรอบกลางช่องขวด (None = ปิดกฎนี้)
+CONTAM_BORE_ANOM_MIN = 4.5      # ค่าความไม่สมมาตร (p90) ขั้นต่ำในกรอบกลางช่องขวด (ต้องต่ำทั้งคู่จึงตัดทิ้ง)
+CONTAM_BORE_HI = 0.046          # คะแนน OWLv2 สูงสุดที่เข้าเกณฑ์ตรวจสอบกรอบกลางช่องขวด
 
 # แบบที่ทักผิดบ่อย ถูกตัดทิ้งเมื่อในภาพเดียวกันเจอแบบที่แม่นแล้ว (v2)
 YIELD_TO = {
@@ -755,6 +773,17 @@ def bottle_bore_inversion(pol, R):
     return inv_dL, float(warm_ratio), std_bore
 
 
+def bottle_bore_grad(image, size=384):
+    """ขวด: ขนาดเกรเดียนต์ความสว่าง L (Scharr) และค่า inv_dL ของช่องในขวด → (grad, inv_dL)"""
+    im = _shrink(image, size)
+    L = cv2.cvtColor(im, cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32)
+    gx = cv2.Scharr(L, cv2.CV_32F, 1, 0)
+    gy = cv2.Scharr(L, cv2.CV_32F, 0, 1)
+    grad = np.hypot(gx, gy) / 16.0
+    _, _, R, pol = cached(_bottle_polar_lab, image, size)
+    return grad, bottle_bore_inversion(pol, R)[0]
+
+
 def bottle_shoulder_bridge(image, r_band, dl_thr, max_deg, size=384):
     """ขวด: หน้ากากเส้นสว่างแคบที่พาดข้ามไหล่ขวดด้านนอก (นอกวงสีส้ม) ตามแนวรัศมี → แผนที่ 0/1 ขนาดภาพย่อ"""
     s, c, R, pol = cached(_bottle_polar_lab, image, size)
@@ -857,6 +886,56 @@ def bottle_lip_fracture(image, lip_r_lo, lip_r_hi, dtheta_deg, bore_l_max, size=
     ]
     sector_theta_span = (float(sec_bins[0] * 0.5), float(sec_bins[-1] * 0.5))
     return edge_z_max, bore_excision_px, sector_bbox, sector_theta_span
+
+
+def bottle_wide_crescent(image, r_band, dl_min, close_deg, size=384):
+    """ขวด: หารอยบิ่นเสี้ยวพระจันทร์กว้างต่อเนื่องบนวงขอบปากและร่องนอก (เทียบฐาน p35) → (arc_deg, arc_mask_720, arc_max_L, arc_bbox, s, c)"""
+    s, c, R, pol = cached(_bottle_polar_lab, image, size)
+    n_r = pol.shape[1]
+    r1 = max(0, int(round(r_band[0] * 2.0 * R)))
+    r2 = min(n_r, int(round(r_band[1] * 2.0 * R)))
+    if r2 <= r1:
+        return 0.0, np.zeros(720, bool), 0.0, [0.0, 0.0, 0.0, 0.0], s, c
+    L_band = pol[:, r1:r2, 0]
+    L_base = np.percentile(L_band, 35, axis=0, keepdims=True)
+    ex = np.mean(np.maximum(0.0, L_band - L_base), axis=1)
+    max_L = L_band.max(axis=1)
+    damaged = ex >= dl_min
+    if close_deg > 0.0 and damaged.any() and not damaged.all():
+        half_deg = close_deg * 0.5
+        closed = ~_pad_circular_mask(~_pad_circular_mask(damaged, half_deg), half_deg)
+    else:
+        closed = damaged
+    if not closed.any():
+        return 0.0, np.zeros(720, bool), 0.0, [0.0, 0.0, 0.0, 0.0], s, c
+    if closed.all():
+        arc_mask = np.ones(720, bool)
+        arc_deg = 360.0
+    else:
+        k0 = int(np.argmin(closed))
+        m = np.roll(closed, -k0)
+        diff = np.diff(np.concatenate(([False], m, [False])).astype(np.int8))
+        starts = np.flatnonzero(diff == 1)
+        ends = np.flatnonzero(diff == -1)
+        best = int(np.argmax(ends - starts))
+        arc_mask = np.zeros(720, bool)
+        arc_mask[starts[best]:ends[best]] = True
+        arc_mask = np.roll(arc_mask, k0)
+        arc_deg = float((ends[best] - starts[best]) * 0.5)
+    arc_max_L = float(max_L[arc_mask].max())
+    sec_bins = np.flatnonzero(arc_mask)
+    angs = np.deg2rad(sec_bins * 0.5)
+    cos_a, sin_a = np.cos(angs), np.sin(angs)
+    xs = np.concatenate((c[0] + float(r1) * cos_a, c[0] + float(r2) * cos_a)) / s
+    ys = np.concatenate((c[1] + float(r1) * sin_a, c[1] + float(r2) * sin_a)) / s
+    H, W = image.shape[:2]
+    arc_bbox = [
+        float(np.clip(xs.min(), 0.0, W)),
+        float(np.clip(ys.min(), 0.0, H)),
+        float(np.clip(xs.max(), 0.0, W)),
+        float(np.clip(ys.max(), 0.0, H)),
+    ]
+    return arc_deg, arc_mask, arc_max_L, arc_bbox, s, c
 
 
 def _pad_circular_mask(mask, pad_deg):
@@ -1110,6 +1189,54 @@ def _rule_evidence(image, detections, part):
     return ev
 
 
+def _rule_wide_lip_crescent(by_class, detections, ev, w, h):
+    """ขวด: รอยบิ่นเสี้ยวพระจันทร์กว้างบนวงขอบปากและร่องนอก → กู้กรอบปากขวดบิ่น (ทำงานได้เมื่อว่างหรือมีเฉพาะปนเปื้อนขอบปาก)"""
+    if WIDE_ARC_MIN is None:
+        return
+    if ev["amber"] is not None and ev["amber"][0] >= BL_AMBER_MIN_DEG:
+        return
+    active_cls = {k for k, v in by_class.items() if v}
+    if active_cls:
+        if active_cls != {"bottle_contamination"}:
+            return
+        for d in by_class["bottle_contamination"]:
+            x1, y1, x2, y2 = d["box"]
+            r_center = np.hypot((x1 + x2) / (2.0 * w) - 0.5, (y1 + y2) / (2.0 * h) - 0.5)
+            if r_center < WIDE_CONTAM_R_MIN or _rule_has_shoulder_bridge(d, ev, w, h):
+                return
+    img_area = float(w * h)
+    a_lo, a_hi = WIDE_AREA_RANGE
+    cands = []
+    for d in detections:
+        if d["label"] != "bottle_broken_small" or d["score"] < WIDE_BS_LO:
+            continue
+        x1, y1, x2, y2 = d["box"]
+        area = max(0.0, x2 - x1) * max(0.0, y2 - y1) / img_area
+        if a_lo <= area <= a_hi:
+            cands.append(d)
+    if not cands:
+        return
+    arc_deg, arc_mask, arc_max_L, arc_bbox, s, c = cached(
+        bottle_wide_crescent, ev["image"], tuple(WIDE_LIP_R), WIDE_DL_MIN, WIDE_CLOSE_DEG
+    )
+    if arc_deg < WIDE_ARC_MIN or arc_max_L < WIDE_GLINT_L:
+        return
+    arc_n = int(arc_mask.sum())
+    if arc_n <= 0:
+        return
+    best, best_key = None, (-1.0, -1.0)
+    for d in cands:
+        bins = _box_angle_bins(d["box"], s, c)
+        arc_cov = float(arc_mask[bins].sum()) / arc_n
+        if arc_cov < WIDE_ARC_COV:
+            continue
+        key = (iou(d["box"], arc_bbox), d["score"])
+        if key > best_key:
+            best, best_key = d, key
+    if best is not None:
+        by_class["bottle_broken_small"] = [best]
+
+
 def _rule_polar_fallback(by_class, detections, ev, w, h):
     """ขวดที่ไม่เหลือกรอบใดเลย: กรอบ OWLv2 คะแนนต่ำที่ตรงกับยอดความเบี่ยงเบนตามมุมของขอบที่คลี่แล้ว = ปากขวดบิ่น"""
     if ev["polar"] is None or any(by_class.values()):
@@ -1210,8 +1337,18 @@ def _rule_need(d, ev, w, h):
             need = need * COLOR_BOOST                   # v2: กรอบมีสีจริง หรือคราบหมึกสีเข้ม
     if c == "hazelnut_crack" and score < need:
         lo, dark_min = CRACK_GATE
-        if score >= lo and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) >= dark_min:
-            need = lo                                   # v4: ในกรอบมีเนื้อในสีมืดที่เผยออก
+        dm = None
+        if score >= lo:
+            dm = box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h)
+            if dm >= dark_min:
+                need = lo                               # v4: ในกรอบมีเนื้อในสีมืดที่เผยออก
+        if score < need and CRACK_LOC_GATE_LO is not None and score >= CRACK_LOC_GATE_LO:
+            if dm is None:
+                dm = box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h)
+            if (dm >= (CRACK_DARK[2] if CRACK_DARK else 0.0)
+                    and box_mean(cached(local_dark_map, ev["image"], LOC_DARK_DELTA, DEEP_DARK_DELTA),
+                                 d["box"], w, h) >= CRACK_LOC_GATE_MIN):
+                need = CRACK_LOC_GATE_LO                # สะพานเกณฑ์รอยแตก: เนื้อเมล็ดเผยออกพร้อมรอยแยกมืดเฉพาะที่ชัด
     if c == "hazelnut_hole" and HOLE_SPOT_DELTA and HOLE_SPOT_LO is not None and HOLE_SPOT_LO <= score < need:
         x1, y1, x2, y2 = d["box"]
         if (max(0.0, x2 - x1) * max(0.0, y2 - y1) / (w * h) >= HOLE_SPOT_MIN_AREA
@@ -1230,12 +1367,14 @@ def _rule_plausible(d, ev, w, h):
     """ขนาด ตำแหน่ง และพื้นผิวใต้กรอบเป็นไปได้สำหรับจุดเสียแบบนี้ไหม"""
     c = d["label"]
     x1, y1, x2, y2 = d["box"]
+    area = (x2 - x1) * (y2 - y1) / (w * h)
     lo, hi = SIZE_RANGE.get(c, (MIN_SIZE, MAX_SIZE))
-    if not lo <= (x2 - x1) * (y2 - y1) / (w * h) <= hi:
+    if not lo <= area <= hi:
         return False
     cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    r_center = np.hypot(cx / w - 0.5, cy / h - 0.5)
     r_lo, r_hi = RADIUS.get(c, (0, 1))
-    if not r_lo <= np.hypot(cx / w - 0.5, cy / h - 0.5) <= r_hi:
+    if not r_lo <= r_center <= r_hi:
         return False
     if ev["shell"] is not None and ev["shell"][min(h - 1, int(cy)), min(w - 1, int(cx))] == 0:
         return False                                    # จุดกลางกรอบอยู่บนพื้นหลัง
@@ -1245,7 +1384,7 @@ def _rule_plausible(d, ev, w, h):
         return False                                    # DINO-VI: ตรงนั้นไม่ผิดปกติเลย
     if c == "hazelnut_crack" and CRACK_DARK:
         split, small_min, large_min = CRACK_DARK
-        is_large = (x2 - x1) * (y2 - y1) / (w * h) > split
+        is_large = area > split
         dark_min = large_min if is_large else small_min
         if dark_min > 0 and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) < dark_min:
             return False                                # DINO-VI: ไม่มีเนื้อในสีมืดที่เผยออก
@@ -1259,6 +1398,18 @@ def _rule_plausible(d, ev, w, h):
             and ev["amber"] is not None and d["score"] < BL_WEAK_MAX
             and ev["amber"][0] < BL_AMBER_MIN_DEG):
         return False                                    # วงแก้วสีส้มยังครบ: กรอบแตกใหญ่คะแนนต่ำไม่ใช่คอขวดแตก
+    if (c == "bottle_contamination" and CONTAM_BORE_GRAD_MIN is not None
+            and d["score"] < CONTAM_BORE_HI and r_center < 0.14 and area < 0.10):
+        grad, inv_dL = cached(bottle_bore_grad, ev["image"], 384)
+        liq_thr = 1.0 if LIQ_INV_DL is None else LIQ_INV_DL
+        if inv_dL < liq_thr:
+            g_sub = _box_region(grad, d["box"], w, h)
+            g_p98 = float(np.percentile(g_sub, 98)) if g_sub.size else 0.0
+            if g_p98 < CONTAM_BORE_GRAD_MIN:
+                anom = (ev["anomaly"] if ev["anomaly"] is not None
+                        else cached(_anomaly256, ev["image"], "bottle", ANOM_MASK_R["bottle"]))
+                if box_anomaly(anom, d["box"], w, h) < CONTAM_BORE_ANOM_MIN:
+                    return False                        # ช่องในขวดว่างเรียบและสมมาตร: เงาสะท้อนก้นขวดไม่ใช่สิ่งปนเปื้อน
     return True
 
 
@@ -1753,6 +1904,7 @@ def my_filter(image, detections):
     by_class = _rule_arbitrate(by_class, part)
     if part == "bottle":
         _rule_amber_prune(by_class, ev)
+        _rule_wide_lip_crescent(by_class, detections, ev, w, h)
         _rule_polar_fallback(by_class, detections, ev, w, h)
         _rule_liquid_bore(by_class, detections, ev, w, h)
         _rule_lip_fracture_fallback(by_class, detections, ev, w, h)
