@@ -12,9 +12,13 @@ The upright train set is searched first; the rotated/mirrored copy only when no 
   amber    : any bottle · a weak broken_large box on an unbroken amber ring is dropped (BL_WEAK_MAX, v5)
   shatter  : any bottle · chip/contamination boxes inside a wide amber-ring gap are dropped (SHATTER_AMBER_DEG, v5)
   shoulder : any bottle · a bright line across the shoulder backs contamination over a weak chip (CONTAM_SHLDR_LO, v6)
+  notch    : bent nuts · on a nut with no box left, a bent box bright in the notch outside the nut (EXT_DELTA, DINO-VIII)
+  liquid   : contaminated bottles · bore brighter and warmer than the lip ring keeps the centre box (LIQ_INV_DL, DINO-VIII)
+A rule is tried only when the walkthrough's script has its setting. WALK=vii / viii (walk_config.py) picks the
+script, the sample file and the page whose pictures are kept (DINO-VIII starts from the DINO-VII page).
 Each sample records its set ("siitec_round1_train" or "siitec_round1_rot"): both sets use the same file names.
 usage: python samples_dino7.py      (needs SIITEC_WORK with both sets + cache.pt / cache_rot.pt, SIITEC_ORG)"""
-import json, os, pickle, sys
+import json, os, pickle, re, sys
 from pathlib import Path
 import numpy as np, cv2, torch
 
@@ -24,8 +28,10 @@ WORK = Path(os.environ["SIITEC_WORK"])
 sys.path.insert(0, os.environ["SIITEC_ORG"])
 sys.path.insert(0, str(ROOT / "round1" / "tools"))
 import siitec_owl as so, siitec_ui as ui
+sys.path.insert(0, str(HERE))
+from walk_config import C
 
-V = ROOT / "round1" / "dino_vii"
+V = C["script"]
 TRAIN, ROT = "siitec_round1_train", "siitec_round1_rot"
 CACHE = {TRAIN: "cache.pt", ROT: "cache_rot.pt"}
 classes = json.load(open(WORK / TRAIN / "labels.json"))["classes"]
@@ -75,9 +81,13 @@ RULES = (("hole", has("hazelnut_hole"), {"HOLE_SUPPRESS_SCORE": None}),
          ("stain", has("metal_nut_color"), {"STAIN_MIN_PX": None}),
          ("amber", lambda r: r["category"] == "bottle", {"BL_WEAK_MAX": None}),
          ("shatter", lambda r: r["category"] == "bottle", {"SHATTER_AMBER_DEG": None}),
-         ("shoulder", lambda r: r["category"] == "bottle", {"CONTAM_SHLDR_LO": None}))
+         ("shoulder", lambda r: r["category"] == "bottle", {"CONTAM_SHLDR_LO": None}),
+         ("notch", has("metal_nut_bent"), {"EXT_DELTA": None}),
+         ("liquid", has("bottle_contamination"), {"LIQ_INV_DL": None}))
+RULES = tuple(r for r in RULES if all(re.search(rf"^{k} = ", src, re.M) for k in r[2]))
 
-old = json.load(open(HERE / "page" / "trace.json", encoding="utf-8"))["samples"]
+old_page = C["page"] / "trace.json" if (C["page"] / "trace.json").exists() else HERE / "page" / "trace.json"
+old = json.load(open(old_page, encoding="utf-8"))["samples"]
 pick = {}
 for k, v in old.items():
     if k not in dict((r[0], 0) for r in RULES):
@@ -122,5 +132,5 @@ for k, (name, i) in pick.items():
                "cands": cands[i], "answers": r["boxes"]}
     out = run(name, i)
     print(k, name, r["file"], "->", [(o["label"], round(o["score"], 3)) for o in out], "right" if right(out, r) else "WRONG")
-pickle.dump(save, open(WORK / "explain_samples.pkl", "wb"))
-print("saved", WORK / "explain_samples.pkl")
+pickle.dump(save, open(WORK / C["pkl"], "wb"))
+print("saved", WORK / C["pkl"])

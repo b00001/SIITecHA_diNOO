@@ -1,8 +1,11 @@
-"""Merge the trace with the Thai explanations into page/trace.json."""
+"""Merge the trace with the Thai explanations into <page>/trace.json (page folder from walk_config: WALK=vii / viii)."""
 import json, collections, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from explain_dino7 import GROUPS, EXPL
-D = json.load(open("trace_data.json", encoding="utf-8"))
+import importlib
+from walk_config import C
+_ex = importlib.import_module(C["explain"])
+GROUPS, EXPL = _ex.GROUPS, _ex.EXPL
+D = json.load(open(C["trace_data"], encoding="utf-8"))
 assert set(EXPL) == set(D["funcs"]), (set(D["funcs"]) - set(EXPL), set(EXPL) - set(D["funcs"]))
 callers = collections.defaultdict(set)
 for f, per in D["calls"].items():
@@ -26,7 +29,9 @@ PREF = {"my_filter": "bent", "my_draw": "crack", "is_flipped": "flip", "_flip_in
         "local_dark_map": "fissure", "dark_ink_mask": "ink", "_expand_box": "ink",
         "nut_stain_bbox": "stain", "_rule_stain_rescue": "stain", "_bottle_polar_lab": "amber", "bottle_amber_gap": "amber",
         "_pad_circular_mask": "shatter", "_box_angle_bins": "shatter", "_rule_amber_prune": "shatter",
-        "bottle_shoulder_bridge": "shoulder", "_rule_has_shoulder_bridge": "shoulder", "_rule_shoulder_bridge": "shoulder"}
+        "bottle_shoulder_bridge": "shoulder", "_rule_has_shoulder_bridge": "shoulder", "_rule_shoulder_bridge": "shoulder",
+        "nut_exterior_map": "notch", "_rule_bent_exterior_fallback": "notch", "ok": "notch",
+        "bottle_bore_inversion": "liquid", "_band": "liquid", "_rule_liquid_bore": "liquid"}
 for f, e in EXPL.items():
     D["funcs"][f].update(e)
     D["funcs"][f]["lines"] = {str(k): v for k, v in e["lines"].items()}
@@ -41,10 +46,11 @@ D["sampleNames"] = {"bent": "น็อตขางอ", "color": "น็อต�
                      "fissure": "เฮเซลนัทปกติ เงาโค้งไม่ใช่รอยแตก (v3)",
                      "ink": "น็อตคราบหมึกเข้ม (v4)", "stain": "น็อตคราบสีที่ OWLv2 ให้คะแนนต่ำ (v5)",
                      "amber": "ขวดบิ่น วงแก้วสีส้มยังครบ (v5)", "shatter": "คอขวดแตกใหญ่ ตัดเศษปลายรอยแตก (v5)",
-                     "shoulder": "ขวดมีเส้นพาดไหล่ขวด ปนเปื้อนไม่ใช่บิ่น (v6)"}
+                     "shoulder": "ขวดมีเส้นพาดไหล่ขวด ปนเปื้อนไม่ใช่บิ่น (v6)",
+                     "notch": "น็อตขางอในร่องขา (VIII)", "liquid": "ขวดมีของเหลว (VIII)"}
 for k, smp in D["samples"].items():                  # same file names in both sets: say when a picture is the rotated copy
     if smp.get("set") == "siitec_round1_rot":
         D["sampleNames"][k] += " · ภาพหมุน/กลับด้าน"
-os.makedirs("page", exist_ok=True)
-json.dump(D, open("page/trace.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-print("ok", os.path.getsize("page/trace.json"), "bytes;", len(D["funcs"]), "functions")
+os.makedirs(C["page"], exist_ok=True)
+json.dump(D, open(C["page"] / "trace.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+print("ok", os.path.getsize(C["page"] / "trace.json"), "bytes;", len(D["funcs"]), "functions")
