@@ -82,15 +82,18 @@ def zoom(fr):
     return Z0 + (0.92 - Z0) * ease(fr / 230)            # slow pull back over the first ~7.5 s
 
 
+TRANSFORM_SHARE = 0.3                                 # share of flips shown as a transform; the rest are the plain photo
+views = [["rgb" if k == 0 or rnd.random() >= TRANSFORM_SHARE else rnd.choice(MODES[1:]) for k in range(400)] for _ in cells]
+
+
 def flip(fr, n):
-    """(picture, view) tile n shows. The centre tile starts slow, one view every 12 frames, so each transform reads;
-    every tile speeds up to one change every 2 frames. Views rotate through MODES, offset per tile."""
+    """(picture, view) tile n shows: one change every 7 frames at first (10 for the centre tile), every 2 by the end."""
     t, k = 0, 0
-    slow = 12 if n == CENTER else 7
+    slow = 10 if n == CENTER else 7
     while True:
         dur = max(2, round(slow - (slow - 2) * min(1, t / 220)))
         if t + dur > fr:
-            return seqs[n][(k // len(MODES)) % len(pics)] if n == CENTER and t < 60 else seqs[n][k % len(pics)], MODES[(k + n) % len(MODES)]
+            return seqs[n][k % len(pics)], views[n][k % len(views[n])]
         t += dur; k += 1
 
 
