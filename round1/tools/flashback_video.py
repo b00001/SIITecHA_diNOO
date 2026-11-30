@@ -43,7 +43,7 @@ print(len(pics), "pictures", flush=True)
 TH = 420
 
 
-def boxed(name, file, kept, side):
+def boxed(name, file, kept, side, text=True):
     r = labels[name][file]
     im = Image.open(f"{WORK}/{SETS[name]}/images/{file}").convert("RGB")
     k = side / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
@@ -56,7 +56,7 @@ def boxed(name, file, kept, side):
         hit = any(g["label"] == lab and iou(box, g["box"]) >= 0.3 for g in gt)
         good &= hit
         d.rectangle([v * k for v in box], outline=ORANGE if hit else RED, width=lw + 1)
-        d.text((box[0] * k + 4, max(0, box[1] * k - fs - 4)), f"{lab.split('_', 1)[1]} {score:.2f}", font=f(fs, True),
+        text and d.text((box[0] * k + 4, max(0, box[1] * k - fs - 4)), f"{lab.split('_', 1)[1]} {score:.2f}", font=f(fs, True),
                fill=ORANGE if hit else RED, stroke_width=2, stroke_fill=(0, 0, 0))
     for g in gt:
         good &= any(lab == g["label"] and iou(box, g["box"]) >= 0.3 for lab, _, box in kept)
