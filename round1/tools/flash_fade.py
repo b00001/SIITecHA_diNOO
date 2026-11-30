@@ -1,8 +1,11 @@
 """Calm opening clip: the camera starts on one flipping picture and slowly pulls back while a 7x3 wall of flipping
 pictures fades in out of the dark. Every kept box starts orange-yellow; as the camera pulls back the tiles turn green,
 until almost all are green and a few still flicker between yellow and green. Ends on the DINO-VIII v3 title.
+Tiles cycle through the original picture and four of the filter's image transforms: RGB -> HSV, high-pass
+(picture - blurred picture), local roughness energy (box blur of high-pass squared) and black-hat (thin dark lines).
 usage: python flash_fade.py EXACT_OUTPUTS.json OUT.mp4"""
 import json, math, os, random, subprocess, sys
+import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 EXACT, OUT = sys.argv[1], sys.argv[2]
@@ -19,15 +22,38 @@ rnd.shuffle(pics)
 cache = {}
 
 
-def tile(i, side, col):
-    """Picture i at `side` px with its kept boxes drawn in one colour (no labels)."""
-    key = (i, side, col)
+MODES = ["rgb", "hsv", "highpass", "energy", "blackhat"]
+
+
+def view(rgb, mode):
+    """One transform of an RGB uint8 picture, as RGB uint8 for display."""
+    if mode == "rgb":
+        return rgb
+    if mode == "hsv":                                  # H, S, V shown directly as R, G, B (false colour)
+        return cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    s = max(rgb.shape[:2]) / 512
+    if mode in ("highpass", "energy"):
+        hp = g - cv2.GaussianBlur(g, (0, 0), 3 * s)
+        m = np.abs(hp) if mode == "highpass" else np.sqrt(cv2.blur(hp * hp, (max(3, int(15 * s)) | 1,) * 2))
+        cmap = cv2.COLORMAP_MAGMA if mode == "energy" else cv2.COLORMAP_INFERNO
+    else:                                              # black-hat: closing minus picture = thin lines darker than around them
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, int(15 * s)) | 1,) * 2)
+        m = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, k); cmap = cv2.COLORMAP_TWILIGHT_SHIFTED
+    m = np.clip(m / (np.percentile(m, 99.5) + 1e-6) * 255, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(cv2.applyColorMap(m, cmap), cv2.COLOR_BGR2RGB)
+
+
+def tile(i, side, col, mode="rgb"):
+    """Picture i at `side` px in one view, with its kept boxes drawn in one colour (no labels)."""
+    key = (i, side, col, mode)
     if key not in cache:
         if len(cache) > 500:
             cache.clear()
         name, file, kept = pics[i]
         im = Image.open(f"{WORK}/{SETS[name]}/images/{file}").convert("RGB")
         k = side / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        im = Image.fromarray(view(np.asarray(im), mode))
         d = ImageDraw.Draw(im); lw = max(3, round(side / 95))
         for _, _, box in kept:
             d.rectangle([v * k for v in box], outline=col, width=lw)
@@ -57,12 +83,14 @@ def zoom(fr):
 
 
 def flip(fr, n):
-    """Which picture tile n shows: one picture every 7 frames at first, every 2 frames by the end."""
+    """(picture, view) tile n shows. The centre tile starts slow, one view every 12 frames, so each transform reads;
+    every tile speeds up to one change every 2 frames. Views rotate through MODES, offset per tile."""
     t, k = 0, 0
+    slow = 12 if n == CENTER else 7
     while True:
-        dur = max(2, round(7 - 5 * min(1, t / 220)))
+        dur = max(2, round(slow - (slow - 2) * min(1, t / 220)))
         if t + dur > fr:
-            return seqs[n][k % len(pics)]
+            return seqs[n][(k // len(MODES)) % len(pics)] if n == CENTER and t < 60 else seqs[n][k % len(pics)], MODES[(k + n) % len(MODES)]
         t += dur; k += 1
 
 
@@ -83,7 +111,8 @@ for fr in range(TOTAL):
         green = fr >= green_at[n]
         if green and n in flicker and fr < TOTAL - 8:
             green = (fr // 4 + n) % 3 != 0 if fr < TITLE else (fr // 5 + n) % 2 == 0
-        im = tile(flip(min(fr, TITLE), n), 1000 if size > 600 else 360, GREEN if green else YELLOW)
+        pic, mode = flip(min(fr, TITLE), n)
+        im = tile(pic, 1000 if size > 600 else 360, GREEN if green else YELLOW, mode)
         w = h = max(1, int(size))
         t_im = im.resize((w, h), Image.BILINEAR)
         if alpha < 1:
