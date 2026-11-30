@@ -128,11 +128,60 @@ def ease(t):
     t = max(0.0, min(1.0, t)); return 0.5 - 0.5 * math.cos(math.pi * t)
 
 
-SCENES = [("intro", 5), ("cands", 7), ("evidence", 12), ("check", 21), ("later", 7), ("result", 8)]
+SCENES = [("intro", 4), ("cands", 6), ("evidence", 10), ("check", 18), ("later", 14), ("result", 8)]
 starts, t = {}, 0
 for name, sec in SCENES:
     starts[name] = (t, t + sec * FPS); t += sec * FPS
 TOTAL = t
+def step3(detections):
+    """by_class after step 3, exactly as my_filter builds it."""
+    by = {}
+    for d in sorted(detections, key=lambda d: -d["score"]):
+        c = d["label"]
+        if c in ns["OPENCV_CLASSES"] or d["score"] < ns["_rule_need"](d, ev, w, h) or not ns["_rule_plausible"](d, ev, w, h):
+            continue
+        kept = by.setdefault(c, [])
+        if len(kept) < ns["TOP_K"].get(c, 1) and not any(ns["iou"](d["box"], k["box"]) > ns["DUP_IOU"] for k in kept):
+            kept.append(d)
+    return by
+
+
+flat = lambda by: [d for v in by.values() for d in v]
+after3 = step3(ds)
+after7 = {k: list(v) for k, v in after3.items()}
+if part == "hazelnut":
+    ns["_rule_hole_suppresses_crack"](after7, ds, ev)
+after71 = {k: list(v) for k, v in after7.items()}
+if part == "hazelnut":
+    ns["_rule_hole_hairline_rescue"](after71, ds, ev, w, h)
+removed7 = [d for d in flat(after3) if d not in flat(after7)]
+added71 = [d for d in flat(after71) if d not in flat(after7)]
+spot_list = ns["cached"](ns["hole_spots"], img, ns["HOLE_SPOT_DELTA"]) if part == "hazelnut" else []
+hair = None
+if added71:
+    cap_params = ns["CAP_PARAMS"] if ns["CAP_CLASSES"] else None
+    bh = ns["cached"](ns["_hole_bh_map"], img, ns["HOLE_BH_K"], ns["HOLE_BH_HIGH"], ns["HOLE_BH_LOW"], cap_params)
+    ext = ns["cached"](ns["hole_crack_ext_bbox"], img, ns["HOLE_SPOT_DELTA"], ns["HOLE_BH_K"], ns["HOLE_BH_HIGH"], ns["HOLE_BH_LOW"],
+                       ns["HOLE_EXT_MIN_PX"], cap_params)
+    hair = {"mask": bh[2] if bh is not None else None, "ext": [e[-1] for e in ext if e[-1] is not None]}
+pr = ns["cached"](ns["_print"], img, ns["PRINT_WHITE"]) if part == "hazelnut" else None
+lab = lambda d: f"{TH.get(short(d['label']), short(d['label']))} {d['score']:.3f}"
+EVENTS = [("p4", "ขั้น 4  หาตัวพิมพ์ (พิกเซลขาวบนเปลือก): " + ("พบ" if pr is not None else "ไม่พบ"))]
+if removed7:
+    EVENTS.append(("s7", "ขั้น 7  รูเจาะที่ชัด (มีจุดมืดกลม) ตัดกรอบรอยแตก: ตัด " + ", ".join(lab(d) for d in removed7)))
+else:
+    EVENTS.append(("s7", "ขั้น 7  รูเจาะที่ชัด ตัดกรอบรอยแตก ที่ซ้อนกัน: ไม่มีรอยแตกให้ตัด"))
+if added71:
+    EVENTS.append(("s71", "ขั้น 7.1  ไม่เหลือกรอบ: ลากรอยแตกเส้นผมจากจุดรูเจาะ (black-hat ความละเอียดจริง) แล้วเลือกกรอบรูเจาะของ OWLv2 ที่ทับบริเวณนั้นมากสุด: " + ", ".join(lab(d) for d in added71)))
+EVENTS.append(("s8", "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)"))
+overflow = []
+
+
+def note_y(y, scene):
+    if y > PY + PIC - 8:
+        overflow.append((scene, int(y)))
+
+
 base_pic = pic_layer(img)
 dim_pic = pic_layer((img * 0.45).astype(np.uint8))
 map_pics = [(cap, pic_layer(arr)) for cap, arr in MAPS]
@@ -301,30 +350,68 @@ for fr in range(TOTAL):
                 for ln in wrap(rj, fnt(23), RW - 20, d):
                     d.text((RX + 22 + int(30 * (1 - ru)), y), ln, font=fnt(23), fill=INK + (int(255 * ru),)); y += 31
                 y += 8
+            note_y(y, scene)
     elif scene == "later":
-        c.paste(dim_pic, (PX, PY))
+        n_ev = len(EVENTS)
+        act = min(n_ev - 1, int(t * n_ev))
+        ef = sf - act * (a1 - a0) / n_ev                         # frame inside the current event
+        key = EVENTS[act][0]
+        pic = dim_pic.copy()
+        if key == "s71" and hair and hair["mask"] is not None:   # the traced hairline cracks spread out from the hole
+            m = cv2.resize(hair["mask"].astype(np.uint8) * 255, (pic.width, pic.height), interpolation=cv2.INTER_NEAREST)
+            m = cv2.dilate(m, np.ones((3, 3), np.uint8))
+            keep = np.zeros_like(m)                             # only the cracks inside the traced hole region
+            for b_ext in hair["ext"]:
+                x1_, y1_, x2_, y2_ = [int(round(v * k)) for v in b_ext]
+                keep[max(0, y1_):y2_, max(0, x1_):x2_] = 1
+            m = m * keep
+            grow = ease(ef / 30)
+            if spot_list:
+                cxs, cys = spot_list[0][0] * k, spot_list[0][1] * k
+                yy, xx = np.mgrid[:pic.height, :pic.width]
+                m = np.where(np.hypot(xx - cxs, yy - cys) <= grow * pic.width, m, 0).astype(np.uint8)
+            col_layer = Image.new("RGB", pic.size, ORANGE)
+            pic = Image.composite(col_layer, pic, Image.fromarray(m))
+        c.paste(pic, (PX, PY))
         d = ImageDraw.Draw(c, "RGBA")
-        if kept_box:
-            b = box_xy(kept_box)
-            d.rectangle(b, outline=GREEN, width=4)
-            if t >= 0.67:
-                pulse_ring(d, b, ((sf - 0.67 * (a1 - a0)) % 18) / 18, GREEN)
-        p = ns["cached"](ns["_print"], img, ns["PRINT_WHITE"])
-        rows = ["ขั้น 4  หาตัวพิมพ์ (พิกเซลขาวบนเปลือก): " + ("พบ" if p is not None else "ไม่พบ"),
-                "ขั้น 7  รูเจาะที่ชัด ตัดกรอบรอยแตก ที่ซ้อนกัน: ไม่มีรอยแตกเหลือ",
-                "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)"]
-        act = min(2, int(t * 3))
+        if key == "s7":
+            for sp in spot_list[:1]:                            # the round dark spot that proves the hole
+                r_ = max(10, sp[2] * k) * (1 + 0.15 * math.sin(sf / 4))
+                cx_, cy_ = PX + sp[0] * k, PY + sp[1] * k
+                d.ellipse([cx_ - r_, cy_ - r_, cx_ + r_, cy_ + r_], outline=GREEN, width=4)
+            for dd in removed7:                                 # the crack box flashes red and fades away
+                fade = ease((ef - 25) / 25)
+                d.rectangle(box_xy(dd["box"]), outline=RED + (int(255 * (1 - fade)),), width=5)
+                if fade < 1 and int(ef / 4) % 2 == 0:
+                    d.rectangle(box_xy(dd["box"]), fill=RED + (int(50 * (1 - fade)),))
+            for dd in flat(after7):
+                d.rectangle(box_xy(dd["box"]), outline=GREEN, width=4)
+        elif key == "s71":
+            for b_ext in (hair["ext"] if hair else []):          # region of hole + cracks, then the OWLv2 box that fits it
+                if ef > 30:
+                    dashed(d, box_xy(b_ext), ORANGE, 3)
+            for dd in added71:
+                if ef > 55:
+                    b = box_xy(dd["box"]); d.rectangle(b, outline=GREEN, width=5)
+                    pulse_ring(d, b, ((ef - 55) % 20) / 20, GREEN)
+        else:
+            for dd in flat(after71 if key == "s8" else (after3 if key == "p4" else after7)):
+                b = box_xy(dd["box"]); d.rectangle(b, outline=GREEN, width=4)
+                if key == "s8":
+                    pulse_ring(d, b, (ef % 18) / 18, GREEN)
         y = PY + 18
-        for j, text in enumerate(rows):
-            if j > act:
+        for j_, (_, text) in enumerate(EVENTS):
+            if j_ > act:
                 break
-            on = j == act
-            if on:                                            # an arrow points at the row being explained
+            on = j_ == act
+            if on:                                               # an arrow points at the step being explained
                 ax = RX + 2 + 4 * math.sin(sf / 3)
                 d.polygon([(ax, y + 6), (ax, y + 28), (ax + 14, y + 17)], fill=ORANGE)
-            for ln in wrap(text, fnt(25, on), RW - 34, d):
-                d.text((RX + 24, y), ln, font=fnt(25, on), fill=INK if on else MUTED); y += 34
-            y += 14
+            fnt_ = fnt(24, on) if on else fnt(21)
+            for ln in wrap(text, fnt_, RW - 34, d):
+                d.text((RX + 24, y), ln, font=fnt_, fill=INK if on else MUTED); y += 32 if on else 28
+            y += 12
+        note_y(y, scene)
     else:
         c.paste(base_pic, (PX, PY))
         d = ImageDraw.Draw(c, "RGBA")
@@ -353,4 +440,5 @@ for fr in range(TOTAL):
     d.rectangle([28, H - 30, 28 + (W - 56) * fr / TOTAL, H - 24], fill=ORANGE)
     proc.stdin.write(c.tobytes())
 proc.stdin.close(); proc.wait()
+print("TEXT OVERFLOW:", sorted(set(overflow))[:5] if overflow else "none")
 print(f"wrote {OUT}: {W}x{H}, {TOTAL / FPS:.0f} s; kept {[(o['label'], round(o['score'], 3)) for o in out]}, IoU {iou_ans:.2f}")
