@@ -74,7 +74,9 @@ seqs = [rnd.sample(range(len(pics)), len(pics)) for _ in cells]
 green_at = [70 + 34 * dist[n] + rnd.uniform(-12, 22) for n in range(len(cells))]
 flicker = {n for n in range(len(cells)) if n != CENTER and rnd.random() < 0.2}
 
-TOTAL, TITLE = 330, 268
+TITLE = 268                                            # DINO-VIII v3 appears
+SWAP = TITLE + 60                                      # after 2 s the title is replaced by the team name, in place
+TOTAL = SWAP + 90
 Z0 = (H - 60) / TILE                                   # start: the centre tile fills the screen
 
 
@@ -95,6 +97,55 @@ def flip(fr, n):
         if t + dur > fr:
             return seqs[n][k % len(pics)], views[n][k % len(views[n])]
         t += dur; k += 1
+
+
+grnd = random.Random(9)
+TITLE_FONT = ImageFont.truetype(FONT_B, 140)
+
+
+# Glitch: a Conway's Game of Life on a coarse pixel grid. Lightweight spaceships start at 1/7, 1/4, 3/5 and 2/3 of the
+# screen width and travel right; every live cell recolours the block of picture under it (HSV false colour or swapped
+# channels). The title is drawn on top afterwards, so it stays clean.
+CELL = 40
+GW, GH = W // CELL, H // CELL
+LWSS_RIGHT = [(0, 0), (3, 0), (4, 1), (0, 2), (4, 2), (1, 3), (2, 3), (3, 3), (4, 3)]   # (x, y), moves +x at c/2
+life = np.zeros((GH, GW), bool)
+for fx, row in ((1 / 7, 3), (1 / 4, 16), (3 / 5, 8), (2 / 3, 20)):
+    x0 = int(GW * fx)
+    for dx, dy in LWSS_RIGHT:
+        life[row + dy, x0 + dx] = True
+cell_kind = np.random.default_rng(4).integers(0, 2, (GH, GW))     # which recolour each block uses
+
+
+def life_step(g):
+    n = sum(np.roll(np.roll(g, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0))
+    g = (n == 3) | (g & (n == 2))
+    g[:, -1] = False                                    # ships leave at the right edge instead of wrapping round
+    return g
+
+
+def glitch_life(c, g):
+    arr = np.asarray(c).copy()
+    hsv = cv2.cvtColor(arr, cv2.COLOR_RGB2HSV)
+    swap = arr[..., [2, 0, 1]]
+    for gy, gx in zip(*np.nonzero(g)):
+        ys, xs = slice(gy * CELL, (gy + 1) * CELL), slice(gx * CELL, (gx + 1) * CELL)
+        arr[ys, xs] = hsv[ys, xs] if cell_kind[gy, gx] else swap[ys, xs]
+    return Image.fromarray(arr)
+
+
+TEAM = "144-คนกาฬสินธุ์ขี่ไดโนเสาร์"
+TEAM_FONT = ImageFont.truetype(FONT_B, 96)
+
+
+def title_text(c, t):
+    """Clean white title on the dimmed wall: DINO-VIII v3 for 2 s, then the team name in its place."""
+    d = ImageDraw.Draw(c, "RGBA")
+    if t < SWAP - TITLE:
+        d.text((W / 2, H / 2), "DINO-VIII v3", font=TITLE_FONT, fill=(255, 255, 255, int(255 * ease(t / 12))), anchor="mm")
+    else:
+        d.text((W / 2, H / 2), TEAM, font=TEAM_FONT, fill=(255, 255, 255, 255), anchor="mm")
+    return c
 
 
 proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
@@ -125,8 +176,9 @@ for fr in range(TOTAL):
         a = ease((fr - TITLE + 20) / 30)
         c = Image.blend(c, Image.new("RGB", (W, H), BG), 0.72 * a)
         if fr >= TITLE:
-            d = ImageDraw.Draw(c, "RGBA")
-            d.text((W / 2, H / 2), "DINO-VIII v3", font=ImageFont.truetype(FONT_B, 140), fill=(255, 255, 255, int(255 * ease((fr - TITLE) / 25))), anchor="mm")
+            if (fr - TITLE) % 2 == 0 and fr > TITLE:
+                life = life_step(life)
+            c = title_text(glitch_life(c, life), fr - TITLE)
     proc.stdin.write(c.tobytes())
 proc.stdin.close(); proc.wait()
-print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s; {len(flicker)} of {len(cells)} tiles keep flickering")
+print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s; {len(flicker)} of {len(cells)} tiles keep flickering; life glitch from 1/7, 1/4, 3/5, 2/3")
