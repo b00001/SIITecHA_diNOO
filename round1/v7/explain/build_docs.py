@@ -52,3 +52,70 @@ for f in ("trace.json", "transforms.json"):
     shutil.copy(C["page"] / f, DOCS / f)
 (DOCS / ".nojekyll").write_text("")
 print(f"{DOCS} written:", sorted(p.name for p in DOCS.iterdir()))
+
+if C["files"]:
+    # Pictures are files (walk_config.py files=True). Three outputs:
+    #  docs/<walk>/img/        the pictures the page uses, next to the docs copy (the standalone site)
+    #  <page>/artifact.html    the Artifact page: step data inline and gzip packed, pictures stay img/<name> files
+    #                          (publish it with the files of <page>/img/ as img/<name>)
+    #  <page>/onefile.html     everything in one file: pictures inline at q_inline, step data gzip packed
+    import copy, subprocess, sys
+    from walk_config import load_inline
+    D = json.load(open(C["page"] / "trace.json", encoding="utf-8"))
+    T = json.load(open(C["page"] / "transforms.json", encoding="utf-8"))
+    refs = set()
+
+    def collect(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                collect(v)
+        elif isinstance(o, list):
+            for v in o:
+                collect(v)
+        elif isinstance(o, str) and o.startswith("img/"):
+            refs.add(o)
+    collect(D); collect(T)
+    missing = sorted(r for r in refs if not (C["page"] / r).is_file())
+    assert not missing, missing[:5]
+    stale = [p for p in (C["page"] / "img").iterdir() if f"img/{p.name}" not in refs]
+    for p in stale:                                  # left by an earlier build
+        p.unlink()
+    shutil.rmtree(DOCS / "img", ignore_errors=True)
+    (DOCS / "img").mkdir()
+    for r in sorted(refs):
+        shutil.copy(C["page"] / r, DOCS / r)
+    img_mb = sum((C["page"] / r).stat().st_size for r in refs) / 1e6
+    print(f"pictures: {len(refs)} files · {img_mb:.2f} MB · removed {len(stale)} stale")
+
+    tools = HERE.parents[1] / "tools"
+    def one_page(folder, out):
+        subprocess.run([sys.executable, str(tools / "inline_page.py"), str(folder), str(out)], check=True)
+        subprocess.run([sys.executable, str(tools / "gzip_inline.py"), str(out), str(out)], check=True)
+    one_page(C["page"], C["page"] / "artifact.html")
+
+    INL = load_inline()
+    def inline(o):
+        if isinstance(o, dict):
+            return {k: inline(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [inline(v) for v in o]
+        if isinstance(o, str) and o.startswith("img/"):
+            return INL[o]
+        return o
+    D1 = copy.deepcopy(D)                            # sprite cells become their own inline pictures (sheets are not inlined)
+    D1["thumbs"] = {k: INL["thumb:" + k] if isinstance(v, dict) else v for k, v in D1["thumbs"].items()}
+    D1, T1 = inline(D1), inline(copy.deepcopy(T))
+    tmp = C["page"] / "_onefile"
+    shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
+    shutil.copy(C["page"] / "index.html", tmp / "index.html")
+    for name, obj in (("trace.json", D1), ("transforms.json", T1)):
+        json.dump(obj, open(tmp / name, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    one = C["page"] / "onefile.html"
+    one_page(tmp, one)
+    shutil.rmtree(tmp)
+    one.write_text('<meta charset="utf-8">\n' + one.read_text(encoding="utf-8"), encoding="utf-8", newline="")  # opens from disk too
+    left = [s for s in json.dumps([D1, T1]).split('"') if s.startswith("img/")]
+    assert not left, left[:3]
+    for p in (C["page"] / "artifact.html", one):
+        print(f"{p}: {p.stat().st_size / 1e6:.2f} MB")
+    assert one.stat().st_size < 16e6

@@ -9,7 +9,7 @@ that runs a rare line (a line run <= 3 times in that call, e.g. `kept.append(d)`
 import sys, ast, json, pickle, hashlib, base64, collections, os, pathlib
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from walk_config import C, encode
+from walk_config import C, encode, put, INLINE, save_inline
 
 V7 = str(C["script"]) + "/"        # the script the page walks through (WALK=vii: dino_vii, WALK=viii: dino_viii)
 WORK = os.environ.get("SIITEC_WORK", "/home/user/work")
@@ -37,6 +37,7 @@ for name, (a, b) in FUNCS.items():
 
 # ---------------------------------------------------------------- value summaries
 THUMBS = {}
+THUMB_ARR = {}                     # files=True: key → (BGR or gray array, 'jpg' / 'png')
 
 def thumb(a):
     a = np.asarray(a)
@@ -71,6 +72,8 @@ def thumb(a):
     k = hashlib.md5(b).hexdigest()[:12]
     if k not in THUMBS:
         THUMBS[k] = data_uri
+        if C["files"]:                          # placed on a per-sample sprite sheet at the end (sprite_sheets)
+            THUMB_ARR[k] = (v, kind)
     return k
 
 def rnd(x):
@@ -262,9 +265,9 @@ for key in ORDER:
     drawn = ns["my_draw"](img, out, smp["answers"])
     sys.settrace(None)
     H, W = img.shape[:2]
-    s = 420 / max(H, W)
+    s = min(1.0, C["img_side"] / max(H, W)) if C["files"] else C["img_side"] / max(H, W)   # never enlarged past the file
     small = cv2.resize(img, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
-    _, small_uri = encode(cv2.cvtColor(small, cv2.COLOR_RGB2BGR), C["img_fmt"], C["img_q"])
+    small_uri = put(cv2.cvtColor(small, cv2.COLOR_RGB2BGR), C["img_fmt"], C["img_q"])
     samples[key] = {"file": smp["file"], "set": smp.get("set", "siitec_round1_train"), "fp16": bool(smp.get("fp16")), "category": smp["cat"], "gt": [det({**g, "score": 1}) for g in smp["answers"]],
                     "W": W, "H": H, "img": small_uri,
                     "out": [det(o) for o in out], "cands": [det(d) for d in dets], "drawn": thumb(drawn)}
@@ -287,6 +290,62 @@ for (name, smp), rec in REC.items():
     st = shorten(name, after_line(rec.steps))
     calls[name][smp] = {"steps": st, "count": COUNT[(name, smp)], "raw": len(rec.steps)}
 funcs = {name: {"start": a, "end": b, "src": LINES[a - 1:b]} for name, (a, b) in FUNCS.items()}
+
+
+def sprite_sheets():
+    """files=True: the thumbnails each sample uses go on that sample's sheet (one JPEG and one PNG for masks; a thumbnail
+    used by several samples goes on the first one's sheet), so the artifact needs ~2 files per sample instead of one per
+    thumbnail. THUMBS[k] becomes {s: sheet file, x, y, w, h, sw}; the one-file page gets each thumbnail on its own."""
+    owner = {}
+
+    def walk(o, smp):
+        if isinstance(o, dict):
+            k = o.get("img")
+            if isinstance(k, str) and k in THUMB_ARR:
+                owner.setdefault(k, smp)
+            for v in o.values():
+                walk(v, smp)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, smp)
+
+    for smp in ORDER:
+        owner.setdefault(samples[smp]["drawn"], smp)
+        for per in calls.values():
+            if smp in per:
+                walk(per[smp], smp)
+    out, gap, width = {}, 2, 4 * C["thumb_side"] + 3 * 2
+    for smp in ORDER:
+        for kind in ("jpg", "png"):
+            keys = sorted((k for k, o in owner.items() if o == smp and THUMB_ARR[k][1] == kind),
+                          key=lambda k: (-THUMB_ARR[k][0].shape[0], k))
+            if not keys:
+                continue
+            x = y = row_h = 0
+            place = {}
+            for k in keys:
+                h, w = THUMB_ARR[k][0].shape[:2]
+                if x and x + w > width:
+                    x, y, row_h = 0, y + row_h + gap, 0
+                place[k] = (x, y)
+                x, row_h = x + w + gap, max(row_h, h)
+            sheet = np.zeros((y + row_h, width) + (() if kind == "png" else (3,)), np.uint8)
+            for k, (px, py) in place.items():
+                a = THUMB_ARR[k][0]
+                sheet[py:py + a.shape[0], px:px + a.shape[1]] = a
+            path = put(sheet, "png" if kind == "png" else C["thumb_fmt"], C["thumb_q"])
+            INLINE.pop(path, None)                   # the one-file page takes each thumbnail on its own instead
+            for k, (px, py) in place.items():
+                a = THUMB_ARR[k][0]
+                out[k] = {"s": path, "x": px, "y": py, "w": a.shape[1], "h": a.shape[0], "sw": width}
+                INLINE["thumb:" + k] = encode(a, "png" if kind == "png" else C["thumb_fmt"], C["q_inline"])[1]
+    return out
+
+
+if C["files"]:
+    THUMBS = sprite_sheets()
+    save_inline("trace")
+    print("sprite sheets:", len({t["s"] for t in THUMBS.values()}), "for", len(THUMBS), "thumbnails")
 json.dump({"samples": samples, "order": ORDER, "funcs": funcs, "calls": calls, "thumbs": THUMBS},
           open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("functions traced:", len(calls), "of", len(FUNCS), "| missing:", sorted(set(FUNCS) - set(calls)))
