@@ -11,7 +11,7 @@ f = lambda s, b=False: ImageFont.truetype("C:/Windows/Fonts/" + ("leelawdb.ttf" 
 BG, GRID, MUTED, ORANGE = (16, 20, 26), (52, 61, 73), (222, 228, 236), (255, 159, 67)
 
 rows = [r for r in csv.DictReader(open(CSV, encoding="utf-8-sig")) if "cleanup" not in r["version"]]
-names = [r["version"].replace("ตั้งต้น (ร่างของผู้จัด)", "ร่างตั้งต้น").replace("v7 / v7_clean", "v7").replace("DINO-", "D-")
+names = [r["version"].replace("ตั้งต้น (ร่างของผู้จัด)", "v0").replace("v7 / v7_clean", "v7").replace("DINO-", "D-")
          for r in rows]
 vals = [float(r["train"]) for r in rows]
 vals[-1] = LAST                                         # DINO-VIII v3 as scored on Colab
