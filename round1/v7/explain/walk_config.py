@@ -1,7 +1,9 @@
 """Which walkthrough the build scripts make: WALK=vii (default, DINO-VII) or WALK=viii (DINO-VIII).
 Each walkthrough has its own script, explanation module, sample file, page folder and docs folder, so building one
-never touches the other's files. DINO-VIII stores its pictures as WebP and smaller thumbnails (phones failed to
-download DINO-VII's 4.5 MB trace.json); DINO-VII keeps the JPEG settings its published files were built with."""
+never touches the other's files. DINO-VIII uses smaller thumbnails (phones failed to download DINO-VII's 4.5 MB
+trace.json) as JPEG q85 / PNG: WebP made the artifact fail the share check ("images must be JPEG, PNG, GIF or WebP" was
+shown for the WebP page), so v3 was republished converted with round1/tools/webp_to_jpeg_png.py. DINO-VII keeps the JPEG
+settings its published files were built with."""
 import os
 import pathlib
 
@@ -15,7 +17,7 @@ CONFIGS = {
                 thumb_side=200, thumb_fmt="jpg", thumb_q=72, img_fmt="jpg", img_q=80, tf_side=220, tf_fmt="jpg", tf_q=82),
     "viii": dict(name="DINO-VIII", tag="", script=R1 / "dino_viii", explain="explain_dino8", page=HERE / "page_viii",
                  docs=ROOT / "docs" / "dino_viii", pkl="explain_samples_viii.pkl", trace_data=HERE / "trace_data_viii.json",
-                 thumb_side=160, thumb_fmt="webp", thumb_q=60, img_fmt="webp", img_q=70, tf_side=200, tf_fmt="webp", tf_q=65),
+                 thumb_side=160, thumb_fmt="jpg", thumb_q=85, img_fmt="jpg", img_q=85, tf_side=200, tf_fmt="jpg", tf_q=85),
 }
 WALK = os.environ.get("WALK", "vii")
 C = CONFIGS[WALK]
