@@ -22,7 +22,7 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
   1. น็อตคว่ำ: OWLv2 หาไม่ได้ จึงวัดความหยาบผิวด้วย OpenCV ถ้าคว่ำ คืนกรอบ OWLv2 ที่ทับตัวน็อตมากสุดแล้วจบ
   2. หลักฐานจากภาพ: พิกเซลสี + คราบหมึกเข้ม (น็อต, DARK_INK), แผนที่ความไม่สมมาตร, ขั้วผิวหยาบและเปลือก (เฮเซลนัท)
   3. ไล่กรอบจากคะแนนสูงไปต่ำ: ผ่านเกณฑ์ (หลักฐานช่วยลดเกณฑ์ได้) → ขนาด → ระยะจากกลางภาพ (รอยแตกกรอบใหญ่ต้องมีรอยแยก/โพรงมืดเฉพาะที่: CRACK_LOC_MIN)
-     → อยู่บนเปลือก → ไม่อยู่บนขั้ว → (รูเจาะ) มีจุดมืดทรงกลม → เก็บไม่เกิน TOP_K กรอบต่อแบบ
+     → อยู่บนเปลือก → ไม่อยู่บนขั้ว → (รูเจาะ) มีจุดมืดทรงกลม → เก็บไม่เกิน TOP_K กรอบต่อแบบ · รูเจาะที่มีจุดมืดทรงกลมชัดผ่านที่ HOLE_SPOT_LO (กันคะแนนตกใน float16)
   3.5 น็อต: กรอบรอยขีดใหญ่ที่ครอบกรอบย่อย ≥ 2 กรอบ แทนด้วยกรอบย่อย
   4. ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วเลือกกรอบ OWLv2 ที่ทับบริเวณนั้นมากสุด
   4.5 สีเปื้อน: ไม่มีกรอบสีที่ผ่าน แต่มีก้อนคราบสี/หมึกชัด → คัดกรอบ OWLv2 ที่คะแนนถึงเกณฑ์ก่อน แล้วเลือกอันที่ทับก้อนนั้นมากสุด (STAIN_*, CHROMA_SYM_MIN)
@@ -31,8 +31,11 @@ DINO-VI: DINO-V + กฎใหม่ 3 ข้อที่ไม่ขึ้น�
   6.5 ขวดที่ไม่เหลือกรอบ: คลี่ขอบเป็นพิกัดเชิงขั้ว ยอดความเบี่ยงเบนตามมุม (z) ชัด → กรอบ OWLv2 ปากขวดบิ่น (POLAR_TIER)
   6.6 ขวด: วงแก้วสีส้มขาดเป็นช่วงกว้างแค่ไหน แยก broken_large กับ broken_small และตัดกรอบที่ปลายรอยแตกใหญ่ (AMBER_*, BL_*, SHATTER_*)
   6.7 ขวดที่ไม่เหลือกรอบ: ช่องกลางขวดสว่างและอุ่นกว่าวงขอบปาก (ของเหลวขุ่นเต็มคอขวด) → กรอบ OWLv2 ปนเปื้อนที่คลุมช่องกลาง (LIQ_*)
+  6.8 ขวดที่ไม่เหลือกรอบ: ขอบปากมืดมีรอยหักตามมุมชัดร่วมกับช่องในขวดเว้าออกด้านนอก → เลือกกรอบ OWLv2 ปากขวดบิ่นที่ตรงช่วงมุม (LIP_*, BORE_EXC_MIN)
   7. รูเจาะที่ชัดตัดรอยแตก แล้วแบบที่ทักผิดบ่อยยอมให้แบบที่แม่น (YIELD_TO)
+  7.1 เฮเซลนัทที่ไม่เหลือกรอบ: รูเจาะชัดที่มีรอยแตกเส้นผมยื่นออก (black-hat ที่ 1024px) → กรอบ OWLv2 รูเจาะที่คลุมทั้งรูและรอย (HOLE_BH_*, HOLE_EXT_*)
   7.5 รอยขีด: กรอบรอยขีดที่มั่นใจ 1 กรอบ ลากแนวแถบเรียบ (PCA แล้วปรับด้วยแถบทั้งเส้น) รับกรอบ OWLv2 ที่อยู่แนวเดียวกัน
+      น็อตที่ไม่เหลือกรอบ: กรอบรอยขีดสองกรอบที่อยู่แนวแถบเรียบเดียวกันในกรอบแม่ → เก็บทั้งคู่ (LINE_PAIR_*)
   7.7 น็อตที่ไม่เหลือกรอบ: กู้กรอบขางอที่ยื่นออกนอกเงาตัวน็อตในร่องระหว่างขา (EXT_*)
   8. เลือกกรอบ OWLv2 ที่คลุมจุดเสียกว่าด้วยกรอบอ้างอิง (COVER) โดยไม่แก้พิกัดกรอบ
 
@@ -134,6 +137,15 @@ HOLE_RBOX_MIN = 0.16        # รูเจาะ: รัศมีจุดมื
 HOLE_FILL_MIN = 0.38        # รูเจาะ: ความเต็มวงกลม (A/πr²) ขั้นต่ำ · None = ไม่กรองใน _rule_plausible
 HOLE_SUPPRESS_SCORE = 0.17  # รูเจาะตัดรอยแตก: คะแนนรูเจาะขั้นต่ำ · None = ไม่ตัดรอยแตก
 HOLE_SUPPRESS_SPOT = (0.20, 0.38, 0.40)   # รูเจาะตัดรอยแตก: (r/box, ความกลม, fill) ขั้นต่ำของจุดมืด
+HOLE_SPOT_LO = 0.2565       # รูเจาะมีจุดมืดทรงกลมชัด: คะแนนขั้นต่ำที่ยอมให้ผ่าน (None = ปิด)
+HOLE_SPOT_MIN_AREA = 0.0065 # รูเจาะมีจุดมืดทรงกลมชัด: สัดส่วนพื้นที่กรอบขั้นต่ำ (กันกรอบรูพรุนจิ๋ว)
+HOLE_BH_K = 7               # กู้รูเจาะ+รอยแตกร้าวเส้นผม (1024px): ขนาดเคอร์เนลวงกลม black-hat
+HOLE_BH_HIGH = 25.0         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: เกณฑ์ยอดสัน black-hat ขั้นสูง (หน่วย L)
+HOLE_BH_LOW = 13.5          # กู้รูเจาะ+รอยแตกร้าวเส้นผม: เกณฑ์ต่อเนื่อง black-hat ขั้นต่ำ (หน่วย L)
+HOLE_EXT_MIN_PX = 120       # กู้รูเจาะ+รอยแตกร้าวเส้นผม: ระยะยื่นของรอยแตกจากจุดรูเจาะที่ 1024px ขั้นต่ำ (None = ปิด)
+HOLE_EXT_LO = 0.018         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: คะแนน OWLv2 ขั้นต่ำของกรอบรูเจาะที่เลือก
+HOLE_EXT_IOU = 0.45         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: IoU ขั้นต่ำระหว่างกรอบ OWLv2 กับกรอบรวมรู+รอยแตก
+HOLE_KERNEL_ANCHOR = False  # กู้รูเจาะ+รอยแตกร้าวเส้นผม: ยอมรับรูเจาะที่เห็นเนื้อเมล็ด (คะแนน ≥ 0.14 + ขอบครีมสว่าง) เป็นจุดเริ่มด้วย
 
 # น็อต
 FLIP_TEXTURE = 3.35         # ผิวเรียบกว่านี้ = คว่ำ (วัดหลังปรับให้น็อตกว้าง NUT_SIZE px)
@@ -150,6 +162,10 @@ LINE_MULT = 0.60            # คะแนนขั้นต่ำของก�
 LINE_BAND_T = 2.0           # เกณฑ์ความเรียบผิวที่นับเป็นแถบรอยขีด (เทียบค่ากลางของน็อต)
 LINE_REFINE = 20            # ปรับแนวเส้นด้วยแถบทั้งเส้น: หมุนหาได้ ±องศา (0 = ไม่ปรับ)
 LINE_MIN_PX = 50            # พิกเซลแถบเรียบขั้นต่ำในกรอบแรกที่จะสร้างแนวเส้นได้
+LINE_PAIR_LO = 0.038       # กู้คู่รอยขีดแนวเดียวกันในกรอบแม่ (น็อตว่าง): คะแนนขั้นต่ำกรอบย่อย (None = ปิด)
+LINE_PAIR_CONT_LO = 0.038   # กู้คู่รอยขีดแนวเดียวกัน: คะแนนขั้นต่ำของกรอบแม่ (พื้นที่ ≥ CONT_AREA)
+LINE_PAIR_CONT_ANOM = 1.5   # กู้คู่รอยขีดแนวเดียวกัน: ค่าผิดปกติขั้นต่ำของกรอบแม่
+LINE_PAIR_SUP = 0.18        # กู้คู่รอยขีดแนวเดียวกัน: สัดส่วนแถบเรียบตามแนวเส้นขั้นต่ำของทั้งสองกรอบย่อย
 EXT_K_MARGIN = 15           # กู้ขางอในร่องนอกตัวน็อต: ขนาดเคอร์เนลขยายเงา Otsu ที่ 512×512 (ตัดขอบขา)
 EXT_DELTA = 40.0            # กู้ขางอในร่อง: สว่างกว่าพื้นหลังขอบภาพขั้นต่ำ (None = ปิดกฎนี้)
 EXT_PEAK_MIN = 45.0         # กู้ขางอในร่อง: ค่า p95 ความสว่างเหนือพื้นหลังในส่วนร่องของกรอบขั้นต่ำ
@@ -184,6 +200,15 @@ LIQ_INV_DL = 1.0                # ช่องกลางสว่างกว�
 LIQ_WARM_RATIO = 0.25           # ความอุ่นสีช่องกลางเทียบวงแก้วสีส้มรอบนอกขั้นต่ำ
 LIQ_STD_MAX = 17.0              # ส่วนเบี่ยงเบนมาตรฐาน L ในช่องกลางสูงสุด (กันแสงสะท้อนเศษแก้ว/ลวด)
 LIQ_SCORE_LO = 0.0075           # คะแนน OWLv2 ขั้นต่ำของกรอบปนเปื้อนที่คลุมช่องกลางขวด
+# ขวด: รอยบิ่นสีเข้มบนวงขอบปากมืด (อนุพันธ์ตามมุม G_θ + ขอบช่องในขวดเว้าออก ΔR_out + เลือกกรอบตามช่วงมุม)
+LIP_EDGE_Z = 7.5                # ยอดความต่างตามมุม (z-score) ขั้นต่ำเมื่อมีรอยเว้าช่องในขวด (None = ปิดกฎนี้)
+BORE_EXC_MIN = 6.0              # รอยเว้าขอบช่องในขวดออกด้านนอกขั้นต่ำ (พิกเซลที่ขนาด 512×512)
+LIP_EDGE_STRONG = 12.0          # ยอดความต่างตามมุม (z-score) ที่ชัดพอโดยไม่ต้องพึ่งรอยเว้าช่องในขวด (None = ต้องมีทั้งคู่)
+LIP_CHIP_LO = 0.030             # คะแนน OWLv2 ขั้นต่ำของกรอบปากขวดบิ่นที่เลือก
+LIP_CHIP_IOU = 0.25             # IoU ขั้นต่ำระหว่างกรอบ OWLv2 กับกรอบช่วงมุมรอยบิ่น
+LIP_R_BAND = (0.17, 0.25)       # ช่วงรัศมีวงขอบปากมืดเทียบขนาดภาพ
+LIP_DTHETA_DEG = 4.0            # ระยะก้าวเชิงมุม (องศา) สำหรับคำนวณอนุพันธ์ตามมุม
+LIP_BORE_L_MAX = 40.0           # เกณฑ์ความสว่าง L สูงสุดของช่องมืดกลางขวด สำหรับหาเส้นขอบช่องในขวด
 
 # แบบที่ทักผิดบ่อย ถูกตัดทิ้งเมื่อในภาพเดียวกันเจอแบบที่แม่นแล้ว (v2)
 YIELD_TO = {
@@ -447,6 +472,90 @@ def _has_hole_spot(spots, box, rbox_min, circ_min, fill_min):
                for cx, cy, r, circ, fill in spots)
 
 
+def _hole_bh_map(image, bh_ksize, bh_high, bh_low, cap_params=None):
+    """เฮเซลนัท (ความละเอียดจริง): แผนที่ black-hat แคบ + ก้อนรอยแตกร้าวเส้นผมที่ผ่าน hysteresis"""
+    H, W = image.shape[:2]
+    L8 = cv2.cvtColor(image, cv2.COLOR_RGB2LAB)[..., 0]
+    shell = cached(shell_mask, image)
+    k = max(3, int(bh_ksize) | 1)
+    ek = k + 10
+    inner = cv2.erode(shell, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ek, ek))) > 0
+    if not inner.any():
+        return None
+    if cap_params:
+        cap = cached(cap_mask, image, *cap_params)
+        cap_full = cv2.resize(cap.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST) > 0
+        smooth = inner & ~cap_full
+    else:
+        smooth = inner
+    if not smooth.any():
+        return None
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    bh = cv2.morphologyEx(L8, cv2.MORPH_BLACKHAT, disk)
+    low = (bh >= bh_low) & smooth
+    high = (bh >= bh_high) & smooth
+    if not high.any():
+        return None
+    disk7 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    low_br = cv2.dilate(low.astype(np.uint8), disk7) & smooth.astype(np.uint8)
+    n, cc = cv2.connectedComponents(low_br)
+    valid = np.zeros(n, bool)
+    valid[cc[high]] = True
+    valid[0] = False
+    if not valid.any():
+        return None
+    return L8, inner, low, cc, valid
+
+
+def _trace_hole_hairline(bh_data, cx, cy, r, min_ext_px):
+    """ลากรอยแตกร้าวเส้นผมจากจุดรูเจาะ (cx, cy, r) ด้วย geodesic hysteresis → (ext_px, bbox) หรือ (0.0, None)"""
+    _, _, low, cc, valid = bh_data
+    H, W = low.shape
+    rad_dil = int(round(r + max(18.0, 0.5 * r)))
+    x0, x1 = max(0, int(cx) - rad_dil), min(W, int(cx) + rad_dil + 1)
+    y0, y1 = max(0, int(cy) - rad_dil), min(H, int(cy) + rad_dil + 1)
+    if x1 <= x0 or y1 <= y0:
+        return 0.0, None
+    yy, xx = np.ogrid[y0:y1, x0:x1]
+    in_dil = (xx - cx) ** 2 + (yy - cy) ** 2 <= rad_dil * rad_dil
+    sub_cc = cc[y0:y1, x0:x1]
+    hits = np.unique(sub_cc[in_dil & valid[sub_cc]])
+    hits = hits[hits > 0]
+    if hits.size == 0:
+        return 0.0, None
+    reached = np.zeros(len(valid), bool)
+    reached[hits] = True
+    ys, xs = np.nonzero(low & reached[cc])
+    if xs.size == 0:
+        return 0.0, None
+    ext_px = float(np.sqrt(((xs - cx) ** 2 + (ys - cy) ** 2).max())) * (1024.0 / max(W, H))
+    if ext_px < min_ext_px:
+        return ext_px, None
+    bbox = [
+        float(min(int(xs.min()), max(0.0, cx - r))),
+        float(min(int(ys.min()), max(0.0, cy - r))),
+        float(max(int(xs.max()), min(float(W), cx + r))),
+        float(max(int(ys.max()), min(float(H), cy + r))),
+    ]
+    return ext_px, bbox
+
+
+def hole_crack_ext_bbox(image, hole_spot_delta, bh_ksize, bh_high, bh_low, min_ext_px, cap_params=None):
+    """เฮเซลนัท: กรอบรวมรูเจาะ + รอยแตกร้าวเส้นผมที่ความละเอียดจริง สำหรับแต่ละจุดรูเจาะในภาพ"""
+    spots = cached(hole_spots, image, hole_spot_delta)
+    if not spots:
+        return []
+    bh_data = cached(_hole_bh_map, image, bh_ksize, bh_high, bh_low, cap_params)
+    if bh_data is None:
+        return []
+    out = []
+    for cx, cy, r, circ, fill in spots:
+        ext_px, bbox = _trace_hole_hairline(bh_data, cx, cy, r, min_ext_px)
+        if bbox is not None:
+            out.append((cx, cy, r, circ, fill, ext_px, bbox))
+    return out
+
+
 def cap_mask(image, e_thr, e_max, l_max, s_max, size=384):
     """v7: ขั้วของเฮเซลนัท (ผิวหยาบเป็นเส้นใย) เป็นส่วนปกติของลูก ไม่ใช่จุดเสีย
     1) บริเวณผิวหยาบบนเปลือก = พลังงานรายละเอียดถี่สูงเฉลี่ยในหน้าต่าง 21 px เกิน e_thr
@@ -680,6 +789,76 @@ def bottle_shoulder_bridge(image, r_band, dl_thr, max_deg, size=384):
     return (cart > 0.5).astype(np.float32)
 
 
+def bottle_lip_fracture(image, lip_r_lo, lip_r_hi, dtheta_deg, bore_l_max, size=384):
+    """ขวด: วัดอนุพันธ์ตามมุมบนวงขอบปากมืดและรอยเว้าขอบช่องในขวดออกด้านนอก → (edge_z_max, bore_excision_px, sector_bbox, sector_theta_span)"""
+    s, c, R, pol = cached(_bottle_polar_lab, image, size)
+    n_r = pol.shape[1]
+    r1 = max(0, int(round(lip_r_lo * 2.0 * R)))
+    r2 = min(n_r, int(round(lip_r_hi * 2.0 * R)))
+    if r2 <= r1 + 1:
+        return 0.0, 0.0, [0.0, 0.0, 0.0, 0.0], (0.0, 0.0)
+
+    # 1) อนุพันธ์ตามมุม G_θ(θ): เบลอเบาๆ ตามแนวรัศมี (3 px) แล้วหาผลต่างแบบสมมาตรข้าม dtheta_deg องศา
+    L_lip = cv2.blur(pol[:, r1:r2, 0], (3, 1))
+    b_lip = cv2.blur(pol[:, r1:r2, 2], (3, 1))
+    half = max(1, int(round(dtheta_deg)))
+    dL = np.abs(np.roll(L_lip, -half, axis=0) - np.roll(L_lip, half, axis=0))
+    db = np.abs(np.roll(b_lip, -half, axis=0) - np.roll(b_lip, half, axis=0))
+    g = np.percentile(dL + db, 90, axis=1)
+    med_g = float(np.median(g))
+    mad_g = float(np.median(np.abs(g - med_g))) + 0.5
+    edge_z = (g - med_g) / mad_g
+    k_peak = int(np.argmax(edge_z))
+    edge_z_max = float(edge_z[k_peak])
+
+    # 2) รอยเว้าขอบช่องในขวดออกด้านนอก ΔR_out(θ): หารัศมีแรกจากกลางขวดที่ L ≥ เกณฑ์ แล้วกรองมัธยฐานตามมุม
+    r_in = max(1, int(round(0.08 * 2.0 * R)))
+    r_bore_hi = max(r_in + 1, int(round(0.14 * 2.0 * R)))
+    r_scan_hi = min(n_r, max(r2, int(round((lip_r_hi + 0.05) * 2.0 * R))))
+    L_bore_med = float(np.median(pol[:, r_in:r_bore_hi, 0]))
+    L_lip_med = float(np.median(pol[:, r1:r2, 0]))
+    thr = min(float(bore_l_max), 0.5 * (L_bore_med + L_lip_med)) if L_lip_med > L_bore_med + 4.0 else float(bore_l_max)
+    above = pol[:, r_in:r_scan_hi, 0] >= thr
+    has_above = above.any(axis=1)
+    r_bore = np.where(has_above, r_in + np.argmax(above, axis=1), r_scan_hi).astype(np.float32)
+    pad = 3
+    rb_ext = np.concatenate((r_bore[-pad:], r_bore, r_bore[:pad]))
+    rb_med = np.median(np.lib.stride_tricks.sliding_window_view(rb_ext, 2 * pad + 1), axis=1)
+    dr_out = (rb_med - float(np.median(rb_med))) * (512.0 / size)
+
+    # 3) ช่วงมุมรอยบิ่นรอบยอด G_θ (±30°) และกรอบ B_arc ในพิกัดภาพเดิม
+    local_off = np.arange(-60, 61)
+    idx = (k_peak + local_off) % 720
+    bore_excision_px = float(dr_out[idx].max())
+    active = (edge_z[idx] >= max(3.0, 0.35 * edge_z_max)) | (dr_out[idx] >= max(2.0, 0.4 * max(bore_excision_px, 0.0)))
+    if active.any():
+        o_lo = int(local_off[active][0])
+        o_hi = int(local_off[active][-1])
+    else:
+        o_lo, o_hi = -20, 20
+    o_lo = max(-60, o_lo - 10)
+    o_hi = min(60, o_hi + 10)
+    if o_hi - o_lo < 40:
+        mid = int(round(0.5 * (o_lo + o_hi)))
+        o_lo, o_hi = mid - 20, mid + 20
+    sec_bins = (k_peak + np.arange(o_lo, o_hi + 1)) % 720
+    angs = np.deg2rad(sec_bins * 0.5)
+    r_lo_px = max(0.0, (lip_r_lo - 0.02) * 2.0 * R)
+    r_hi_px = min(float(R), (lip_r_hi + 0.05) * 2.0 * R)
+    cos_a, sin_a = np.cos(angs), np.sin(angs)
+    xs = np.concatenate((c[0] + r_lo_px * cos_a, c[0] + r_hi_px * cos_a)) / s
+    ys = np.concatenate((c[1] + r_lo_px * sin_a, c[1] + r_hi_px * sin_a)) / s
+    H, W = image.shape[:2]
+    sector_bbox = [
+        float(np.clip(xs.min(), 0.0, W)),
+        float(np.clip(ys.min(), 0.0, H)),
+        float(np.clip(xs.max(), 0.0, W)),
+        float(np.clip(ys.max(), 0.0, H)),
+    ]
+    sector_theta_span = (float(sec_bins[0] * 0.5), float(sec_bins[-1] * 0.5))
+    return edge_z_max, bore_excision_px, sector_bbox, sector_theta_span
+
+
 def _pad_circular_mask(mask, pad_deg):
     """ขยาย mask เชิงมุม 720 ช่อง (0.5°/ช่อง) ออกทั้งสองข้างแบบวนรอบ ±pad_deg องศา"""
     pad = int(round(pad_deg * 2))
@@ -700,6 +879,19 @@ def _box_angle_bins(box, s, c):
     gx, gy = np.meshgrid(np.linspace(x1, x2, 15), np.linspace(y1, y2, 15))
     ang = (np.degrees(np.arctan2(gy - c[1], gx - c[0])) % 360.0) * 2.0
     return np.unique(ang.astype(int) % 720)
+
+
+def _sector_bins_mask(th1_deg, th2_deg):
+    """หน้ากาก 720 ช่องมุม (0.5°/ช่อง) สำหรับช่วงมุมวนรอบ [th1_deg, th2_deg]"""
+    b1 = int(round(th1_deg * 2.0)) % 720
+    b2 = int(round(th2_deg * 2.0)) % 720
+    mask = np.zeros(720, bool)
+    if b1 <= b2:
+        mask[b1:b2 + 1] = True
+    else:
+        mask[b1:] = True
+        mask[:b2 + 1] = True
+    return mask
 
 
 def polar_z(d, box, s, c, R):
@@ -956,6 +1148,49 @@ def _rule_liquid_bore(by_class, detections, ev, w, h):
             return
 
 
+def _rule_lip_fracture_fallback(by_class, detections, ev, w, h):
+    """ขวดที่ไม่เหลือกรอบใดเลย: รอยบิ่นสีเข้มบนขอบปากมืด (อนุพันธ์ตามมุม G_θ + ช่องในขวดเว้าออก ΔR_out) → เลือกกรอบที่ตรงช่วงมุม"""
+    if LIP_EDGE_Z is None or any(by_class.values()):
+        return
+    if ev["amber"] is not None and ev["amber"][0] >= BL_AMBER_MIN_DEG:
+        return
+    img_area = float(w * h)
+    cands = [
+        d for d in detections
+        if d["label"] == "bottle_broken_small" and d["score"] >= LIP_CHIP_LO
+        and (d["box"][2] - d["box"][0]) * (d["box"][3] - d["box"][1]) / img_area <= 0.15
+        and _rule_plausible(d, ev, w, h)
+    ]
+    if not cands:
+        return
+    edge_z_max, bore_excision_px, sector_bbox, sector_theta_span = cached(
+        bottle_lip_fracture, ev["image"], LIP_R_BAND[0], LIP_R_BAND[1], LIP_DTHETA_DEG, LIP_BORE_L_MAX
+    )
+    triggered = (edge_z_max >= LIP_EDGE_Z and bore_excision_px >= BORE_EXC_MIN) or (
+        LIP_EDGE_STRONG is not None and edge_z_max >= LIP_EDGE_STRONG
+    )
+    if not triggered:
+        return
+    s, c, _, _ = cached(_bottle_polar_lab, ev["image"], 384)
+    sec_mask = _sector_bins_mask(*sector_theta_span)
+    sec_n = int(sec_mask.sum())
+    best, best_key = None, (0.0, -1.0)
+    for d in cands:
+        box_iou = iou(d["box"], sector_bbox)
+        if box_iou < LIP_CHIP_IOU:
+            continue
+        bins = _box_angle_bins(d["box"], s, c)
+        inter = int(sec_mask[bins].sum())
+        if inter <= 0:
+            continue
+        ang_ov = inter / max(1, sec_n + len(bins) - inter)
+        key = (ang_ov * (0.5 + 0.5 * box_iou), d["score"])
+        if key > best_key:
+            best, best_key = d, key
+    if best is not None:
+        by_class["bottle_broken_small"] = [best]
+
+
 def _rule_has_shoulder_bridge(d, ev, w, h):
     """ขวด: กรอบปนเปื้อนมีเส้นสว่างพาดข้ามไหล่ขวดด้านนอกและผิดปกติชัดตามเกณฑ์ไหม"""
     return (CONTAM_SHLDR_LO is not None and ev["shoulder"] is not None and ev["anomaly"] is not None
@@ -977,6 +1212,11 @@ def _rule_need(d, ev, w, h):
         lo, dark_min = CRACK_GATE
         if score >= lo and box_mean(cached(dark_map, ev["image"], DARK_DELTA), d["box"], w, h) >= dark_min:
             need = lo                                   # v4: ในกรอบมีเนื้อในสีมืดที่เผยออก
+    if c == "hazelnut_hole" and HOLE_SPOT_DELTA and HOLE_SPOT_LO is not None and HOLE_SPOT_LO <= score < need:
+        x1, y1, x2, y2 = d["box"]
+        if (max(0.0, x2 - x1) * max(0.0, y2 - y1) / (w * h) >= HOLE_SPOT_MIN_AREA
+                and _has_hole_spot(cached(hole_spots, ev["image"], HOLE_SPOT_DELTA), d["box"], *HOLE_SUPPRESS_SPOT)):
+            need = HOLE_SPOT_LO                         # รูเจาะ: มีจุดมืดทรงกลมชัดเจนในกรอบที่ใหญ่พอ
     if c == "bottle_contamination" and score < need and _rule_has_shoulder_bridge(d, ev, w, h):
         need = CONTAM_SHLDR_LO                          # ขวด: เส้นสว่างพาดข้ามไหล่ขวดด้านนอก (วัตถุแปลกปลอม)
     if c in TWO_TIER and ev["anomaly"] is not None and score < need:
@@ -1140,8 +1380,161 @@ def _rule_hole_suppresses_crack(by_class, detections, ev):
         by_class.pop("hazelnut_crack", None)
 
 
+def _rule_hole_hairline_rescue(by_class, detections, ev, w, h):
+    """เฮเซลนัทที่ไม่เหลือกรอบใดเลย: ลากรอยแตกร้าวเส้นผมที่ความละเอียดจริงจากรูเจาะที่ยืนยันแล้ว เพื่อเลือกกรอบรูเจาะที่คลุมรอยแตก"""
+    if (HOLE_EXT_MIN_PX is None or not HOLE_SPOT_DELTA or HOLE_SUPPRESS_SCORE is None
+            or any(by_class.values())):
+        return
+    hole_cands = [d for d in detections if d["label"] == "hazelnut_hole" and d["score"] >= HOLE_EXT_LO]
+    if not hole_cands:
+        return
+
+    def _pick_ext(b_ext):
+        best = max(hole_cands, key=lambda g: (iou(g["box"], b_ext), g["score"]), default=None)
+        return best if (best is not None and iou(best["box"], b_ext) >= HOLE_EXT_IOU) else None
+
+    cap_params = CAP_PARAMS if CAP_CLASSES else None
+    rbox_min, circ_min, fill_min = HOLE_SUPPRESS_SPOT
+    if any(d["score"] >= HOLE_SUPPRESS_SCORE for d in hole_cands):
+        spots = cached(hole_spots, ev["image"], HOLE_SPOT_DELTA)
+        if any(d["score"] >= HOLE_SUPPRESS_SCORE and _has_hole_spot(spots, d["box"], *HOLE_SUPPRESS_SPOT)
+               for d in hole_cands):
+            ext_spots = cached(hole_crack_ext_bbox, ev["image"], HOLE_SPOT_DELTA,
+                               HOLE_BH_K, HOLE_BH_HIGH, HOLE_BH_LOW, HOLE_EXT_MIN_PX, cap_params)
+            for d in sorted(hole_cands, key=lambda d: -d["score"]):
+                if d["score"] < HOLE_SUPPRESS_SCORE:
+                    break
+                x1, y1, x2, y2 = d["box"]
+                side = max(1.0, min(x2 - x1, y2 - y1))
+                for cx, cy, r, circ, fill, _, b_ext in ext_spots:
+                    if (x1 <= cx <= x2 and y1 <= cy <= y2
+                            and r / side >= rbox_min and circ >= circ_min and fill >= fill_min):
+                        picked = _pick_ext(b_ext)
+                        if picked is not None:
+                            by_class["hazelnut_hole"] = [picked]
+                            return
+
+    if not HOLE_KERNEL_ANCHOR:
+        return
+    kernel_cands = [d for d in sorted(hole_cands, key=lambda d: -d["score"])
+                    if d["score"] >= 0.14 and (d["box"][2] - d["box"][0]) * (d["box"][3] - d["box"][1]) / (w * h) >= 0.015]
+    if not kernel_cands:
+        return
+    bh_data = cached(_hole_bh_map, ev["image"], HOLE_BH_K, HOLE_BH_HIGH, HOLE_BH_LOW, cap_params)
+    if bh_data is None:
+        return
+    L8, inner, _, _, _ = bh_data
+    med = float(np.median(L8[inner]))
+    L_small = cv2.resize(L8, (256, 256), interpolation=cv2.INTER_AREA)
+    loc_med = cv2.resize(cv2.medianBlur(L_small, 31), (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+    for d in kernel_cands:
+        x1, y1, x2, y2 = [int(round(v)) for v in d["box"]]
+        x1, y1 = max(0, x1), max(0, y1)
+        x2, y2 = min(w, x2), min(h, y2)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        if ev["cap"] is not None and box_mean(ev["cap"], d["box"], w, h) > CAP_MAX:
+            continue
+        in_sub = inner[y1:y2, x1:x2]
+        n_in = int(in_sub.sum())
+        if n_in < 100:
+            continue
+        L_sub = L8[y1:y2, x1:x2].astype(np.float32)
+        dark = (L_sub < med - 30.0) & in_sub
+        pale = (L_sub > loc_med[y1:y2, x1:x2] + 22.0) & in_sub
+        if int(dark.sum()) < 25 or float(pale.sum()) / n_in < 0.12:
+            continue
+        dys, dxs = np.nonzero(dark)
+        cx = float(x1 + dxs.mean())
+        cy = float(y1 + dys.mean())
+        r = float(np.sqrt(dark.sum() / np.pi))
+        _, b_ext = _trace_hole_hairline(bh_data, cx, cy, r, HOLE_EXT_MIN_PX)
+        if b_ext is not None:
+            picked = _pick_ext(b_ext)
+            if picked is not None:
+                by_class["hazelnut_hole"] = [picked]
+                return
+def _rule_scratch_pair(by_class, detections, ev, w, h):
+    """น็อตที่ไม่เหลือกรอบใดเลย: กู้คู่กรอบรอยขีดย่อยที่แยกกันในกรอบแม่และอยู่บนแถบเรียบแนวเดียวกัน"""
+    if LINE_PAIR_LO is None or not CONT_AREA or any(by_class.values()):
+        return
+    img_area = w * h
+    cands = sorted((d for d in detections if d["label"] == "metal_nut_scratch"), key=lambda d: -d["score"])
+    if len(cands) < 3:
+        return
+
+    def area(b):
+        return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+
+    def contain(p, c):
+        iw = min(p[2], c[2]) - max(p[0], c[0])
+        ih = min(p[3], c[3]) - max(p[1], c[1])
+        ca = area(c)
+        return (iw * ih / ca) if (iw > 0 and ih > 0 and ca > 0) else 0.0
+
+    anom_map = None
+    band = None
+    lines = {}
+
+    def get_line(idx, box):
+        if idx not in lines:
+            s, m, E = band
+            ln = band_line(E, m, box, s, LINE_BAND_T, LINE_MIN_PX)
+            if ln is not None and LINE_REFINE:
+                ln = band_refine(E, m, ln, LINE_BAND_T, LINE_REFINE)
+            lines[idx] = ln
+        return lines[idx]
+
+    for p in cands:
+        if p["score"] < LINE_PAIR_CONT_LO:
+            break
+        pa = area(p["box"])
+        if pa / img_area < CONT_AREA or not _rule_plausible(p, ev, w, h):
+            continue
+        if anom_map is None:
+            anom_map = (ev["anomaly"] if ev["anomaly"] is not None
+                        else cached(_anomaly256, ev["image"], "metal_nut", ANOM_MASK_R.get("metal_nut", 0.5)))
+        p_anom = box_anomaly(anom_map, p["box"], w, h)
+        if p_anom < LINE_PAIR_CONT_ANOM:
+            continue
+        max_area = CONT_CHILD_AREA * pa
+        children = []
+        for idx, c in enumerate(cands):
+            if c["score"] < LINE_PAIR_LO:
+                break
+            if area(c["box"]) >= max_area or contain(p["box"], c["box"]) < CONT_CONTAIN:
+                continue
+            if not _rule_plausible(c, ev, w, h) or box_anomaly(anom_map, c["box"], w, h) < p_anom:
+                continue
+            children.append((idx, c))
+        if len(children) < 2:
+            continue
+        if band is None:
+            band = cached(_band_map, ev["image"], 512)
+        s, m, E = band
+        for i in range(len(children)):
+            idx1, c1 = children[i]
+            for j in range(i + 1, len(children)):
+                idx2, c2 = children[j]
+                if iou(c1["box"], c2["box"]) >= CONT_DISJOINT_IOU:
+                    continue
+                for idx_seed, seed in ((idx1, c1), (idx2, c2)):
+                    ln = get_line(idx_seed, seed["box"])
+                    if ln is None:
+                        continue
+                    s1 = line_support(E, m, ln, c1["box"], s, LINE_BAND_T)
+                    s2 = line_support(E, m, ln, c2["box"], s, LINE_BAND_T)
+                    if s1 is not None and s2 is not None and s1 >= LINE_PAIR_SUP and s2 >= LINE_PAIR_SUP:
+                        by_class["metal_nut_scratch"] = [c1, c2]
+                        return
+
+
 def _rule_scratch_line(by_class, detections, ev, w, h):
-    """น็อต: ถ้ามีกรอบรอยขีด 1 กรอบ ใช้แนวแถบเรียบของกรอบนั้นรับรองกรอบรอยขีดที่สองในแนวเดียวกัน"""
+    """น็อต: ถ้ามีกรอบรอยขีด 1 กรอบ ใช้แนวแถบเรียบของกรอบนั้นรับรองกรอบรอยขีดที่สองในแนวเดียวกัน
+    ถ้าทั้งภาพยังไม่มีกรอบเลย กู้คู่กรอบรอยขีดย่อยที่แยกกันในกรอบแม่บนแถบเรียบแนวเดียวกัน (LINE_PAIR_*)"""
+    if not any(by_class.values()):
+        _rule_scratch_pair(by_class, detections, ev, w, h)
+        return
     if LINE_SUP is None:
         return
     kept = by_class.get("metal_nut_scratch")
@@ -1362,10 +1755,12 @@ def my_filter(image, detections):
         _rule_amber_prune(by_class, ev)
         _rule_polar_fallback(by_class, detections, ev, w, h)
         _rule_liquid_bore(by_class, detections, ev, w, h)
+        _rule_lip_fracture_fallback(by_class, detections, ev, w, h)
 
     # 7) แบบที่ทักผิดบ่อย ยอมให้แบบที่แม่นในภาพเดียวกัน
     if part == "hazelnut":
         _rule_hole_suppresses_crack(by_class, detections, ev)
+        _rule_hole_hairline_rescue(by_class, detections, ev, w, h)
     for weak, strong in YIELD_TO.items():
         if weak in by_class and any(by_class.get(s) for s in strong):
             del by_class[weak]
