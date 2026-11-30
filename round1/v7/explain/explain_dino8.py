@@ -212,14 +212,12 @@ EXPL["_rule_hole_hairline_rescue"] = {
     "what": ("เฮเซลนัทที่กฎอื่นไม่เหลือกรอบ และมีกรอบรูเจาะคะแนน ≥ 0.17 ที่มีจุดมืดกลมชัด → ลากรอยร้าวจากจุดนั้น "
              "แล้วเลือกกรอบรูเจาะของ OWLv2 (คะแนน ≥ 0.018) ที่ IoU กับกรอบรู + รอยร้าว ≥ 0.375"),
     "io": "รับ by_class, detections, ev, w, h · แก้ by_class ในที่",
-    "why": ("v2: train_0089 · กรอบรูเจาะที่ตรงตัวรูพอดีไม่ผ่าน IoU 0.3 กับเฉลยที่วาดคลุมรอยร้าว จึงเลือกกรอบ OWLv2 ที่ใหญ่กว่า "
-            "· ทางที่สอง (HOLE_KERNEL_ANCHOR) ปิดอยู่"),
+    "why": ("v2: train_0089 · กรอบรูเจาะที่ตรงตัวรูพอดีไม่ผ่าน IoU 0.3 กับเฉลยที่วาดคลุมรอยร้าว จึงเลือกกรอบ OWLv2 ที่ใหญ่กว่า"),
     "lines": {at("_rule_hole_hairline_rescue", "or any(by_class.values())):"): "ปิดกฎ หรือมีกรอบอื่นแล้ว",
               at("_rule_hole_hairline_rescue", "hole_cands = [d for d in detections if d[\"label\"] == \"hazelnut_hole\""): "กรอบรูเจาะคะแนน ≥ 0.018",
               at("_rule_hole_hairline_rescue", "if any(d[\"score\"] >= HOLE_SUPPRESS_SCORE and _has_hole_spot("): "มีรูเจาะที่ชัด (คะแนน + จุดมืดกลม)",
               at("_rule_hole_hairline_rescue", "ext_spots = cached(hole_crack_ext_bbox"): "จุดรูเจาะที่มีรอยร้าวยื่นออก",
-              at("_rule_hole_hairline_rescue", "                        picked = _pick_ext(b_ext)"): "เลือกกรอบ OWLv2 ที่ตรงกับรู + รอยร้าว",
-              at("_rule_hole_hairline_rescue", "if not HOLE_KERNEL_ANCHOR:"): "ทางที่สองปิดอยู่ (False)"}}
+              at("_rule_hole_hairline_rescue", "picked = _pick_ext(b_ext)"): "เลือกกรอบ OWLv2 ที่ตรงกับรู + รอยร้าว"}}
 EXPL["_pick_ext"] = {
     "group": "box", "title": "เลือกกรอบรูเจาะที่ตรงกับรู + รอยร้าว (ใน _rule_hole_hairline_rescue)",
     "what": "กรอบรูเจาะของ OWLv2 ที่ IoU กับกรอบอ้างอิงสูงสุด (เท่ากันเอาคะแนนสูงกว่า) ถ้า IoU ≥ 0.375",
@@ -322,3 +320,16 @@ EXPL["get_line"] = {
     "io": "รับลำดับกรอบ, กรอบ · คืนแนวเส้น หรือ None", "why": "ฟังก์ชันย่อยของ _rule_scratch_pair",
     "lines": {at("get_line", "ln = band_line(E, m, box, s, LINE_BAND_T, LINE_MIN_PX)"): "แนวจาก PCA",
               at("get_line", "ln = band_refine(E, m, ln, LINE_BAND_T, LINE_REFINE)"): "ปรับด้วยแถบทั้งเส้น"}}
+
+# ================================================================ DINO-VIII v3 cleanup (1589f43): same outputs, simpler code
+EXPL["find_print"]["io"] = "รับ image, mask เปลือก, white_frac · คืนบริเวณตัวพิมพ์ [x1, y1, x2, y2] หรือ None · ใช้เลือกกรอบ OWLv2 (pick_owl)"
+notes("find_print", [("return [x + k // 2, y + k // 2", "บริเวณรอบกลุ่มที่ใหญ่สุด หดกลับเท่าที่ขยาย (ใช้เลือกเท่านั้น)")])
+notes("my_filter", [('d = pick_owl(detections, p, "hazelnut_print")', "บริเวณพิกเซลขาวจาก OpenCV ใช้เลือกกรอบ OWLv2 ที่ทับมากสุด")])
+w8 = EXPL["wbf_refine"]
+w8["io"] = "รับกรอบที่เลือก d และ detections ทั้งหมด · คืนกรอบอ้างอิง [x1, y1, x2, y2] (ใช้เลือกเท่านั้น)"
+notes("wbf_refine", [("return list(d[\"box\"])", "ไม่มีกรอบอื่นซ้อน: กรอบอ้างอิง = กรอบเดิม"),
+                     ("return [sum(g[\"box\"][i] * g[\"score\"] for g in group) / wsum", "ค่าเฉลี่ยพิกัดถ่วงด้วยคะแนน = กรอบอ้างอิง")])
+notes("_rule_finish", [("ref = wbf_refine(d, detections)", "รอยแตก: กรอบอ้างอิงจาก WBF (ใช้เลือกเท่านั้น)")])
+notes("bottle_anomaly", [("h, w = _shrink(image, size).shape[:2]", "ขนาดภาพย่อ (ใช้ม้วนกลับ)"),
+                         ("_, c, R, d = cached(_bottle_polar, image, size)", "ใช้ขวดที่คลี่แล้วและความเบี่ยงเบนจาก _bottle_polar (คำนวณครั้งเดียว)")])
+notes("_bottle_polar", [("s, c, R, pol = cached(_bottle_polar_lab, image, size)", "ขวดที่คลี่เป็น Lab เชิงขั้ว (ใช้ร่วมกับกฎวงแก้วสีส้ม)")])

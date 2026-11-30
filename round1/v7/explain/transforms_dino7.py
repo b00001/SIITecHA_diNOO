@@ -8,7 +8,7 @@ import ast, base64, json, os, pickle, subprocess
 from pathlib import Path
 import numpy as np, cv2
 from linemap import line_map, func_keys, R1
-from walk_config import C, encode
+from walk_config import C, encode, put, put_bytes, save_inline
 
 HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ["SIITEC_WORK"])
@@ -29,6 +29,15 @@ def at(func, snippet):
     return [func, hits[0]]
 
 
+def at_any(func, *snippets):
+    """the first snippet found in the function (a later version may have rewritten the line)"""
+    for s_ in snippets:
+        a_, b_ = RANGE[func]
+        if any(s_ in LINES[k - 1] for k in range(a_, b_ + 1)):
+            return at(func, s_)
+    raise AssertionError((func, snippets))
+
+
 def rd(f, picture_set="siitec_round1_train"):
     return cv2.cvtColor(cv2.imread(str(WORK / picture_set / "images" / f)), cv2.COLOR_BGR2RGB)
 
@@ -43,11 +52,14 @@ def uri(a, side=None):
                    interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_NEAREST)
     png = a.ndim == 2 and len(np.unique(a[::3, ::3])) <= 3
     b = cv2.cvtColor(a, cv2.COLOR_RGB2BGR) if a.ndim == 3 else a
-    return encode(b, "png" if png else C["tf_fmt"], C["tf_q"])[1]
+    return put(b, "png" if png else C["tf_fmt"], C["tf_q"])
 
 
 def I(a, cap):
-    return {"src": uri(a), "cap": cap}
+    if not C["files"]:
+        return {"src": uri(a), "cap": cap}
+    h, w = np.asarray(a).shape[:2]           # files: about twice the pixels, shown at the DINO-VII size (220 px side)
+    return {"src": uri(a), "cap": cap, "w": round(w * 220 / max(h, w))}
 
 
 def draw(img, boxes):
@@ -64,12 +76,12 @@ BASE = "0947bb0"   # last commit whose page/transforms.json is the DINO-VI one: 
 T = json.loads(subprocess.run(["git", "show", f"{BASE}:round1/v7/explain/page/transforms.json"], cwd=HERE,
                               capture_output=True, check=True).stdout.decode("utf-8"))
 items = {it["id"]: it for it in T["items"]}
-if C["tf_fmt"] != "jpg":       # DINO-VIII: the DINO-VI pictures again as WebP at the smaller side (less to download)
+if C["files"]:                 # DINO-VIII: the DINO-VI pictures kept in git become files byte for byte (never re-encoded)
     for it in T["items"]:
         for im in it["imgs"]:
-            if im["src"].startswith("data:image/jpeg"):
-                pic = cv2.imdecode(np.frombuffer(base64.b64decode(im["src"].split(",", 1)[1]), np.uint8), cv2.IMREAD_COLOR)
-                im["src"] = uri(cv2.cvtColor(pic, cv2.COLOR_BGR2RGB))
+            if im["src"].startswith("data:image/"):
+                mime, b64 = im["src"][len("data:image/"):].split(";base64,", 1)
+                im["src"] = put_bytes(base64.b64decode(b64), "png" if mime == "png" else "jpg", im["src"])
 
 # ---------------------------------------------------------------- 1. line numbers DINO-VI -> DINO-VII
 dropped = []
@@ -91,7 +103,8 @@ t["where"].append(at("my_filter", 'd = pick_owl(detections, region, "metal_nut_f
 t = items["t26"]
 t["use"] = ("DINO-VII: บริเวณตัวพิมพ์ใช้เลือกกรอบ OWLv2 ที่ทับมากสุดเป็นคำตอบ hazelnut_print (pick_owl) "
             "· print ยังได้ 1.00 ทั้งชุดฝึกและชุดหมุน (เดิม v2 ใช้กรอบนี้เป็นคำตอบเอง: 0.53 → 1.00)")
-t["where"].append(at("my_filter", 'd = pick_owl(detections, p["box"], "hazelnut_print")'))
+t["where"].append(at_any("my_filter", 'd = pick_owl(detections, p["box"], "hazelnut_print")',
+                        'd = pick_owl(detections, p, "hazelnut_print")'))
 t = items["t40"]
 t["title"] = "กรอบอ้างอิง: เฉลี่ยกรอบที่ซ้อนกัน (WBF) และขยายรอบจุดกลาง"
 t["what"] = ("WBF: พิกัดแต่ละด้าน = ค่าเฉลี่ยของกรอบที่ซ้อนกันถ่วงด้วยคะแนน · ขยาย: 1.45 เท่ารอบจุดกลาง (ไม่ให้ล้นภาพ) "
@@ -101,21 +114,13 @@ t["use"] = ("เฉลยวาดคลุมทั้งบริเวณ ส
 t["facts"] = ["DINO-VI (ส่งกรอบนี้คืนเอง) · " + t["facts"][0], t["facts"][1],
               "DINO-VII ปิดทั้งสองแล้วชุดฝึกตก 0.874 → 0.848 · ใช้เป็นกรอบอ้างอิงแทน: กลับมา 0.866 (ชุดหมุน 0.834 → 0.843)"]
 t["where"] = [w for w in t["where"] if w[0] == "wbf_refine"] + [
-    at("_rule_finish", 'ref = wbf_refine(d, detections)["box"]'), at("_rule_finish", "ref = [max(0, cx - hw)")]
+    at_any("_rule_finish", 'ref = wbf_refine(d, detections)["box"]', "ref = wbf_refine(d, detections)"),
+    at("_rule_finish", "ref = [max(0, cx - hw)")]
 
 # ---------------------------------------------------------------- 3. hole_spots in existing transforms
 for tid, snip in (("t3", "COLOR_RGB2LAB"), ("t6", "small = cv2.resize"), ("t8", "shell = cv2.resize"),
                   ("t17", "m = ((L < med - delta)"), ("t20", "MORPH_OPEN"), ("t21", "inner = cv2.erode")):
     items[tid]["where"].append(at("hole_spots", snip))
-def at_any(func, *snippets):
-    """the first snippet found in the function (a later version may have rewritten the line)"""
-    for s_ in snippets:
-        a_, b_ = RANGE[func]
-        if any(s_ in LINES[k - 1] for k in range(a_, b_ + 1)):
-            return at(func, s_)
-    raise AssertionError((func, snippets))
-
-
 def add_ref(tid, ref):
     if ref not in items[tid]["where"]:
         items[tid]["where"].append(ref)
@@ -141,6 +146,9 @@ for tid, fn, snip in (("t3", "local_dark_map", "COLOR_RGB2LAB"), ("t11", "local_
                       ("t21", "dark_ink_mask", "inner = cv2.erode(filled"), ("t30", "dark_ink_mask", "c = _refine_center("),
                       ("t32", "dark_ink_mask", "dl = np.min([_rot(L, c, ang) - L"),
                       ("t33", "dark_ink_mask", "union |= _rot(filled, c, ang) > 0")):
+    if fn == "_bottle_polar" and "_bottle_polar_lab" in RANGE and not any(
+            snip in LINES[k - 1] for k in range(RANGE[fn][0], RANGE[fn][1] + 1)):
+        continue                     # DINO-VIII v3: the line moved into _bottle_polar_lab (referenced in section 8)
     items[tid]["where"].append(at(fn, snip))
 
 # ---------------------------------------------------------------- 4. new: roundness and fill of each dark spot
@@ -183,7 +191,8 @@ cimg = rd(ck["file"])
 cands = [dict(d, box=list(d["box"])) for d in ck["cands"]]
 out = ns["my_filter"](cimg, [dict(d, box=list(d["box"])) for d in cands])
 kept = next(d for d in sorted(cands, key=lambda d: -d["score"]) if d["label"] == "hazelnut_crack")
-ref = ns["wbf_refine"](kept, cands)["box"]
+ref = ns["wbf_refine"](kept, cands)
+ref = list(ref["box"] if isinstance(ref, dict) else ref)      # DINO-VIII v3 returns the box list itself
 pick = out[0]["box"]
 gt = ck["answers"][0]["box"]
 fp = SM["flip"]
@@ -554,5 +563,7 @@ for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)
 C["page"].mkdir(exist_ok=True)
+if C["files"]:
+    save_inline("tf")
 json.dump(T, open(C["page"] / "transforms.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("ok:", len(T["items"]), "transforms ·", sum(len(it["where"]) for it in T["items"]), "references")

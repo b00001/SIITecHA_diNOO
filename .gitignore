@@ -2,3 +2,7 @@ media_out/
 round1/v7/explain/trace_data.json
 round1/v7/explain/trace_data_viii.json
 __pycache__/
+round1/v7/explain/page_viii/img/
+round1/v7/explain/page_viii/artifact.html
+round1/v7/explain/page_viii/onefile.html
+round1/v7/explain/page_viii/_onefile/

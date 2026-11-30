@@ -125,6 +125,9 @@ code, .mono { font-family: var(--mono); }
 .var .vv { font-family: var(--mono); font-size: .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .var img { max-width: 100%; width: 200px; image-rendering: auto; border-radius: 4px; cursor: zoom-in; align-self: flex-start; background: #000; }
 .var img.big { width: 100%; cursor: zoom-out; }
+.var .sprite { position: relative; display: block; overflow: hidden; width: 200px; max-width: 100%; border-radius: 4px; background: #000; cursor: zoom-in; align-self: flex-start; }
+.var .sprite.big { width: 100%; cursor: zoom-out; }
+.var .sprite img { position: absolute; height: auto; border-radius: 0; background: none; cursor: inherit; }
 .rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; font-family: var(--mono); font-size: .76rem; }
 .rows span:nth-child(2n) { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .ret { border: 1px solid var(--gt); }
@@ -484,11 +487,21 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
   }
 
   // ------------------------------------------------------------ variables
+  // a thumbnail is a picture (data URI or file) or a crop of a sprite sheet {s, x, y, w, h, sw}: one file per sample
+  function thumbNode(t, alt) {
+    if (typeof t === "string") { const im = document.createElement("img"); im.src = t; im.alt = alt; im.loading = "lazy"; return im; }
+    const box = el("span", "sprite"); box.setAttribute("role", "img"); box.setAttribute("aria-label", alt);
+    box.style.aspectRatio = `${t.w} / ${t.h}`;
+    const im = document.createElement("img"); im.src = t.s; im.alt = ""; im.loading = "lazy"; im.decoding = "async";
+    Object.assign(im.style, { width: `${t.sw / t.w * 100}%`, left: `${-t.x / t.w * 100}%`, top: `${-t.y / t.h * 100}%`, maxWidth: "none" });
+    box.append(im);
+    return box;
+  }
   function valueNode(name, v) {
     const wrap = el("div");
     if (v.t === "arr") {
       if (v.img) {
-        const im = document.createElement("img"); im.src = D.thumbs[v.img]; im.alt = `${name} ${v.shape.join("×")}`;
+        const im = thumbNode(D.thumbs[v.img], `${name} ${v.shape.join("×")}`);
         im.addEventListener("click", () => im.classList.toggle("big"));
         wrap.append(im);
       }
@@ -551,7 +564,7 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
     const smp = D.samples[S.sample], box = $("pic"); box.replaceChildren();
     box.append(el("h3", null, `ภาพตัวอย่าง: ${D.sampleNames[S.sample]}`));
     const stage = el("div", "stage");
-    const img = document.createElement("img"); img.src = smp.img; img.alt = `${smp.file} (${smp.category})`;
+    const img = document.createElement("img"); img.src = smp.img; img.alt = `${smp.file} (${smp.category})`; img.decoding = "async";
     stage.append(img);
     const W = smp.W, H = smp.H, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none" });
     const fs = Math.max(14, W * 0.032);
@@ -715,8 +728,9 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
       const row = el("div", "tfimgs");
       for (const im of it.imgs) {
         const f = el("figure"), img = document.createElement("img");
-        img.src = im.src; img.alt = im.cap; img.loading = "lazy";
-        img.addEventListener("load", () => { f.style.width = img.naturalWidth + "px"; });
+        img.src = im.src; img.alt = im.cap; img.loading = "lazy"; img.decoding = "async";
+        if (im.w) f.style.width = im.w + "px";             // sharper picture shown at the old size
+        else img.addEventListener("load", () => { f.style.width = img.naturalWidth + "px"; });
         f.append(img, el("figcaption", null, im.cap)); row.append(f);
       }
       card.append(row);
