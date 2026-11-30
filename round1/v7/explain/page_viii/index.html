@@ -267,6 +267,8 @@ kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line)
 
   // JSON with up to 3 tries (the later ones skip the cache); the error says which step failed
   async function getJSON(url) {
+    const inl = document.getElementById("data:" + url);              // data inside the page: no download
+    if (inl) return JSON.parse(inl.textContent);
     let last;
     for (let k = 0; k < 3; k++) {
       try {
