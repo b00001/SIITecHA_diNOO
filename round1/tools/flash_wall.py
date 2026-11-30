@@ -38,14 +38,17 @@ GROUPS = [("ทุกภาพ", lambda i: True), ("ขวด", lambda i: info[i
           ("น็อต", lambda i: info[i]["cat"] == "metal_nut"), ("ชุดฝึก", lambda i: info[i]["set"] == "train"),
           ("ชุดหมุน/กลับด้าน", lambda i: info[i]["set"] == "rot"), ("ชุดทดสอบเพิ่ม", lambda i: info[i]["set"] == "var"),
           ("ภาพปกติ", lambda i: not labels[pics[i][0]][pics[i][1]]["boxes"]), ("ภาพที่มีตำหนิ", lambda i: bool(labels[pics[i][0]][pics[i][1]]["boxes"]))]
-CENTER = 4                                            # slot of the panel that starts full screen
-order = [GROUPS[0]] + GROUPS[1:]
-slots = [1, 2, 3, 5, 6, 7, 8, 0]                       # where the eight incoming groups land
-CW, CH = W / 3, H / 3
-IMG_H = CH - 22
-cell = lambda s: (CW * (s % 3) + CW / 2, CH * (s // 3) + CH / 2)
+COLS, ROWS = 7, 3                                    # landscape wall, wider than the screen: the outer columns run off the edges
+TILE, GAP = 318, 10
+CENTER = (ROWS // 2) * COLS + COLS // 2               # slot of the panel that starts full screen
+cell = lambda s: (W / 2 + (s % COLS - COLS // 2) * (TILE + GAP), H / 2 + (s // COLS - ROWS // 2) * (TILE + GAP))
+# landing order: the middle row from the centre outwards, then the top and bottom rows from the centre outwards
+mid = [(ROWS // 2) * COLS + COLS // 2 + d for k in range(1, COLS // 2 + 1) for d in (-k, k)]
+outer = [r * COLS + COLS // 2 + d for k in range(0, COLS // 2 + 1) for d in ((0,) if k == 0 else (-k, k)) for r in (0, ROWS - 1)]
+slots = mid + outer
 seqs = []
-for gi, (gname, pred) in enumerate(order):
+for n in range(len(slots) + 1):                         # 21 panels from 9 groups: each repeat gets its own shuffle
+    gname, pred = GROUPS[n % len(GROUPS)]
     idx = [i for i in range(len(pics)) if pred(i)]; rnd.shuffle(idx); seqs.append((gname, idx))
 
 thumb_cache = {}
@@ -67,48 +70,73 @@ def flip_index(fr, start, speed0, speed1, t_full):
             return k
         t += dur; k += 1
 
+def slam(t):
+    """Scale while a panel slams into its slot: from 2.8x toward the viewer, accelerating down, overshoot to 0.93, settle."""
+    if t < 0:
+        return None
+    if t < 9:
+        u = t / 9
+        return 2.8 - 1.87 * u * u                      # ease-in: speeds up until it hits
+    if t < 15:
+        u = (t - 9) / 6
+        return 0.93 + 0.07 * (1 - (1 - u) ** 2)
+    return 1.0
 
-TOTAL, FREEZE, TITLE = 330, 250, 268
+
+TOTAL, FREEZE, TITLE = 330, 252, 268
+LAND0 = 66
+starts = [LAND0 + 7 * n if n < len(mid) else LAND0 + 7 * len(mid) + 4 * (n - len(mid)) for n in range(len(slots))]
+hits = [t + 9 for t in starts] + [60]              # middle row one every 7 frames, the outer rows one every 4
 proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                          "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+srnd = random.Random(3)
 for fr in range(TOTAL):
     c = Image.new("RGBA", (W, H), BG + (255,))
-    ff = min(fr, FREEZE)                              # pictures stop changing at the freeze
-    wall = 1 - 0.06 * ease((fr - 200) / 50)            # the whole wall pulls back a little before the freeze
-    # incoming panels
+    ff = min(fr, FREEZE)
+    push = 1 + 0.10 * ease((fr - 175) / 70)          # the wall slowly pushes toward the viewer while it flips fastest
+    since = min([fr - h for h in hits if fr >= h] or [99])
+    amp = 26 * max(0, 1 - since / 7)                  # screen shake right after each hit
+    sx_, sy_ = srnd.uniform(-amp, amp), srnd.uniform(-amp, amp)
+    place = lambda x, y: (W / 2 + (x - W / 2) * push + sx_, H / 2 + (y - H / 2) * push + sy_)
+    # the first panel: full screen, then drops into the centre tile and lands at frame 60
+    gname, idx = seqs[0]
+    k = idx[flip_index(ff, 0, 6, 1, 190) % len(idx)]
+    back = ease((fr - 24) / 36)
+    im = thumb(k, 1000 if back < 0.6 else 340)
+    full, small = (H - 40) / im.height, TILE / im.height
+    tx, ty = cell(CENTER)
+    x, y = place(W / 2 + (tx - W / 2) * back, H / 2 + (ty - H / 2) * back)
+    paste(c, im, x, y, (full + (small - full) * back) * push, 1)
+    # incoming panels slam down one after another
     for n, slot in enumerate(slots):
         gname, idx = seqs[n + 1]
-        t0 = 55 + n * 14
-        u = ease((fr - t0) / 34)
-        if u <= 0:
+        t0 = starts[n]
+        sc = slam(fr - t0)
+        if sc is None:
             continue
-        tx, ty = cell(slot)
-        ang = math.atan2(ty - H / 2, tx - W / 2) if slot != CENTER else 0
-        sx, sy = W / 2 + math.cos(ang) * 1500, H / 2 + math.sin(ang) * 1100
-        x, y = sx + (tx - sx) * u, sy + (ty - sy) * u
-        x, y = W / 2 + (x - W / 2) * wall, H / 2 + (y - H / 2) * wall
-        k = idx[flip_index(ff, t0, 5, 1, 150) % len(idx)]
+        tx, ty = place(*cell(slot))
+        k = idx[flip_index(ff, t0, 5, 1, 120) % len(idx)]
         im = thumb(k, 340)
-        paste(c, im, x, y, IMG_H / im.height * wall * (0.6 + 0.4 * u), u, (1 - u) * (12 if n % 2 else -12))
-    # the first panel: full screen, then pulls back into the centre slot
-    gname, idx = seqs[0]
-    k = idx[flip_index(ff, 0, 6, 1, 200) % len(idx)]
-    back = ease((fr - 30) / 45)
-    side = 1000 if back < 0.5 else 340
-    im = thumb(k, side)
-    full = (H - 40) / im.height; small = IMG_H / im.height
-    tx, ty = cell(CENTER)
-    paste(c, im, W / 2 + (tx - W / 2) * back, H / 2 + (ty - H / 2) * back, (full + (small - full) * back) * (1 - (1 - wall) * back), 1)
-    if 150 <= fr < FREEZE and (fr // 2) % 9 == 0:     # flashes while everything flips fastest
-        c.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, 45)))
-    if fr >= FREEZE:                                  # freeze, dim, title
-        a = ease((fr - FREEZE) / 25)
-        c.alpha_composite(Image.new("RGBA", (W, H), BG + (int(200 * a),)))
+        alpha = min(1.0, (fr - t0 + 1) / 4)
+        paste(c, im, tx, ty, TILE / im.height * sc * push, alpha)
+    d = ImageDraw.Draw(c)
+    for n, slot in enumerate(slots + [CENTER]):        # white edge flash on the tile that just landed
+        h = hits[n]
+        if 0 <= fr - h < 6:
+            tx, ty = place(*cell(slot)); half = TILE / 2 * push
+            d.rectangle([tx - half, ty - half, tx + half, ty + half], outline=(255, 255, 255, int(255 * (1 - (fr - h) / 6))), width=6)
+    if 0 <= since < 3:
+        c.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, 60 - 20 * since)))
+    if 165 <= fr < FREEZE and (fr // 2) % 8 == 0:      # strobe while everything flips fastest
+        c.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, 40)))
+    if fr >= FREEZE:
+        if fr == FREEZE:
+            c.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, 140)))
+        a = ease((fr - FREEZE) / 22)
+        c.alpha_composite(Image.new("RGBA", (W, H), BG + (int(205 * a),)))
         if fr >= TITLE:
-            b = int(255 * ease((fr - TITLE) / 22)); d = ImageDraw.Draw(c)
-            d.text((W / 2, H / 2 - 50), "DINO-VIII v3", font=f(120, True), fill=(255, 255, 255, b), anchor="mm")
-            d.text((W / 2, H / 2 + 60), "ชุดฝึก 0.9479 · ชุดหมุน 0.9436 · fp16 0.9460 / 0.9415 · CV 0.9046", font=f(40), fill=(220, 226, 232, b), anchor="mm")
-            d.text((W / 2, H / 2 + 125), "ทุกกรอบจาก OWLv2", font=f(34, True), fill=(255, 159, 67, b), anchor="mm")
+            b = int(255 * ease((fr - TITLE) / 20)); d = ImageDraw.Draw(c)
+            d.text((W / 2, H / 2), "DINO-VIII v3", font=f(140, True), fill=(255, 255, 255, b), anchor="mm")
     proc.stdin.write(c.convert("RGB").tobytes())
 proc.stdin.close(); proc.wait()
 print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s")
