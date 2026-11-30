@@ -1,0 +1,106 @@
+== u1_lipwide
+WIDE_ARC_MIN=None                                       train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_ARC_MIN=65.0;WIDE_DL_MIN=12.0;WIDE_GLINT_L=135.0;WIDE_BS_LO=0.095;WIDE_ARC_COV=0.70 train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_ARC_MIN=55.0                                       train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_ARC_MIN=85.0                                       train=0.9400 rot=0.9297 train16=0.9281 rot16=0.9276
+WIDE_LIP_R=(0.22,0.30)                                  train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_LIP_R=(0.24,0.32)                                  train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_DL_MIN=8.0                                         train=0.9400 rot=0.9297 train16=0.9281 rot16=0.9276
+WIDE_DL_MIN=18.0                                        train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+WIDE_GLINT_L=110.0                                      train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_GLINT_L=170.0                                      train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_BS_LO=0.080                                        train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_BS_LO=0.105                                        train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9276
+WIDE_ARC_COV=0.60                                       train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+WIDE_ARC_COV=0.85                                       train=0.9479 rot=0.9376 train16=0.9360 rot16=0.9355
+== u2_degreen
+SCRATCH_DG_MIN=None;SCRATCH_DG_LO=None                  train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9215 rot=0.9244 train16=0.9142 rot16=0.9137
+SCRATCH_DG_MIN=0.004;SCRATCH_DG_LO=None                 train=0.9295 rot=0.9271 train16=0.9177 rot16=0.9164
+SCRATCH_DG_MIN=0.007;SCRATCH_DG_VETO_HI=0.095;SCRATCH_DG_LO=None train=0.9295 rot=0.9271 train16=0.9177 rot16=0.9137
+SCRATCH_DG_MIN=0.010;SCRATCH_DG_VETO_HI=0.095;SCRATCH_DG_LO=None train=0.9315 rot=0.9271 train16=0.9196 rot16=0.9137
+SCRATCH_DG_MIN=0.014;SCRATCH_DG_VETO_HI=0.095;SCRATCH_DG_LO=None train=0.9315 rot=0.9244 train16=0.9215 rot16=0.9109
+SCRATCH_DG_MIN=0.007;SCRATCH_DG_VETO_HI=0.088;SCRATCH_DG_LO=None train=0.9295 rot=0.9271 train16=0.9177 rot16=0.9164
+SCRATCH_DG_MIN=0.007;SCRATCH_DG_VETO_HI=0.115;SCRATCH_DG_LO=None train=0.9295 rot=0.9244 train16=0.9177 rot16=0.9137
+SCRATCH_DG_MIN=None;SCRATCH_DG_LO=0.064;SCRATCH_DG_STRONG=0.013 train=0.9250 rot=0.9251 train16=0.9150 rot16=0.9145
+SCRATCH_DG_MIN=None;SCRATCH_DG_LO=0.068;SCRATCH_DG_STRONG=0.010 train=0.9234 rot=0.9219 train16=0.9174 rot16=0.9116
+SCRATCH_DG_MIN=None;SCRATCH_DG_LO=0.068;SCRATCH_DG_STRONG=0.013 train=0.9266 rot=0.9251 train16=0.9190 rot16=0.9145
+SCRATCH_DG_MIN=None;SCRATCH_DG_LO=0.074;SCRATCH_DG_STRONG=0.020 train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+SCRATCH_DG_MIN=0.007;SCRATCH_DG_VETO_HI=0.095;SCRATCH_DG_LO=0.068;SCRATCH_DG_STRONG=0.013 train=0.9225 rot=0.9224 train16=0.9150 rot16=0.9090
+SCRATCH_DG_MIN=0.009;SCRATCH_DG_VETO_HI=0.1015;SCRATCH_DG_LO=0.069;SCRATCH_DG_STRONG=0.015 train=0.9215 rot=0.9244 train16=0.9142 rot16=0.9137
+== u3_crackcliff
+CRACK_LOC_GATE_LO=None                                  train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.235;CRACK_LOC_GATE_MIN=0.015        train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.235;CRACK_LOC_GATE_MIN=0.025        train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.245;CRACK_LOC_GATE_MIN=0.012        train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.245;CRACK_LOC_GATE_MIN=0.020        train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.25;CRACK_LOC_GATE_MIN=0.012         train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.25;CRACK_LOC_GATE_MIN=0.020         train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.25;CRACK_LOC_GATE_MIN=0.028         train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.25;CRACK_LOC_GATE_MIN=0.035         train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.26;CRACK_LOC_GATE_MIN=0.015         train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.26;CRACK_LOC_GATE_MIN=0.025         train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.268;CRACK_LOC_GATE_MIN=0.012        train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+CRACK_LOC_GATE_LO=0.268;CRACK_LOC_GATE_MIN=0.025        train=0.9321 rot=0.9297 train16=0.9262 rot16=0.9190
+== u4_boresmooth
+CONTAM_BORE_GRAD_MIN=None                               train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_GRAD_MIN=8.0;CONTAM_BORE_ANOM_MIN=4.0;CONTAM_BORE_HI=0.045 train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_GRAD_MIN=4.0                                train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+CONTAM_BORE_GRAD_MIN=7.0                                train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_GRAD_MIN=13.0                               train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_GRAD_MIN=16.0                               train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_ANOM_MIN=2.5                                train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+CONTAM_BORE_ANOM_MIN=3.5                                train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_ANOM_MIN=5.5                                train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_ANOM_MIN=6.5                                train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_HI=0.032                                    train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+CONTAM_BORE_HI=0.060                                    train=0.9321 rot=0.9297 train16=0.9242 rot16=0.9190
+== u5_haloseed
+HOLE_SEED_BOX_PAD=None;HOLE_BRIDGE_K=7;HOLE_BH_HIGH=25.0;HOLE_BH_LOW=13.5;HOLE_EXT_IOU=0.45;HOLE_KERNEL_ANCHOR=False train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9321 rot=0.9250 train16=0.9202 rot16=0.9143
+HOLE_KERNEL_ANCHOR=False                                train=0.9321 rot=0.9250 train16=0.9202 rot16=0.9143
+HOLE_KERNEL_ANCHOR=False;HOLE_SEED_BOX_PAD=12.0;HOLE_BRIDGE_K=7 train=0.9321 rot=0.9357 train16=0.9202 rot16=0.9250
+HOLE_KERNEL_ANCHOR=False;HOLE_SEED_BOX_PAD=40.0;HOLE_BRIDGE_K=15 train=0.9253 rot=0.9184 train16=0.9134 rot16=0.9076
+HOLE_KERNEL_ANCHOR=False;HOLE_BH_HIGH=25.0;HOLE_BH_LOW=13.5;HOLE_EXT_IOU=0.45 train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+HOLE_KERNEL_ANCHOR=False;HOLE_BH_HIGH=18.0;HOLE_BH_LOW=10.0;HOLE_EXT_IOU=0.35 train=0.9207 rot=0.9250 train16=0.9088 rot16=0.9143
+HOLE_KERNEL_EXT_MIN=180;HOLE_KERNEL_ASPECT=1.8          train=0.9321 rot=0.9250 train16=0.9202 rot16=0.9143
+HOLE_KERNEL_EXT_MIN=120;HOLE_KERNEL_ASPECT=2.5          train=0.9321 rot=0.9250 train16=0.9202 rot16=0.9143
+HOLE_KERNEL_EXT_MIN=200;HOLE_KERNEL_ASPECT=1.6          train=0.9321 rot=0.9250 train16=0.9202 rot16=0.9143
+HOLE_SEED_BOX_PAD=16.0;HOLE_BRIDGE_K=7                  train=0.9321 rot=0.9357 train16=0.9202 rot16=0.9250
+HOLE_SEED_BOX_PAD=36.0;HOLE_BRIDGE_K=15                 train=0.9253 rot=0.9184 train16=0.9134 rot16=0.9076
+HOLE_BH_HIGH=25.0;HOLE_BH_LOW=13.5;HOLE_EXT_IOU=0.45    train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+HOLE_BH_HIGH=18.0;HOLE_BH_LOW=10.0;HOLE_EXT_IOU=0.35    train=0.9207 rot=0.9250 train16=0.9088 rot16=0.9143
+== u6_inkstripe
+BLK_DL=None                                             train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_DL=35.0                                             train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_DL=45.0                                             train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_DL=55.0                                             train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_LMAX=70.0                                           train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_LMAX=100.0                                          train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_HF_RATIO=0.55                                       train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_HF_RATIO=0.80                                       train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_HF_RATIO=0.88                                       train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_MIN_PX=300                                          train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_MIN_PX=700                                          train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_ELONG=2.4                                           train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+BLK_ELONG=4.2                                           train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+== u7_capvalley
+(as is)                                                 train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+== u8_gradorient
+SCRATCH_GT_MIN=None                                     train=0.9321 rot=0.9297 train16=0.9202 rot16=0.9190
+(as is)                                                 train=0.9268 rot=0.9185 train16=0.9150 rot16=0.9079
+SCRATCH_GT_MIN=0.35;SCRATCH_GT_VETO_HI=0.095            train=0.9295 rot=0.9271 train16=0.9177 rot16=0.9137
+SCRATCH_GT_MIN=0.50;SCRATCH_GT_VETO_HI=0.095            train=0.9268 rot=0.9244 train16=0.9150 rot16=0.9109
+SCRATCH_GT_MIN=0.65;SCRATCH_GT_VETO_HI=0.095            train=0.9268 rot=0.9216 train16=0.9150 rot16=0.9079
+SCRATCH_GT_MIN=0.775;SCRATCH_GT_VETO_HI=0.1015          train=0.9268 rot=0.9185 train16=0.9150 rot16=0.9079
+SCRATCH_GT_MIN=0.90;SCRATCH_GT_VETO_HI=0.095            train=0.9268 rot=0.9216 train16=0.9150 rot16=0.9079
+SCRATCH_GT_MIN=1.05;SCRATCH_GT_VETO_HI=0.095            train=0.9288 rot=0.9216 train16=0.9169 rot16=0.9079
+SCRATCH_GT_MIN=1.20;SCRATCH_GT_VETO_HI=0.095            train=0.9309 rot=0.9185 train16=0.9209 rot16=0.9047
+SCRATCH_GT_MIN=0.65;SCRATCH_GT_VETO_HI=0.088            train=0.9268 rot=0.9216 train16=0.9150 rot16=0.9109
+SCRATCH_GT_MIN=0.65;SCRATCH_GT_VETO_HI=0.105            train=0.9268 rot=0.9185 train16=0.9150 rot16=0.9079
+SCRATCH_GT_MIN=0.65;SCRATCH_GT_VETO_HI=0.115            train=0.9268 rot=0.9185 train16=0.9150 rot16=0.9079
