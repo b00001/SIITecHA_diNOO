@@ -555,11 +555,11 @@ def bottle_anomaly(image, size=384):
     disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
     c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
     R = size / 2
-    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR)
+    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR, dst=np.zeros((720, int(R)) + lab.shape[2:], lab.dtype))
     med = np.median(pol, axis=0, keepdims=True)
     mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
     d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
-    return cv2.warpPolar(d, (w, h), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP)
+    return cv2.warpPolar(d, (w, h), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP + cv2.WARP_FILL_OUTLIERS)
 
 
 def _bottle_polar(image, size=384):
@@ -573,7 +573,7 @@ def _bottle_polar(image, size=384):
     disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
     c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
     R = size / 2
-    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR)
+    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR, dst=np.zeros((720, int(R)) + lab.shape[2:], lab.dtype))
     med = np.median(pol, axis=0, keepdims=True)
     mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
     d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
@@ -591,7 +591,7 @@ def _bottle_polar_lab(image, size=384):
     disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
     c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
     R = size / 2
-    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR)
+    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR, dst=np.zeros((720, int(R)) + lab.shape[2:], lab.dtype))
     return s, c, R, pol
 
 
@@ -676,7 +676,7 @@ def bottle_shoulder_bridge(image, r_band, dl_thr, max_deg, size=384):
     pol_mask = np.zeros((720, int(R)), np.float32)
     pol_mask[:, r1:r2] = np.roll(keep_roll, k0, axis=0).astype(np.float32)
     cart = cv2.warpPolar(pol_mask, (w, h), (float(c[0]), float(c[1])), R,
-                         cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP)
+                         cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP + cv2.WARP_FILL_OUTLIERS)
     return (cart > 0.5).astype(np.float32)
 
 
