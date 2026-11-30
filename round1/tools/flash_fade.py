@@ -103,33 +103,31 @@ grnd = random.Random(9)
 TITLE_FONT = ImageFont.truetype(FONT_B, 140)
 
 
-# Glitch: a Conway's Game of Life on a grid locked to the tiles (each tile = SUB x SUB blocks, gaps never touched).
-# Lightweight spaceships start at 1/7, 1/4, 3/5, 2/3 (and more) of the wall's width and travel right, and a new one
-# enters from the left every 15 frames; every live block recolours that part of its tile (HSV false colour or swapped
-# channels). The title is drawn on top afterwards, so it stays clean.
+# Glitch: waves that sweep the wall from left to right as a band tilted 30 degrees, covering every row. Blocks are
+# locked to the tiles (each tile = SUB x SUB blocks, gaps never touched). Inside a band each block is glitched at
+# random, densest at the leading edge and thinning out behind it. The title is drawn on top afterwards.
 SUB = 8
 GW, GH = COLS * SUB, ROWS * SUB
-LWSS_RIGHT = [(0, 0), (3, 0), (4, 1), (0, 2), (4, 2), (1, 3), (2, 3), (3, 3), (4, 3)]   # (x, y), moves +x at c/2
-lrnd = random.Random(12)
-life = np.zeros((GH, GW), bool)
-
-
-def add_ship(g, x0, row):
-    for dx, dy in LWSS_RIGHT:
-        if 0 <= x0 + dx < GW and 0 <= row + dy < GH:
-            g[row + dy, x0 + dx] = True
-
-
-for fx in (1 / 7, 1 / 4, 3 / 5, 2 / 3, 1 / 10, 2 / 5, 1 / 2, 4 / 5, 1 / 3, 5 / 7, 6 / 7, 3 / 7):
-    add_ship(life, int(GW * fx), lrnd.randint(0, GH - 4))
+SLANT = math.tan(math.radians(30))                     # the band leans 30 degrees from vertical
+gy_, gx_ = np.mgrid[:GH, :GW]
+U = gx_ + (GH - 1 - gy_) * SLANT                       # position along the sweep direction, constant along a slanted line
+U_MAX = float(U.max())
+WAVE_EVERY, WAVE_SPEED, BAND = 46, 1.6, 22.0            # frames between waves, blocks per frame, band length in blocks
 cell_kind = np.random.default_rng(4).integers(0, 2, (GH, GW))
+wrng = np.random.default_rng(21)
 
 
-def life_step(g):
-    n = sum(np.roll(np.roll(g, dy, 0), dx, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dy, dx) != (0, 0))
-    g = (n == 3) | (g & (n == 2))
-    g[:, -1] = False                                    # ships leave at the right edge instead of wrapping round
-    return g
+def wave_mask(t):
+    """Blocks glitched t frames after the title appears: union over the waves currently crossing the wall."""
+    m = np.zeros((GH, GW), bool)
+    for w0 in range(0, t + 1, WAVE_EVERY):
+        front = (t - w0) * WAVE_SPEED - BAND * 0.2
+        if front - BAND > U_MAX:
+            continue
+        behind = front - U                                  # 0 at the front, grows towards the back of the band
+        p = np.where((behind >= 0) & (behind < BAND), 0.92 - 0.8 * behind / BAND, 0.0)
+        m |= wrng.random((GH, GW)) < p
+    return m
 
 
 def glitch_life(c, g, z):
@@ -193,11 +191,7 @@ for fr in range(TOTAL):
         a = ease((fr - TITLE + 20) / 30)
         c = Image.blend(c, Image.new("RGB", (W, H), BG), 0.72 * a)
         if fr >= TITLE:
-            if (fr - TITLE) % 2 == 0 and fr > TITLE:
-                life = life_step(life)
-            if (fr - TITLE) % 15 == 0:
-                add_ship(life, 0, lrnd.randint(0, GH - 4))
-            c = title_text(glitch_life(c, life, z), fr - TITLE)
+            c = title_text(glitch_life(c, wave_mask(fr - TITLE), z), fr - TITLE)
     proc.stdin.write(c.tobytes())
 proc.stdin.close(); proc.wait()
-print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s; {len(flicker)} of {len(cells)} tiles keep flickering; life glitch from 1/7, 1/4, 3/5, 2/3")
+print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s; {len(flicker)} of {len(cells)} tiles keep flickering; 30-degree glitch waves every {WAVE_EVERY} frames")
