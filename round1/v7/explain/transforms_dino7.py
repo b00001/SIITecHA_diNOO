@@ -7,7 +7,7 @@ usage: python transforms_dino7.py     (needs SIITEC_WORK with explain_samples.pk
 import ast, base64, json, os, pickle, subprocess
 from pathlib import Path
 import numpy as np, cv2
-from linemap import line_map, R1
+from linemap import line_map, func_keys, R1
 from walk_config import C, encode
 
 HERE = Path(__file__).resolve().parent
@@ -15,7 +15,7 @@ WORK = Path(os.environ["SIITEC_WORK"])
 OLD, NEW = R1 / "dino_vi" / "script.py", C["script"] / "script.py"
 SRC = NEW.read_text(encoding="utf-8")
 LINES = SRC.splitlines()
-RANGE = {n.name: (n.lineno, n.end_lineno) for n in ast.walk(ast.parse(SRC)) if isinstance(n, ast.FunctionDef)}
+RANGE = func_keys(SRC)                 # nested repeats are "<parent>.<name>"
 M = line_map(OLD, NEW)
 ns = {"np": np, "cv2": cv2}
 exec(compile(SRC, "script.py", "exec"), ns)
@@ -107,7 +107,28 @@ t["where"] = [w for w in t["where"] if w[0] == "wbf_refine"] + [
 for tid, snip in (("t3", "COLOR_RGB2LAB"), ("t6", "small = cv2.resize"), ("t8", "shell = cv2.resize"),
                   ("t17", "m = ((L < med - delta)"), ("t20", "MORPH_OPEN"), ("t21", "inner = cv2.erode")):
     items[tid]["where"].append(at("hole_spots", snip))
-items["t39"]["where"].append(at("_rule_plausible", "is_large = (x2 - x1) * (y2 - y1) / (w * h) > split"))   # v3 rewrote this line
+def at_any(func, *snippets):
+    """the first snippet found in the function (a later version may have rewritten the line)"""
+    for s_ in snippets:
+        a_, b_ = RANGE[func]
+        if any(s_ in LINES[k - 1] for k in range(a_, b_ + 1)):
+            return at(func, s_)
+    raise AssertionError((func, snippets))
+
+
+def add_ref(tid, ref):
+    if ref not in items[tid]["where"]:
+        items[tid]["where"].append(ref)
+
+
+add_ref("t39", at_any("_rule_plausible", "is_large = (x2 - x1) * (y2 - y1) / (w * h) > split", "is_large = area > split"))
+# lines the line map could not carry (rewritten in DINO-VII v3 / DINO-VIII v3) are found again by their code
+for tid, fn, snips in (("t39", "_rule_plausible", ("area = (x2 - x1) * (y2 - y1) / (w * h)",)),
+                       ("t39", "_rule_plausible", ("r_center = np.hypot(cx / w - 0.5, cy / h - 0.5)", "np.hypot(cx / w - 0.5, cy / h - 0.5)")),
+                       ("t31", "bottle_anomaly", ("pol = cv2.warpPolar(",)),
+                       ("t31", "bottle_anomaly", ("return cv2.warpPolar(d",))):
+    if any(any(s_ in LINES[k - 1] for k in range(RANGE[fn][0], RANGE[fn][1] + 1)) for s_ in snips):
+        add_ref(tid, at_any(fn, *snips))
 # DINO-VII v2/v3 functions that reuse an existing transform
 for tid, fn, snip in (("t3", "local_dark_map", "COLOR_RGB2LAB"), ("t11", "local_dark_map", "bg = cv2.medianBlur"),
                       ("t17", "local_dark_map", "(L < med - deep_delta)"), ("t21", "local_dark_map", "inner = cv2.erode"),
@@ -481,6 +502,51 @@ if "nut_exterior_map" in RANGE:
                   "DINO-VIII ทั้งสามกฎ: ชุดฝึก 0.8939 → 0.9147 · ชุดหมุน 0.8910 → 0.9166 · CV 0.8313 → 0.8559 · ไม่มีกรอบถูกตัด"],
         "table": None}
     put_after("t33", new_notch)
+
+# ---------------------------------------------------------------- DINO-VIII v2/v3 (only when the script has them)
+if "_hole_bh_map" in RANGE:
+    for tid, fn, snip in (("t22", "_hole_bh_map", "low_br = cv2.dilate(low.astype(np.uint8), disk7)"),
+                          ("t3", "bottle_bore_grad", "L = cv2.cvtColor(im, cv2.COLOR_RGB2LAB)"),
+                          ("t35", "bottle_wide_crescent", "L_base = np.percentile(L_band, 35, axis=0"),
+                          ("t35", "bottle_lip_fracture", "edge_z = (g - med_g) / mad_g")):
+        items[tid]["where"].append(at(fn, snip))
+    hs = SM["hole"]                                   # the hairline rule shares this picture
+    hset = hs.get("set", "siitec_round1_train")
+    himg = rd(hs["file"], hset)
+    bh_data = ns["_hole_bh_map"](himg, ns["HOLE_BH_K"], ns["HOLE_BH_HIGH"], ns["HOLE_BH_LOW"],
+                                 ns["CAP_PARAMS"] if ns["CAP_CLASSES"] else None)
+    L8 = cv2.cvtColor(himg, cv2.COLOR_RGB2LAB)[..., 0]
+    k_ = max(3, int(ns["HOLE_BH_K"]) | 1)
+    bh = cv2.morphologyEx(L8, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_, k_)))
+    ovh = himg.copy()
+    if bh_data is not None:
+        _, _, low_h, cc_h, valid_h = bh_data
+        keep_h = valid_h[cc_h] & low_h
+        ovh[low_h & ~keep_h] = (150, 90, 220)
+        ovh[keep_h] = (60, 200, 255)
+    ext = ns["hole_crack_ext_bbox"](himg, ns["HOLE_SPOT_DELTA"], ns["HOLE_BH_K"], ns["HOLE_BH_HIGH"], ns["HOLE_BH_LOW"],
+                                    ns["HOLE_EXT_MIN_PX"], ns["CAP_PARAMS"] if ns["CAP_CLASSES"] else None)
+    hout = ns["my_filter"](himg, [dict(d, box=list(d["box"])) for d in hs["cands"]])
+    ovh = draw(ovh, [(e[6], EVID_C) for e in ext] + [(d["box"], KEEP_C) for d in hout] + [(b["box"], GT_C) for b in hs["answers"]])
+    crop = lambda a: a[int(0.15 * a.shape[0]):int(0.85 * a.shape[0]), int(0.15 * a.shape[1]):int(0.85 * a.shape[1])]
+    new_bh = {
+        "id": "t51", "cat": "morph", "title": "Black-hat: เส้นบางที่มืดกว่ารอบข้าง",
+        "code": "bh = cv2.morphologyEx(L, cv2.MORPH_BLACKHAT, วงรี 7 px)     # = Close(L) − L\n"
+                "hysteresis: ก้อนที่ bh ≥ 11.5 เก็บเมื่อมีจุด bh ≥ 21",
+        "where": [at("_hole_bh_map", "bh = cv2.morphologyEx(L8, cv2.MORPH_BLACKHAT, disk)"),
+                  at("_hole_bh_map", "valid[cc[high]] = True"), at("_trace_hole_hairline", "hits = np.unique(")],
+        "what": ("Close แล้วลบภาพเดิม: เหลือเฉพาะส่วนที่มืดกว่ารอบข้างและแคบกว่าเคอร์เนล (เส้นบาง จุดเล็ก) "
+                 "ส่วนมืดกว้างอย่างเงาโค้งหายไป · ตัดสองระดับแบบ hysteresis ให้เส้นจางที่ต่อกับจุดชัดยังอยู่ครบ"),
+        "use": ("DINO-VIII v2: ลากรอยร้าวเส้นผมจากรูเจาะ ได้กรอบอ้างอิงรู + รอยร้าว แล้วเลือกกรอบรูเจาะของ OWLv2 ที่ตรงกับกรอบนั้น "
+                "· ทำที่ความละเอียดจริงเพราะเส้นบางมาก"),
+        "imgs": [I(crop(bh), "black-hat ของความสว่าง (สว่าง = มืดกว่ารอบข้างมาก)"),
+                 I(crop(ovh), f"{hs['file']}: ฟ้า = รอยร้าวที่ผ่าน hysteresis · ม่วง = ระดับต่ำที่ไม่ต่อกับจุดชัด · "
+                              "ม่วงกรอบ = รู + รอยร้าว (อ้างอิง) · ส้ม = กรอบ OWLv2 ที่เก็บ · เขียว = เฉลย")],
+        "facts": [f"ภาพนี้: กรอบที่เก็บ {[(d['label'].split('_', 1)[1], round(d['score'], 3)) for d in hout] or 'ไม่มี'} "
+                  f"· จุดรูเจาะที่มีรอยร้าวยื่นพอ {len(ext)} จุด",
+                  "DINO-VIII v3: ชุดฝึก 0.9479 · ชุดหมุน 0.9436 · float16 0.9460 / 0.9415 · CV 0.9046"],
+        "table": None}
+    put_after("t22", new_bh)
 
 
 
