@@ -1,0 +1,100 @@
+"""Calm opening clip: the camera starts on one flipping picture and slowly pulls back while a 7x3 wall of flipping
+pictures fades in out of the dark. Every kept box starts orange-yellow; as the camera pulls back the tiles turn green,
+until almost all are green and a few still flicker between yellow and green. Ends on the DINO-VIII v3 title.
+usage: python flash_fade.py EXACT_OUTPUTS.json OUT.mp4"""
+import json, math, os, random, subprocess, sys
+from PIL import Image, ImageDraw, ImageFont
+
+EXACT, OUT = sys.argv[1], sys.argv[2]
+WORK = os.environ.get("SIITEC_WORK", "C:/Users/zcban/siitec-work")
+W, H, FPS, BG = 1920, 1080, 30, (8, 10, 14)
+YELLOW, GREEN = (255, 184, 48), (46, 214, 140)
+FONT_B = "C:/Windows/Fonts/leelawdb.ttf"
+SETS = {"train": "siitec_round1_train", "rot": "siitec_round1_rot", "var": "siitec_round1_var"}
+rnd = random.Random(5)
+
+outs = json.load(open(EXACT))
+pics = [(k.split("/", 1)[0], k.split("/", 1)[1], v) for k, v in outs.items() if k.split("/", 1)[0] in SETS]
+rnd.shuffle(pics)
+cache = {}
+
+
+def tile(i, side, col):
+    """Picture i at `side` px with its kept boxes drawn in one colour (no labels)."""
+    key = (i, side, col)
+    if key not in cache:
+        if len(cache) > 500:
+            cache.clear()
+        name, file, kept = pics[i]
+        im = Image.open(f"{WORK}/{SETS[name]}/images/{file}").convert("RGB")
+        k = side / max(im.size); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        d = ImageDraw.Draw(im); lw = max(3, round(side / 95))
+        for _, _, box in kept:
+            d.rectangle([v * k for v in box], outline=col, width=lw)
+        cache[key] = im
+    return cache[key]
+
+
+def ease(t):
+    t = max(0.0, min(1.0, t)); return 0.5 - 0.5 * math.cos(math.pi * t)
+
+
+COLS, ROWS, TILE, GAP = 7, 3, 318, 10
+cells = [(c, r) for r in range(ROWS) for c in range(COLS)]
+CENTER = (ROWS // 2) * COLS + COLS // 2
+dist = [math.hypot(c - COLS // 2, (r - ROWS // 2) * 1.15) for c, r in cells]
+seqs = [rnd.sample(range(len(pics)), len(pics)) for _ in cells]
+# when each tile turns green: centre first, spreading outwards, with some randomness; ~18% keep flickering afterwards
+green_at = [70 + 34 * dist[n] + rnd.uniform(-12, 22) for n in range(len(cells))]
+flicker = {n for n in range(len(cells)) if n != CENTER and rnd.random() < 0.2}
+
+TOTAL, TITLE = 330, 268
+Z0 = (H - 60) / TILE                                   # start: the centre tile fills the screen
+
+
+def zoom(fr):
+    return Z0 + (0.92 - Z0) * ease(fr / 230)            # slow pull back over the first ~7.5 s
+
+
+def flip(fr, n):
+    """Which picture tile n shows: one picture every 7 frames at first, every 2 frames by the end."""
+    t, k = 0, 0
+    while True:
+        dur = max(2, round(7 - 5 * min(1, t / 220)))
+        if t + dur > fr:
+            return seqs[n][k % len(pics)]
+        t += dur; k += 1
+
+
+proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
+                         "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+for fr in range(TOTAL):
+    c = Image.new("RGB", (W, H), BG)
+    z = zoom(fr)
+    for n, (col_, row_) in enumerate(cells):
+        cx = W / 2 + (col_ - COLS // 2) * (TILE + GAP) * z
+        cy = H / 2 + (row_ - ROWS // 2) * (TILE + GAP) * z
+        size = TILE * z
+        if cx + size / 2 < 0 or cx - size / 2 > W or cy + size / 2 < 0 or cy - size / 2 > H:
+            continue
+        alpha = 1.0 if n == CENTER else ease((fr - (30 + 30 * dist[n])) / 40)   # fade in from the dark, nearest first
+        if alpha <= 0:
+            continue
+        green = fr >= green_at[n]
+        if green and n in flicker and fr < TOTAL - 8:
+            green = (fr // 4 + n) % 3 != 0 if fr < TITLE else (fr // 5 + n) % 2 == 0
+        im = tile(flip(min(fr, TITLE), n), 1000 if size > 600 else 360, GREEN if green else YELLOW)
+        w = h = max(1, int(size))
+        t_im = im.resize((w, h), Image.BILINEAR)
+        if alpha < 1:
+            t_im = Image.blend(Image.new("RGB", (w, h), BG), t_im, alpha)
+        c.paste(t_im, (int(cx - w / 2), int(cy - h / 2)))
+    if fr >= TITLE - 20:                                # dim the wall, then the title fades in
+        a = ease((fr - TITLE + 20) / 30)
+        c = Image.blend(c, Image.new("RGB", (W, H), BG), 0.72 * a)
+        if fr >= TITLE:
+            d = ImageDraw.Draw(c, "RGBA")
+            d.text((W / 2, H / 2), "DINO-VIII v3", font=ImageFont.truetype(FONT_B, 140), fill=(255, 255, 255, int(255 * ease((fr - TITLE) / 25))), anchor="mm")
+    proc.stdin.write(c.tobytes())
+proc.stdin.close(); proc.wait()
+print(f"wrote {OUT}: {TOTAL} frames, {TOTAL / FPS:.1f} s; {len(flicker)} of {len(cells)} tiles keep flickering")
