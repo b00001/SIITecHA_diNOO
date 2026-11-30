@@ -1,4 +1,5 @@
-"""Bring page/transforms.json (built for DINO-VI) to DINO-VII in place.
+"""Build <page>/transforms.json for the walkthrough chosen by WALK (walk_config.py: vii → DINO-VII, viii → DINO-VIII),
+starting from the DINO-VI file, in place.
 - every "used at" reference [function, line] moves to DINO-VII's line numbers (line map, checked against the function's range)
 - t24 / t26 / t40 now make reference regions that only pick an OWLv2 box; their text says so
 - hole_spots is added where it uses an existing transform; two new transforms with pictures from the DINO-VII samples
@@ -7,17 +8,18 @@ import ast, base64, json, os, pickle, subprocess
 from pathlib import Path
 import numpy as np, cv2
 from linemap import line_map, R1
+from walk_config import C, encode
 
 HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ["SIITEC_WORK"])
-OLD, NEW = R1 / "dino_vi" / "script.py", R1 / "dino_vii" / "script.py"
+OLD, NEW = R1 / "dino_vi" / "script.py", C["script"] / "script.py"
 SRC = NEW.read_text(encoding="utf-8")
 LINES = SRC.splitlines()
 RANGE = {n.name: (n.lineno, n.end_lineno) for n in ast.walk(ast.parse(SRC)) if isinstance(n, ast.FunctionDef)}
 M = line_map(OLD, NEW)
 ns = {"np": np, "cv2": cv2}
 exec(compile(SRC, "script.py", "exec"), ns)
-SM = pickle.load(open(WORK / "explain_samples.pkl", "rb"))
+SM = pickle.load(open(WORK / C["pkl"], "rb"))
 
 
 def at(func, snippet):
@@ -31,7 +33,8 @@ def rd(f, picture_set="siitec_round1_train"):
     return cv2.cvtColor(cv2.imread(str(WORK / picture_set / "images" / f)), cv2.COLOR_BGR2RGB)
 
 
-def uri(a, side=220):
+def uri(a, side=None):
+    side = side or C["tf_side"]
     a = np.asarray(a)
     if a.dtype == bool:
         a = a.astype(np.uint8) * 255
@@ -40,8 +43,7 @@ def uri(a, side=220):
                    interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_NEAREST)
     png = a.ndim == 2 and len(np.unique(a[::3, ::3])) <= 3
     b = cv2.cvtColor(a, cv2.COLOR_RGB2BGR) if a.ndim == 3 else a
-    ok, buf = cv2.imencode(".png" if png else ".jpg", b, [] if png else [cv2.IMWRITE_JPEG_QUALITY, 82])
-    return f"data:image/{'png' if png else 'jpeg'};base64," + base64.b64encode(buf.tobytes()).decode()
+    return encode(b, "png" if png else C["tf_fmt"], C["tf_q"])[1]
 
 
 def I(a, cap):
@@ -62,6 +64,12 @@ BASE = "0947bb0"   # last commit whose page/transforms.json is the DINO-VI one: 
 T = json.loads(subprocess.run(["git", "show", f"{BASE}:round1/v7/explain/page/transforms.json"], cwd=HERE,
                               capture_output=True, check=True).stdout.decode("utf-8"))
 items = {it["id"]: it for it in T["items"]}
+if C["tf_fmt"] != "jpg":       # DINO-VIII: the DINO-VI pictures again as WebP at the smaller side (less to download)
+    for it in T["items"]:
+        for im in it["imgs"]:
+            if im["src"].startswith("data:image/jpeg"):
+                pic = cv2.imdecode(np.frombuffer(base64.b64decode(im["src"].split(",", 1)[1]), np.uint8), cv2.IMREAD_COLOR)
+                im["src"] = uri(cv2.cvtColor(pic, cv2.COLOR_BGR2RGB))
 
 # ---------------------------------------------------------------- 1. line numbers DINO-VI -> DINO-VII
 dropped = []
@@ -426,9 +434,59 @@ new_shoulder = {
     "table": None}
 put_after("t48", new_shoulder)
 
+# ---------------------------------------------------------------- DINO-VIII (only when the script has its functions)
+if "nut_exterior_map" in RANGE:
+    for tid, fn, snip in (("t14", "nut_exterior_map", "filled_u8, _ = _fill_largest(_otsu(gray, 5))"),
+                          ("t15", "nut_exterior_map", "bg_med = float(np.median(border))"),
+                          ("t22", "nut_exterior_map", "ext_mask = cv2.dilate(filled_u8, kernel) == 0"),
+                          ("t30", "nut_exterior_map", "c = _refine_center("),
+                          ("t29", "_rule_bent_exterior_fallback", "rot_bright = [_rot(bright_f, center_c, a, cv2.BORDER_CONSTANT)"),
+                          ("t35", "bottle_bore_inversion", "inv_dL = float(np.median(L_bore) - np.median(lip[..., 0]))")):
+        items[tid]["where"].append(at(fn, snip))
+    nt = SM["notch"]
+    nset = nt.get("set", "siitec_round1_train")
+    nimg = rd(nt["file"], nset)
+    s8, c8, gab, filled8, ext8 = ns["nut_exterior_map"](nimg, ns["EXT_K_MARGIN"])
+    br = ((gab > ns["EXT_DELTA"]) & ext8).astype(np.float32)
+    rot_any = np.zeros(br.shape, bool)
+    for a_ in (90, 180, 270):
+        rot_any |= ns["_rot"](br, c8, a_, cv2.BORDER_CONSTANT) > 0.5
+    sm8 = ns["_shrink"](nimg, 512)
+    ov8 = sm8.copy()
+    ov8[filled8] = (0.55 * ov8[filled8]).astype(np.uint8)
+    ov8[rot_any & ~(br > 0)] = (150, 90, 220)
+    ov8[br > 0] = (60, 200, 255)
+    ns8 = {"np": np, "cv2": cv2}
+    exec(compile(SRC, "script.py", "exec"), ns8)
+    ns8["EXT_DELTA"] = None
+    off8 = ns8["my_filter"](nimg, [dict(d, box=list(d["box"])) for d in nt["cands"]])
+    on8 = ns["my_filter"](nimg, [dict(d, box=list(d["box"])) for d in nt["cands"]])
+    ov8 = draw(ov8, [([v * s8 for v in d["box"]], KEEP_C) for d in on8] + [([v * s8 for v in b["box"]], GT_C) for b in nt["answers"]])
+    nw = "ชุดหมุน/กลับด้าน" if nset.endswith("rot") else "ชุดฝึก"
+    lab8 = lambda ds: [(d["label"].split("_", 2)[-1], round(d["score"], 3)) for d in ds] or "ไม่มีกรอบ"
+    new_notch = {
+        "id": "t50", "cat": "self", "title": "ส่วนสว่างในร่องขาที่ไม่มีเมื่อหมุน 90°",
+        "code": "bright = (สว่างกว่าพื้นหลังขอบภาพ > 40) & นอกตัวน็อต (ขยายเงา Otsu 15 px)\n"
+                "ขางอ: ในกรอบ bright ≥ 50 px, p95 ≥ 45 และหมุน 90/180/270° แล้วอย่างน้อยสองมุมแทบไม่มี bright ตรงนั้น",
+        "where": [at("nut_exterior_map", "ext_mask = cv2.dilate(filled_u8, kernel) == 0"),
+                  at("_rule_bent_exterior_fallback", "bright_f = ((gray_above_bg > EXT_DELTA) & ext_mask)"),
+                  at("ok", "return sum(int(_box_region(rb, d[\"box\"], w, h)[e_sub].sum()) < EXT_SYM_RATIO * ext_px")],
+        "what": ("ขาที่งอออกนอกระนาบตกอยู่ในร่องระหว่างขา Otsu นับเป็นเงาจึงตัดออกจากตัวน็อต · แต่ยังสว่างกว่าพื้นหลังสีดำ "
+                 "· ร่องปกติเหมือนกันทุกขา ส่วนสว่างที่ไม่มีในมุมหมุนอื่นจึงเป็นขาที่งอ"),
+        "use": ("DINO-VIII: ใช้เฉพาะน็อตที่กฎอื่นไม่เหลือกรอบ · เก็บกรอบขางอของ OWLv2 ที่ผ่านหนึ่งกรอบ และกรอบที่สองที่ไม่ทับกัน "
+                "· เทียบกับตัวเองที่หมุน จึงไม่ขึ้นกับการหมุนภาพ"),
+        "imgs": [I(ov8, f"{nt['file']} ({nw}): ฟ้า = ส่วนสว่างนอกตัวน็อต · ม่วง = ส่วนสว่างของมุมหมุนอื่น · "
+                        "ส้ม = กรอบที่เก็บ · เขียว = เฉลย")],
+        "facts": [f"ภาพนี้ ปิดกฎ: {lab8(off8)} · เปิดกฎ: {lab8(on8)}",
+                  "DINO-VIII ทั้งสามกฎ: ชุดฝึก 0.8939 → 0.9147 · ชุดหมุน 0.8910 → 0.9166 · CV 0.8313 → 0.8559 · ไม่มีกรอบถูกตัด"],
+        "table": None}
+    put_after("t33", new_notch)
+
+
 
 for it in T["items"]:
     for f, k in it["where"]:
         assert RANGE[f][0] <= k <= RANGE[f][1], (it["id"], f, k)
-json.dump(T, open(HERE / "page" / "transforms.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+C["page"].mkdir(exist_ok=True)
+json.dump(T, open(C["page"] / "transforms.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 print("ok:", len(T["items"]), "transforms ·", sum(len(it["where"]) for it in T["items"]), "references")

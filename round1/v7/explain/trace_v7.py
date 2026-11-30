@@ -8,15 +8,17 @@ that runs a rare line (a line run <= 3 times in that call, e.g. `kept.append(d)`
 """
 import sys, ast, json, pickle, hashlib, base64, collections, os, pathlib
 import numpy as np, cv2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from walk_config import C, encode
 
-V7 = str(pathlib.Path(__file__).resolve().parents[2] / "dino_vii") + "/"   # the script the page walks through (was dino_vi)
+V7 = str(C["script"]) + "/"        # the script the page walks through (WALK=vii: dino_vii, WALK=viii: dino_viii)
 WORK = os.environ.get("SIITEC_WORK", "/home/user/work")
-OUT = sys.argv[1] if len(sys.argv) > 1 else "trace_data.json"
+OUT = sys.argv[1] if len(sys.argv) > 1 else str(C["trace_data"])
 FN = "script.py"
 SRC = open(V7 + "script.py", encoding="utf-8").read()
 LINES = SRC.splitlines()
-SAMPLES = pickle.load(open(f"{WORK}/explain_samples.pkl", "rb"))   # from samples_dino7.py
-ORDER = ["bent", "color", "flip", "crack", "print", "good", "small", "hole", "scratch", "line", "polar", "fissure", "ink", "stain", "amber", "shatter", "shoulder"]
+SAMPLES = pickle.load(open(f"{WORK}/{C['pkl']}", "rb"))   # from samples_dino7.py
+ORDER = list(SAMPLES)              # samples_dino7.py keeps the page's order and appends new rules
 
 # ---------------------------------------------------------------- source structure
 tree = ast.parse(SRC)
@@ -56,7 +58,7 @@ def thumb(a):
         else:
             v = cv2.cvtColor(cv2.applyColorMap(u, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB); kind = "jpg"
     h, w = v.shape[:2]
-    s = 200 / max(h, w)
+    s = C["thumb_side"] / max(h, w)
     if s < 1:
         v = cv2.resize(v, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
     elif s > 1:
@@ -64,10 +66,10 @@ def thumb(a):
         v = cv2.resize(v, (w * f, h * f), interpolation=cv2.INTER_NEAREST)
     if v.ndim == 3:
         v = cv2.cvtColor(v, cv2.COLOR_RGB2BGR)
-    ok, buf = cv2.imencode(".png" if kind == "png" else ".jpg", v, [cv2.IMWRITE_JPEG_QUALITY, 72] if kind == "jpg" else [])
-    b = buf.tobytes(); k = hashlib.md5(b).hexdigest()[:12]
+    b, data_uri = encode(v, "png" if kind == "png" else C["thumb_fmt"], C["thumb_q"])
+    k = hashlib.md5(b).hexdigest()[:12]
     if k not in THUMBS:
-        THUMBS[k] = f"data:image/{'png' if kind == 'png' else 'jpeg'};base64," + base64.b64encode(b).decode()
+        THUMBS[k] = data_uri
     return k
 
 def rnd(x):
@@ -261,9 +263,9 @@ for key in ORDER:
     H, W = img.shape[:2]
     s = 420 / max(H, W)
     small = cv2.resize(img, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
-    ok, buf = cv2.imencode(".jpg", cv2.cvtColor(small, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 80])
+    _, small_uri = encode(cv2.cvtColor(small, cv2.COLOR_RGB2BGR), C["img_fmt"], C["img_q"])
     samples[key] = {"file": smp["file"], "set": smp.get("set", "siitec_round1_train"), "category": smp["cat"], "gt": [det({**g, "score": 1}) for g in smp["answers"]],
-                    "W": W, "H": H, "img": "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode(),
+                    "W": W, "H": H, "img": small_uri,
                     "out": [det(o) for o in out], "cands": [det(d) for d in dets], "drawn": thumb(drawn)}
     print(key, smp["file"], "->", [(o["label"], round(o["score"], 3)) for o in out], flush=True)
 
