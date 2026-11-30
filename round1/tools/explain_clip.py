@@ -1,5 +1,5 @@
 """One-minute explainer of my_filter on one picture, rendered from the real script (every number is computed, none typed).
-usage: python explain_clip.py SCRIPT_FOLDER SET FILE OUT.mp4 [WIDTH HEIGHT]
+usage: python explain_clip.py SCRIPT_FOLDER SET FILE OUT.mp4|OUT.webm [WIDTH HEIGHT]   (.webm or .mov = transparent background, writes both)
 Default size 1242x1000 (the grey box on the team's slide). Scenes: the picture -> OWLv2's candidates -> step 2 evidence
 maps (shell, rough top, anomaly, round dark spots) -> step 3 each box checked against its threshold and plausibility
 -> steps 4, 7, 8 -> the returned box against the answer."""
@@ -28,7 +28,39 @@ part = ns["part_of"](ds[0]["label"])
 ev = ns["_rule_evidence"](img, ds, part)
 out = ns["my_filter"](img, [dict(d, box=list(d["box"])) for d in ds])
 short = lambda l: l.split("_", 1)[1]
-TH = {"crack": "รอยแตก", "cut": "รอยตัด", "hole": "รูเจาะ", "print": "ตัวพิมพ์"}
+TH = {"crack": "รอยแตก", "cut": "รอยตัด", "hole": "รูเจาะ", "print": "ตัวพิมพ์",
+      "broken_small": "ปากบิ่นเล็ก", "broken_large": "ปากแตกใหญ่", "contamination": "ปนเปื้อน",
+      "bent": "ขางอ", "color": "สีเปื้อน", "flip": "คว่ำ", "scratch": "รอยขีด"}
+PART_TH = {"bottle": "ขวด", "hazelnut": "เฮเซลนัท", "metal_nut": "น็อต"}
+nm = lambda c: TH.get(short(c), short(c))
+
+
+def implausible_reason(d):
+    """Which part of _rule_plausible turns box d down, in the same order (wording for the clip)."""
+    c = d["label"]
+    x1, y1, x2, y2 = d["box"]; area = (x2 - x1) * (y2 - y1) / (w * h)
+    lo, hi = ns["SIZE_RANGE"].get(c, (ns["MIN_SIZE"], ns["MAX_SIZE"]))
+    if not lo <= area <= hi:
+        return f"กรอบเล็ก/ใหญ่เกินสำหรับ{nm(c)} ({area * 100:.1f}% ไม่อยู่ใน {lo * 100:.1f}–{hi * 100:.0f}%)"
+    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+    r = float(np.hypot(cx / w - 0.5, cy / h - 0.5)); r_lo, r_hi = ns["RADIUS"].get(c, (0, 1))
+    if not r_lo <= r <= r_hi:
+        return f"ระยะจากกลางภาพ {r:.2f} ไม่อยู่ในช่วงที่{nm(c)}เกิดได้ ({r_lo:.2f}–{r_hi:.2f})"
+    if ev["shell"] is not None and ev["shell"][min(h - 1, int(cy)), min(w - 1, int(cx))] == 0:
+        return "จุดกลางกรอบอยู่บนพื้นหลัง ไม่ใช่บนเปลือก"
+    if ev["cap"] is not None and c in ns["CAP_CLASSES"] and ns["box_mean"](ev["cap"], d["box"], w, h) > ns["CAP_MAX"]:
+        return "กรอบอยู่บนขั้วผิวหยาบเป็นส่วนใหญ่"
+    if c in ns["ANOM_MIN"] and ev["anomaly"] is not None and ns["box_anomaly"](ev["anomaly"], d["box"], w, h) < ns["ANOM_MIN"][c]:
+        return "ตรงนั้นไม่ผิดปกติเลย"
+    if c == "hazelnut_crack":
+        return "ไม่มีเนื้อในสีมืดหรือรอยแยกมืดในกรอบ"
+    if c == "hazelnut_hole":
+        return "ไม่มีจุดมืดทรงกลมในกรอบ"
+    if c == "bottle_broken_large":
+        return f"วงแก้วสีส้มขาดแค่ {ev['amber'][0]:.0f}° (< {ns['BL_AMBER_MIN_DEG']:.1f}°): คอขวดไม่ได้แตก"
+    if c == "bottle_contamination":
+        return "ช่องในขวดเรียบและสมมาตร: เป็นเงาสะท้อนก้นขวด ไม่ใช่สิ่งปนเปื้อน"
+    return "ตำแหน่งหรือพื้นผิวใต้กรอบไม่ใช่จุดเสีย"
 
 
 def why(d):
@@ -39,13 +71,13 @@ def why(d):
     need = ns["_rule_need"](d, ev, w, h)
     if d["score"] < need:
         return False, f"คะแนน {d['score']:.3f} < เกณฑ์ {need:.3f}"
-    x1, y1, x2, y2 = d["box"]; area = (x2 - x1) * (y2 - y1) / (w * h)
-    lo, hi = ns["SIZE_RANGE"].get(c, (ns["MIN_SIZE"], ns["MAX_SIZE"]))
-    if not lo <= area <= hi:
-        return False, f"กรอบเล็ก/ใหญ่เกินสำหรับ{TH.get(short(c), short(c))} ({area * 100:.1f}% ไม่อยู่ใน {lo * 100:.1f}–{hi * 100:.0f}%)"
     if not ns["_rule_plausible"](d, ev, w, h):
-        return False, "ตำแหน่งหรือพื้นผิวใต้กรอบไม่ใช่จุดเสีย"
-    bits = [f"คะแนน {d['score']:.3f} ≥ เกณฑ์ {need:.3f}", "อยู่บนเปลือก", "ไม่อยู่บนขั้วผิวหยาบ"]
+        return False, implausible_reason(d)
+    bits = [f"คะแนน {d['score']:.3f} ≥ เกณฑ์ {need:.3f}"]
+    if part == "hazelnut":
+        bits += ["อยู่บนเปลือก", "ไม่อยู่บนขั้วผิวหยาบ"]
+    else:
+        bits.append(f"ขนาดและระยะจากกลางภาพเข้ากับ{nm(c)}")
     if c == "hazelnut_hole":
         bits.append("มีจุดมืดทรงกลมในกรอบ")
     return True, " · ".join(bits)
@@ -63,19 +95,53 @@ def colour(mask, col):
     return np.where(m, (0.45 * img + 0.55 * np.array(col)).astype(np.uint8), base)
 
 
-an = cv2.resize(ev["anomaly"].astype(np.float32), (w, h))
-an = np.clip(an / (np.percentile(an, 99.5) + 1e-6) * 255, 0, 255).astype(np.uint8)
-spots = ns["cached"](ns["hole_spots"], img, ns["HOLE_SPOT_DELTA"])
-spot_img = (img * 0.45).astype(np.uint8).copy()
-for sp in spots:
-    cx, cy, r = sp[0], sp[1], sp[2]
-    cv2.circle(spot_img, (int(cx), int(cy)), int(max(6, r)), (255, 90, 90), max(3, w // 200))
-MAPS = [("เปลือก (shell_mask)", colour(ev["shell"], GREEN)),
-        ("ขั้วผิวหยาบ (cap_mask): กรอบบนนี้ไม่นับ", colour(ev["cap"], BLUE) if ev["cap"] is not None else img),
-        ("ความผิดปกติ (ต่างจากผิวรอบๆ)", cv2.cvtColor(cv2.applyColorMap(an, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)),
-        (f"จุดมืดทรงกลม {len(spots)} จุด (หลักฐานรูเจาะ)", spot_img)]
+def heat(m):
+    m = cv2.resize(m.astype(np.float32), (w, h))
+    m = np.clip(m / (np.percentile(m, 99.5) + 1e-6) * 255, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(cv2.applyColorMap(m, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)
 
-PIC = 800                                               # picture side on screen
+
+amber_ring = None
+if part == "hazelnut":
+    spots = ns["cached"](ns["hole_spots"], img, ns["HOLE_SPOT_DELTA"])
+    spot_img = (img * 0.45).astype(np.uint8).copy()
+    for sp in spots:
+        cv2.circle(spot_img, (int(sp[0]), int(sp[1])), int(max(6, sp[2])), (255, 90, 90), max(3, w // 200))
+    MAPS = [("เปลือก (shell_mask)", colour(ev["shell"], GREEN)),
+            ("ขั้วผิวหยาบ (cap_mask): กรอบบนนี้ไม่นับ", colour(ev["cap"], BLUE) if ev["cap"] is not None else img),
+            ("ความผิดปกติ (ต่างจากผิวรอบๆ)", heat(ev["anomaly"])),
+            (f"จุดมืดทรงกลม {len(spots)} จุด (หลักฐานรูเจาะ)", spot_img)]
+elif part == "bottle":
+    s_, c_, R_, pol = ns["cached"](ns["_bottle_polar_lab"], img, 384)
+    pol_ = np.clip(pol, 0, 255).astype(np.uint8); pol_[pol_.sum(-1) == 0] = (255, 128, 128)   # outside the picture: white
+    unwrap = cv2.cvtColor(pol_, cv2.COLOR_LAB2RGB).transpose(1, 0, 2)   # radius down, angle across
+    unwrap = cv2.resize(unwrap, (w, h), interpolation=cv2.INTER_LINEAR)
+    for y_ in range(0, h, max(1, h // 8)):
+        cv2.line(unwrap, (0, y_), (w, y_), (255, 255, 255), 1)
+    dev = ns["cached"](ns["_bottle_polar"], img, 384)[3].T                  # deviation from each ring's median, unwrapped
+    anom = ev["anomaly"] if ev["anomaly"] is not None else ns["cached"](ns["bottle_anomaly"], img, 384)
+    ring_img = (img * 0.45).astype(np.uint8).copy()
+    if ev["amber"] is not None:
+        gap_deg, gap_mask, s_a, c_a = ev["amber"]
+        cx_, cy_ = c_a[0] / s_a, c_a[1] / s_a
+        r_in, r_out = [b * 384 / s_a for b in ns["AMBER_R_BAND"]]
+        rm, th_ = int((r_in + r_out) / 2), max(4, int(r_out - r_in))
+        over = ring_img.copy()
+        cv2.circle(over, (int(cx_), int(cy_)), rm, (240, 160, 40), th_)
+        for b_ in np.flatnonzero(gap_mask):                                # angle bins where the amber glass is missing
+            a_ = math.radians(b_ * 0.5)
+            cv2.circle(over, (int(cx_ + rm * math.cos(a_)), int(cy_ + rm * math.sin(a_))), th_ // 2 + 4, (230, 50, 50), -1)
+        ring_img = cv2.addWeighted(ring_img, 0.35, over, 0.65, 0)
+        amber_ring = (cx_, cy_, rm, gap_deg)
+    gap_txt = f"ขาด {ev['amber'][0]:.0f}°" if ev["amber"] is not None else "ไม่ได้ใช้"
+    MAPS = [("คลี่ขวดเป็นพิกัดเชิงขั้ว: แนวนอน = มุม 0–360°, แนวตั้ง = รัศมี", unwrap),
+            ("ทุกวงควรเหมือนกันทุกมุม: ความต่างจากค่ากลางของวง (ภาพคลี่)", heat(cv2.resize(dev, (w, h)))),
+            ("ม้วนกลับเป็นภาพ: ความผิดปกติ (สว่าง = ต่างจากวงเดียวกัน)", heat(anom)),
+            (f"วงแก้วสีส้มรอบปาก ({gap_txt}; แดง = ช่วงที่ขาด)", ring_img)]
+else:
+    MAPS = [("ความผิดปกติ (ต่างจากผิวรอบๆ)", heat(ev["anomaly"]))] if ev["anomaly"] is not None else [("ภาพต้นฉบับ", img)]
+
+PIC = H - 200                                           # picture side on screen
 PX, PY = 24, 140
 k = PIC / max(w, h)
 
@@ -166,14 +232,57 @@ if added71:
     hair = {"mask": bh[2] if bh is not None else None, "ext": [e[-1] for e in ext if e[-1] is not None]}
 pr = ns["cached"](ns["_print"], img, ns["PRINT_WHITE"]) if part == "hazelnut" else None
 lab = lambda d: f"{TH.get(short(d['label']), short(d['label']))} {d['score']:.3f}"
-EVENTS = [("p4", "ขั้น 4  หาตัวพิมพ์ (พิกเซลขาวบนเปลือก): " + ("พบ" if pr is not None else "ไม่พบ"))]
-if removed7:
-    EVENTS.append(("s7", "ขั้น 7  รูเจาะที่ชัด (มีจุดมืดกลม) ตัดกรอบรอยแตก: ตัด " + ", ".join(lab(d) for d in removed7)))
-else:
-    EVENTS.append(("s7", "ขั้น 7  รูเจาะที่ชัด ตัดกรอบรอยแตก ที่ซ้อนกัน: ไม่มีรอยแตกให้ตัด"))
-if added71:
-    EVENTS.append(("s71", "ขั้น 7.1  ไม่เหลือกรอบ: ลากรอยแตกเส้นผมจากจุดรูเจาะ (black-hat ความละเอียดจริง) แล้วเลือกกรอบรูเจาะของ OWLv2 ที่ทับบริเวณนั้นมากสุด: " + ", ".join(lab(d) for d in added71)))
-EVENTS.append(("s8", "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)"))
+STAGE = {}                                              # key -> (boxes before, boxes after) for the generic drawing
+if part == "hazelnut":
+    EVENTS = [("p4", "ขั้น 4  หาตัวพิมพ์ (พิกเซลขาวบนเปลือก): " + ("พบ" if pr is not None else "ไม่พบ"))]
+    if removed7:
+        EVENTS.append(("s7", "ขั้น 7  รูเจาะที่ชัด (มีจุดมืดกลม) ตัดกรอบรอยแตก: ตัด " + ", ".join(lab(d) for d in removed7)))
+    else:
+        EVENTS.append(("s7", "ขั้น 7  รูเจาะที่ชัด ตัดกรอบรอยแตก ที่ซ้อนกัน: ไม่มีรอยแตกให้ตัด"))
+    if added71:
+        EVENTS.append(("s71", "ขั้น 7.1  ไม่เหลือกรอบ: ลากรอยแตกเส้นผมจากจุดรูเจาะ (black-hat ความละเอียดจริง) แล้วเลือกกรอบรูเจาะของ OWLv2 ที่ทับบริเวณนั้นมากสุด: " + ", ".join(lab(d) for d in added71)))
+    final_by = after71
+else:                                                   # replay my_filter's later rules one by one on copies
+    cur_by = {k_: list(v) for k_, v in after3.items()}
+    EVENTS = []
+
+    def stage(key, text, fn):
+        global cur_by
+        before = flat(cur_by)
+        nxt = {k_: list(v) for k_, v in cur_by.items()}
+        res = fn(nxt)
+        nxt = res if isinstance(res, dict) else nxt
+        after = flat(nxt)
+        gone = [d for d in before if d not in after]; new = [d for d in after if d not in before]
+        what = ("ตัด " + ", ".join(lab(d) for d in gone) if gone else "") + (("; " if gone else "") + "เพิ่ม " + ", ".join(lab(d) for d in new) if new else "")
+        EVENTS.append((key, f"{text}: {what or 'ไม่เปลี่ยน'}"))
+        STAGE[key] = (before, after)
+        cur_by = nxt
+
+    if part == "bottle":
+        stage("b_sh", "ขั้น 6  เส้นสว่างพาดไหล่ขวด ตัดสินกรอบปนเปื้อน/บิ่นที่ทับกัน", lambda b: ns["_rule_shoulder_bridge"](b, ev, w, h))
+    stage("b_arb", "ขั้น 6  กรอบต่างแบบที่ทับกัน เก็บอันคะแนนสูงกว่า", lambda b: ns["_rule_arbitrate"](b, part))
+    if part == "bottle":
+        gap = f" (ขาด {ev['amber'][0]:.0f}° ต้อง ≥ {ns['SHATTER_AMBER_DEG']:.1f}° และมีกรอบแตกใหญ่)" if ev["amber"] is not None else ""
+        stage("b_amb", "ขั้น 6  วงแก้วสีส้มขาดกว้าง ตัดเศษกรอบปลายรอยแตก" + gap, lambda b: ns["_rule_amber_prune"](b, ev))
+
+        def fallbacks(b):
+            for f_ in ("_rule_wide_lip_crescent", "_rule_polar_fallback", "_rule_liquid_bore", "_rule_lip_fracture_fallback"):
+                ns[f_](b, ds, ev, w, h)
+        stage("b_fb", "ขั้น 6  ขวดที่ยังไม่เหลือกรอบ: กู้ด้วยหลักฐานเชิงขั้ว (ปากบิ่นเสี้ยว, ยอดตามมุม, ช่องในขวด, ขอบปากร้าว)"
+              + (" ไม่ต้องใช้เพราะมีกรอบแล้ว" if flat(cur_by) else ""), fallbacks)
+
+    def yield_(b):
+        for weak, strong in ns["YIELD_TO"].items():
+            if weak in b and any(b.get(s) for s in strong):
+                del b[weak]
+    stage("b_y", "ขั้น 7  แบบที่ทักผิดบ่อย ยอมให้แบบที่แม่นในภาพเดียวกัน", yield_)
+    final_by = cur_by
+fin = [(d, ns["_rule_finish"](d, ds, w, h)) for d in flat(final_by)]
+swapped = [(a, b) for a, b in fin if b["box"] != a["box"]]
+EVENTS.append(("s8", "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)" +
+               (": เปลี่ยนเป็นกรอบ OWLv2 ที่คลุมจุดเสียกว่า" if swapped else "")))
+after71 = final_by if part != "hazelnut" else after71
 overflow = []
 
 
@@ -185,8 +294,11 @@ def note_y(y, scene):
 base_pic = pic_layer(img)
 dim_pic = pic_layer((img * 0.45).astype(np.uint8))
 map_pics = [(cap, pic_layer(arr)) for cap, arr in MAPS]
-STEP_TITLE = {"intro": "ตัวอย่าง: เฮเซลนัทรูเจาะ", "cands": "ขั้น 0  OWLv2 เสนอกรอบ", "evidence": "ขั้น 2  หลักฐานจากภาพ (OpenCV)",
-              "check": "ขั้น 3  ไล่กรอบจากคะแนนสูงไปต่ำ", "later": "ขั้น 4–8  กฎที่เหลือ", "result": "ผลลัพธ์"}
+example = PART_TH.get(part, part) + (nm(answer[0]["label"]) if answer else "ปกติ")
+STEP_TITLE = {"intro": f"ตัวอย่าง: {example}", "cands": "ขั้น 0  OWLv2 เสนอกรอบ", "evidence": "ขั้น 2  หลักฐานจากภาพ (OpenCV)",
+              "check": "ขั้น 3  ไล่กรอบจากคะแนนสูงไปต่ำ", "later": ("ขั้น 4–8" if part == "hazelnut" else "ขั้น 6–8") + "  กฎที่เหลือ",
+              "result": "ผลลัพธ์"}
+CLEAR = OUT.lower().endswith((".webm", ".mov"))          # transparent background: only the picture, panel and title card are opaque
 def mark_partial(d, x, y, ok, size, col, prog):
     """A tick or cross drawn up to `prog` (0..1) of its strokes, so it looks hand-drawn."""
     wd = max(3, size // 7)
@@ -226,13 +338,12 @@ def inset(c, b_img, b_scr, alpha):
     ox = PX + PIC - 258 - 16 if right_side else PX + 16
     oy = PY + 16 if b_scr[1] > PY + 300 else PY + PIC - 258 - 16
     frame = Image.new("RGB", (258, 258), ORANGE); frame.paste(crop, (4, 4))
-    frame = Image.blend(Image.new("RGB", frame.size, BG), frame, alpha)
     d = ImageDraw.Draw(c)
     near_x = ox if right_side else ox + 258
     box_x = b_scr[2] if right_side else b_scr[0]
     d.line([(near_x, oy), (box_x, b_scr[1])], fill=ORANGE, width=2)
     d.line([(near_x, oy + 258), (box_x, b_scr[3])], fill=ORANGE, width=2)
-    c.paste(frame, (int(ox), int(oy)))
+    c.paste(frame, (int(ox), int(oy)), Image.new("L", frame.size, int(255 * alpha)))
 
 
 def pulse_ring(d, b, k_, col):
@@ -255,8 +366,20 @@ def side_lines(c, items, sf, x, y, width, start=0, stagger=7):
     return y
 
 
-proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-                         "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+if CLEAR:                                               # VP9 .webm (browsers, Canva) and ProRes 4444 .mov (video editors), both with alpha
+    stem = os.path.splitext(OUT)[0]
+    enc = ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "28", "-auto-alt-ref", "0", "-row-mt", "1", stem + ".webm",
+           "-c:v", "prores_ks", "-profile:v", "4444", "-qscale:v", "9", "-pix_fmt", "yuva444p10le", "-vendor", "apl0", stem + ".mov"]
+else:
+    enc = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", OUT]
+proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS),
+                         "-i", "-"] + enc, stdin=subprocess.PIPE)
+CARDS = Image.new("L", (W, H), 0); _cd = ImageDraw.Draw(CARDS)
+_cd.rounded_rectangle([12, 12, W - 12, PY - 14], 16, fill=255)                      # title card
+_cd.rectangle([PX, PY, PX + PIC, PY + PIC], fill=255)                              # picture
+_cd.rounded_rectangle([PX + PIC + 16, PY, W - 18, PY + PIC], 14, fill=255)         # side panel
+CARDS = np.asarray(CARDS)
+SNAP = os.environ.get("EXPLAIN_SNAP")                    # folder: save one PNG per second for checking
 RX = PX + PIC + 26; RW = W - RX - 24
 for fr in range(TOTAL):
     scene = next(n for n, (a, b) in starts.items() if a <= fr < b)
@@ -272,7 +395,7 @@ for fr in range(TOTAL):
         big = base_pic.resize((int(PIC * z), int(PIC * z)), Image.LANCZOS)
         off = (big.width - PIC) // 2
         pic = big.crop((off, off, off + PIC, off + PIC))
-        c.paste(Image.blend(Image.new("RGB", pic.size, BG), pic, ease(sf / 15)), (PX, PY))
+        c.paste(pic, (PX, PY), Image.new("L", pic.size, int(255 * ease(sf / 15))))
         side_lines(c, [("ภาพหนึ่งภาพ + กรอบที่ OWLv2 เสนอ เข้ามาใน my_filter", INK), ("ทุกกรอบที่ส่งคืนต้องเป็นกรอบของ OWLv2 ตามพิกัดเดิม", ORANGE),
                        ("OpenCV ใช้แค่ตัดสินใจว่าเก็บกรอบไหน", MUTED)], sf, RX, PY + 18, RW, start=12, stagger=14)
     elif scene == "cands":
@@ -394,6 +517,20 @@ for fr in range(TOTAL):
                 if ef > 55:
                     b = box_xy(dd["box"]); d.rectangle(b, outline=GREEN, width=5)
                     pulse_ring(d, b, ((ef - 55) % 20) / 20, GREEN)
+        elif key in STAGE:
+            before, after = STAGE[key]
+            if key == "b_amb" and amber_ring:                    # the amber glass ring, its missing arc in red
+                cx_, cy_, rm, _ = amber_ring
+                r_ = rm * k * (1 + 0.02 * math.sin(sf / 4))
+                d.ellipse([PX + cx_ * k - r_, PY + cy_ * k - r_, PX + cx_ * k + r_, PY + cy_ * k + r_], outline=ORANGE + (200,), width=3)
+            for dd in before:
+                if dd not in after:                             # removed boxes flash red and fade away
+                    fade = ease((ef - 25) / 25)
+                    d.rectangle(box_xy(dd["box"]), outline=RED + (int(255 * (1 - fade)),), width=5)
+            for dd in after:
+                b = box_xy(dd["box"]); d.rectangle(b, outline=GREEN, width=4)
+                if dd not in before or ef < 36:
+                    pulse_ring(d, b, (ef % 18) / 18, GREEN)
         else:
             for dd in flat(after71 if key == "s8" else (after3 if key == "p4" else after7)):
                 b = box_xy(dd["box"]); d.rectangle(b, outline=GREEN, width=4)
@@ -438,7 +575,15 @@ for fr in range(TOTAL):
         side_lines(c, [(f"จาก {len(ds)} กรอบ เหลือ {len(out)} กรอบ", INK)], sf, RX, PY + 300, RW, start=70)
     d = ImageDraw.Draw(c)
     d.rectangle([28, H - 30, 28 + (W - 56) * fr / TOTAL, H - 24], fill=ORANGE)
-    proc.stdin.write(c.tobytes())
+    arr = np.asarray(c)
+    if CLEAR:                                           # opaque: title card, picture, panel, and anything drawn outside them
+        alpha = np.maximum(CARDS, np.where(np.abs(arr.astype(np.int16) - BG).sum(-1) > 6, 255, 0).astype(np.uint8))
+    else:
+        alpha = np.full((H, W), 255, np.uint8)
+    frame_ = np.dstack([arr, alpha])
+    if SNAP and fr % FPS == 0:
+        Image.fromarray(frame_, "RGBA").save(f"{SNAP}/f{fr // FPS:02d}.png")
+    proc.stdin.write(frame_.tobytes())
 proc.stdin.close(); proc.wait()
 print("TEXT OVERFLOW:", sorted(set(overflow))[:5] if overflow else "none")
 print(f"wrote {OUT}: {W}x{H}, {TOTAL / FPS:.0f} s; kept {[(o['label'], round(o['score'], 3)) for o in out]}, IoU {iou_ans:.2f}")
