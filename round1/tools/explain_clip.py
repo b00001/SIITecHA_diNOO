@@ -85,7 +85,12 @@ def why(d):
 
 
 ranked = sorted(ds, key=lambda d: -d["score"])
+SHORT = os.environ.get("EXPLAIN_SHORT") == "1"            # 24-second cut for the 3-minute video
+DARK = os.environ.get("EXPLAIN_DARK") == "1"              # .mp4 with the cards on the opening's dark backdrop
 checks = [(d, *why(d)) for d in ranked[:6]]
+if SHORT:                                                 # the top boxes up to the first one kept, 2 to 3 of them
+    first_ok = next((i_ for i_, ch in enumerate(checks) if ch[1]), 2)
+    checks = checks[:max(2, min(3, first_ok + 1))]
 kept_box = out[0]["box"] if out else None
 iou_ans = max((ns["iou"](kept_box, a["box"]) for a in answer), default=0) if kept_box else 0
 
@@ -196,9 +201,11 @@ def ease(t):
 
 
 SCENES = [("intro", 4), ("cands", 6), ("evidence", 10), ("check", 18), ("later", 14), ("result", 8)]
+if SHORT:
+    SCENES = [("cands", 3), ("evidence", 4.5), ("check", 7.5), ("later", 5), ("result", 4)]
 starts, t = {}, 0
 for name, sec in SCENES:
-    starts[name] = (t, t + sec * FPS); t += sec * FPS
+    starts[name] = (t, t + int(sec * FPS)); t += int(sec * FPS)
 TOTAL = t
 def step3(detections):
     """by_class after step 3, exactly as my_filter builds it."""
@@ -281,7 +288,7 @@ else:                                                   # replay my_filter's lat
     final_by = cur_by
 fin = [(d, ns["_rule_finish"](d, ds, w, h)) for d in flat(final_by)]
 swapped = [(a, b) for a, b in fin if b["box"] != a["box"]]
-EVENTS.append(("s8", "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)" +
+EVENTS.append(("s8", ("ขั้น 8  ส่งคืนกรอบที่เหลือ" if os.environ.get("EXPLAIN_SHORT") == "1" else "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)") +
                (": เปลี่ยนเป็นกรอบ OWLv2 ที่คลุมจุดเสียกว่า" if swapped else "")))
 after71 = final_by if part != "hazelnut" else after71
 overflow = []
@@ -289,6 +296,16 @@ EV_SHORT = {"p4": "ตัวพิมพ์", "s7": "รูตัดแตก", 
             "b_amb": "วงส้ม", "b_fb": "กู้กรอบ", "b_y": "ยอมให้"}
 EV_COUNT = {k_: len(v[1]) for k_, v in STAGE.items()}
 EV_COUNT.update({"s8": len(out)})
+if SHORT:                                                 # only the rules that changed something, then step 8
+    kept_ev = [e for e in EVENTS if e[0] == "s8" or (e[0] in STAGE and EV_COUNT[e[0]] != len(STAGE[e[0]][0]))
+               or (e[0] == "s7" and removed7) or (e[0] == "s71" and added71) or (e[0] == "p4" and pr is not None)]
+    quiet = [EV_SHORT.get(e[0], e[0]) for e in EVENTS if e not in kept_ev]
+    if quiet:                                             # the rules that changed nothing, named in one line
+        EVENTS = [("skip", "ตรวจกฎที่เหลือแล้ว (" + ", ".join(quiet) + "): ไม่มีกรอบไหนเปลี่ยน")] + kept_ev
+        EV_SHORT["skip"] = "กฎอื่น"
+        EV_COUNT["skip"] = len(flat(after7)) if part == "hazelnut" else len(flat(final_by))
+    else:
+        EVENTS = kept_ev
 if part == "hazelnut":
     EV_COUNT.update({"p4": len(flat(after3)) + (1 if pr is not None else 0), "s7": len(flat(after7)), "s71": len(flat(after71))})
 
@@ -471,7 +488,7 @@ for fr in range(TOTAL):
     scene = next(n for n, (a, b) in starts.items() if a <= fr < b)
     a0, a1 = starts[scene]; t = (fr - a0) / (a1 - a0); sf = fr - a0
     c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    d.text((28, 26), "my_filter(image, detections)", font=fnt(40, True), fill=INK)
+    d.text((28, 26), f"my_filter · {example}" if SHORT else "my_filter(image, detections)", font=fnt(40, True), fill=INK)
     tu = ease(sf / 10)                                       # the step title slides in at each scene change
     d.text((28 - int(30 * (1 - tu)), 82), STEP_TITLE[scene], font=fnt(32, True), fill=ORANGE + (int(255 * tu),))
     d.text((W - 28, 40), f"{FILE} · {part}", font=fnt(24), fill=MUTED, anchor="ra")
@@ -511,7 +528,7 @@ for fr in range(TOTAL):
     elif scene == "cands":
         c.paste(Image.blend(base_pic, dim_pic, ease(sf / 20)), (PX, PY))
         d = ImageDraw.Draw(c, "RGBA")
-        per = (a1 - a0 - 60) / len(ranked)
+        per = max(1.0, (a1 - a0 - (30 if SHORT else 60)) / len(ranked))
         shown = 0
         for j, dd in enumerate(ranked):
             u = (sf - 10 - j * per) / 8
@@ -802,8 +819,12 @@ for fr in range(TOTAL):
     d = ImageDraw.Draw(c)
     d.rectangle([28, H - 30, 28 + (W - 56) * fr / TOTAL, H - 24], fill=ORANGE)
     arr = np.asarray(c)
-    if CLEAR:                                           # opaque: title card, picture, panel, and anything drawn outside them
+    if CLEAR or DARK:                                   # opaque: title card, picture, panel, and anything drawn outside them
         alpha = np.maximum(CARDS, np.where(np.abs(arr.astype(np.int16) - BG).sum(-1) > 6, 255, 0).astype(np.uint8))
+        if DARK:
+            a_ = alpha[..., None].astype(np.float32) / 255
+            arr = (arr * a_ + np.array([8, 10, 14], np.float32) * (1 - a_)).astype(np.uint8)
+            alpha = np.full((H, W), 255, np.uint8)
     else:
         alpha = np.full((H, W), 255, np.uint8)
     frame_ = np.dstack([arr, alpha])
