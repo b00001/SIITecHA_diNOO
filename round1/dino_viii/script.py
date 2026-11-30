@@ -149,7 +149,6 @@ HOLE_BH_LOW = 11.5          # กู้รูเจาะ+รอยแตกร�
 HOLE_EXT_MIN_PX = 120       # กู้รูเจาะ+รอยแตกร้าวเส้นผม: ระยะยื่นของรอยแตกจากจุดรูเจาะที่ 1024px ขั้นต่ำ (None = ปิด)
 HOLE_EXT_LO = 0.018         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: คะแนน OWLv2 ขั้นต่ำของกรอบรูเจาะที่เลือก
 HOLE_EXT_IOU = 0.375         # กู้รูเจาะ+รอยแตกร้าวเส้นผม: IoU ขั้นต่ำระหว่างกรอบ OWLv2 กับกรอบรวมรู+รอยแตก
-HOLE_KERNEL_ANCHOR = False  # กู้รูเจาะ+รอยแตกร้าวเส้นผม: ยอมรับรูเจาะที่เห็นเนื้อเมล็ด (คะแนน ≥ 0.14 + ขอบครีมสว่าง) เป็นจุดเริ่มด้วย
 
 # น็อต
 FLIP_TEXTURE = 3.35         # ผิวเรียบกว่านี้ = คว่ำ (วัดหลังปรับให้น็อตกว้าง NUT_SIZE px)
@@ -160,7 +159,6 @@ CONT_CHILD_FRAC = 0.40      # คะแนนกรอบย่อยขั้�
 CONT_CHILD_AREA = 0.5       # พื้นที่กรอบย่อยสูงสุดเทียบพื้นที่กรอบแม่
 CONT_CONTAIN = 0.75         # สัดส่วนพื้นที่กรอบย่อยที่ต้องอยู่ในกรอบแม่
 CONT_DISJOINT_IOU = 0.2     # กรอบย่อยต้องทับกันน้อยกว่านี้จึงนับว่าแยกกัน
-CONT_MAX_FILL = None        # สัดส่วนเนื้อโลหะสูงสุดในกรอบแม่ (None = ไม่จำกัด, เช่น 0.65 เพื่อกันรอยขีดใหญ่จริง)
 LINE_SUP = 0.18             # รอยขีดแนวเดียวกัน: สัดส่วนแถบเรียบตามแนวกรอบแรกขั้นต่ำ (None = ปิด)
 LINE_MULT = 0.60            # คะแนนขั้นต่ำของกรอบรอยขีดที่สอง (เทียบเกณฑ์ปกติ)
 LINE_BAND_T = 2.0           # เกณฑ์ความเรียบผิวที่นับเป็นแถบรอยขีด (เทียบค่ากลางของน็อต)
@@ -421,8 +419,7 @@ def find_print(image, shell, white_frac):
     if n < 2:
         return None
     x, y, w, h = st[1 + np.argmax(st[1:, cv2.CC_STAT_AREA]), :4]
-    return {"label": "hazelnut_print", "score": float(min(1.0, frac * 20)),
-            "box": [x + k // 2, y + k // 2, x + w - k // 2, y + h - k // 2]}
+    return [x + k // 2, y + k // 2, x + w - k // 2, y + h - k // 2]
 
 
 def _print(image, white_frac):
@@ -674,33 +671,14 @@ def nut_stain_bbox(image, dl_min, da_min, dab_min, min_px, size=512):
 def bottle_anomaly(image, size=384):
     """ขวดมองจากด้านบนเป็นวงซ้อนกัน: คลี่เป็นพิกัดเชิงขั้ว (มุม × รัศมี) แต่ละวงควรเหมือนกันทุกมุม
     ความผิดปกติ = ระยะจากค่ากลางของวง ÷ ความกระจาย (MAD) ของวง แล้วม้วนกลับเป็นภาพ"""
-    im = _shrink(image, size)
-    lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 1.5)
-    g = lab[..., 0]
-    h, w = g.shape
-    ys, xs = np.mgrid[:h, :w]
-    disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
-    c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
-    R = size / 2
-    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR, dst=np.zeros((720, int(R)) + lab.shape[2:], lab.dtype))
-    med = np.median(pol, axis=0, keepdims=True)
-    mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
-    d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
+    h, w = _shrink(image, size).shape[:2]
+    _, c, R, d = cached(_bottle_polar, image, size)
     return cv2.warpPolar(d, (w, h), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR + cv2.WARP_INVERSE_MAP + cv2.WARP_FILL_OUTLIERS)
 
 
 def _bottle_polar(image, size=384):
     """ขวด: คลี่เป็นพิกัดเชิงขั้ว (720 มุม × R รัศมี) → (สเกลย่อ s, จุดกลาง c, รัศมี R, แผนที่ความเบี่ยงเบน d)"""
-    im = _shrink(image, size)
-    s = im.shape[1] / image.shape[1]
-    lab = cv2.GaussianBlur(cv2.cvtColor(im, cv2.COLOR_RGB2LAB).astype(np.float32), (0, 0), 1.5)
-    g = lab[..., 0]
-    h, w = g.shape
-    ys, xs = np.mgrid[:h, :w]
-    disk = (xs - w / 2) ** 2 + (ys - h / 2) ** 2 < (0.45 * w) ** 2
-    c = _refine_center(g, np.array([w / 2, h / 2], float), disk, 33, (8, 4, 2, 1))
-    R = size / 2
-    pol = cv2.warpPolar(lab, (int(R), 720), (float(c[0]), float(c[1])), R, cv2.WARP_POLAR_LINEAR, dst=np.zeros((720, int(R)) + lab.shape[2:], lab.dtype))
+    s, c, R, pol = cached(_bottle_polar_lab, image, size)
     med = np.median(pol, axis=0, keepdims=True)
     mad = np.median(np.abs(pol - med), axis=0, keepdims=True) + 2
     d = np.sqrt((((pol - med) / mad) ** 2).sum(-1)).astype(np.float32)
@@ -1439,7 +1417,6 @@ def _rule_drop_containers(by_class, detections, ev, w, h):
     img_area = w * h
     cands_all = None
     anom_map = None
-    mask = None
     pool = []
     changed = False
 
@@ -1448,12 +1425,6 @@ def _rule_drop_containers(by_class, detections, ev, w, h):
         if pa / img_area < CONT_AREA:
             pool.append(p)
             continue
-        if CONT_MAX_FILL is not None:
-            if mask is None:
-                mask = cached(object_mask, ev["image"])[0]
-            if box_mean(mask, p["box"], w, h) / 255.0 >= CONT_MAX_FILL:
-                pool.append(p)
-                continue
         if anom_map is None:
             anom_map = (ev["anomaly"] if ev["anomaly"] is not None
                         else cached(_anomaly256, ev["image"], "metal_nut", ANOM_MASK_R.get("metal_nut", 0.5)))
@@ -1565,46 +1536,7 @@ def _rule_hole_hairline_rescue(by_class, detections, ev, w, h):
                             by_class["hazelnut_hole"] = [picked]
                             return
 
-    if not HOLE_KERNEL_ANCHOR:
-        return
-    kernel_cands = [d for d in sorted(hole_cands, key=lambda d: -d["score"])
-                    if d["score"] >= 0.14 and (d["box"][2] - d["box"][0]) * (d["box"][3] - d["box"][1]) / (w * h) >= 0.015]
-    if not kernel_cands:
-        return
-    bh_data = cached(_hole_bh_map, ev["image"], HOLE_BH_K, HOLE_BH_HIGH, HOLE_BH_LOW, cap_params)
-    if bh_data is None:
-        return
-    L8, inner, _, _, _ = bh_data
-    med = float(np.median(L8[inner]))
-    L_small = cv2.resize(L8, (256, 256), interpolation=cv2.INTER_AREA)
-    loc_med = cv2.resize(cv2.medianBlur(L_small, 31), (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
-    for d in kernel_cands:
-        x1, y1, x2, y2 = [int(round(v)) for v in d["box"]]
-        x1, y1 = max(0, x1), max(0, y1)
-        x2, y2 = min(w, x2), min(h, y2)
-        if x2 <= x1 or y2 <= y1:
-            continue
-        if ev["cap"] is not None and box_mean(ev["cap"], d["box"], w, h) > CAP_MAX:
-            continue
-        in_sub = inner[y1:y2, x1:x2]
-        n_in = int(in_sub.sum())
-        if n_in < 100:
-            continue
-        L_sub = L8[y1:y2, x1:x2].astype(np.float32)
-        dark = (L_sub < med - 30.0) & in_sub
-        pale = (L_sub > loc_med[y1:y2, x1:x2] + 22.0) & in_sub
-        if int(dark.sum()) < 25 or float(pale.sum()) / n_in < 0.12:
-            continue
-        dys, dxs = np.nonzero(dark)
-        cx = float(x1 + dxs.mean())
-        cy = float(y1 + dys.mean())
-        r = float(np.sqrt(dark.sum() / np.pi))
-        _, b_ext = _trace_hole_hairline(bh_data, cx, cy, r, HOLE_EXT_MIN_PX)
-        if b_ext is not None:
-            picked = _pick_ext(b_ext)
-            if picked is not None:
-                by_class["hazelnut_hole"] = [picked]
-                return
+
 def _rule_scratch_pair(by_class, detections, ev, w, h):
     """น็อตที่ไม่เหลือกรอบใดเลย: กู้คู่กรอบรอยขีดย่อยที่แยกกันในกรอบแม่และอยู่บนแถบเรียบแนวเดียวกัน"""
     if LINE_PAIR_LO is None or not CONT_AREA or any(by_class.values()):
@@ -1820,16 +1752,16 @@ def wbf_refine(d, detections):
     if not any(g["box"] == d["box"] for g in group):
         group.append(d)
     if len(group) < 2:
-        return d
+        return list(d["box"])
     wsum = sum(g["score"] for g in group)
-    return dict(d, box=[sum(g["box"][i] * g["score"] for g in group) / wsum for i in range(4)])
+    return [sum(g["box"][i] * g["score"] for g in group) / wsum for i in range(4)]
 
 
 def _rule_finish(d, detections, w, h):
     """ใช้กรอบอ้างอิงจาก WBF/ขยายกรอบ เพื่อเลือกกรอบ OWLv2 ที่คลุมจุดเสียดีที่สุด (ไม่สร้างพิกัดใหม่)"""
     ref = list(d["box"])
     if d["label"] in COVER_WBF:
-        ref = wbf_refine(d, detections)["box"]
+        ref = wbf_refine(d, detections)
     k = COVER_SCALE.get(d["label"], 1.0)
     if k != 1.0:
         x1, y1, x2, y2 = ref
@@ -1886,7 +1818,7 @@ def my_filter(image, detections):
     # 4) ตัวพิมพ์บนเฮเซลนัท: OpenCV หาพิกเซลขาว แล้วใช้กรอบ OWLv2 ที่ทับตรงนั้นมากสุด
     if part == "hazelnut":
         p = cached(_print, image, PRINT_WHITE)
-        d = pick_owl(detections, p["box"], "hazelnut_print") if p is not None else None
+        d = pick_owl(detections, p, "hazelnut_print") if p is not None else None
         if d is not None:
             by_class["hazelnut_print"] = [d]
 
