@@ -5,7 +5,7 @@ maps (shell, rough top, anomaly, round dark spots) -> step 3 each box checked ag
 -> steps 4, 7, 8 -> the returned box against the answer."""
 import json, math, os, subprocess, sys
 import cv2, numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FOLDER, SET, FILE, OUT = sys.argv[1:5]
 W, H = (int(sys.argv[5]), int(sys.argv[6])) if len(sys.argv) > 6 else (1242, 1000)
@@ -108,13 +108,19 @@ def mark(d, x, y, ok, size, col):
 
 
 def wrap(text, font, width, d):
-    words, lines, cur = text.split(" "), [], ""
-    for wd in words:
+    """Split text into lines that fit width: at spaces first, then inside long Thai runs that have no spaces."""
+    lines, cur = [], ""
+    for wd in text.split(" "):
         t = (cur + " " + wd).strip()
         if d.textlength(t, font=font) <= width:
-            cur = t
-        else:
-            lines.append(cur); cur = wd
+            cur = t; continue
+        if cur:
+            lines.append(cur); cur = ""
+        for ch in wd:
+            mark_ = 0x0E31 == ord(ch) or 0x0E34 <= ord(ch) <= 0x0E3A or 0x0E47 <= ord(ch) <= 0x0E4E   # Thai vowel/tone mark
+            if d.textlength(cur + ch, font=font) > width and cur and not mark_:
+                lines.append(cur); cur = ""
+            cur += ch
     return lines + [cur]
 
 
@@ -132,83 +138,218 @@ dim_pic = pic_layer((img * 0.45).astype(np.uint8))
 map_pics = [(cap, pic_layer(arr)) for cap, arr in MAPS]
 STEP_TITLE = {"intro": "ตัวอย่าง: เฮเซลนัทรูเจาะ", "cands": "ขั้น 0  OWLv2 เสนอกรอบ", "evidence": "ขั้น 2  หลักฐานจากภาพ (OpenCV)",
               "check": "ขั้น 3  ไล่กรอบจากคะแนนสูงไปต่ำ", "later": "ขั้น 4–8  กฎที่เหลือ", "result": "ผลลัพธ์"}
+def mark_partial(d, x, y, ok, size, col, prog):
+    """A tick or cross drawn up to `prog` (0..1) of its strokes, so it looks hand-drawn."""
+    wd = max(3, size // 7)
+    if ok:
+        pts = [(x, y + size * 0.55), (x + size * 0.38, y + size * 0.9), (x + size, y + size * 0.15)]
+        segs = [(pts[0], pts[1], 0.35), (pts[1], pts[2], 0.65)]
+    else:
+        segs = [((x + size * 0.1, y + size * 0.15), (x + size * 0.9, y + size * 0.95), 0.5),
+                ((x + size * 0.9, y + size * 0.15), (x + size * 0.1, y + size * 0.95), 0.5)]
+    done = 0.0
+    for a, b, part_ in segs:
+        u = max(0.0, min(1.0, (prog - done) / part_)); done += part_
+        if u > 0:
+            d.line([a, (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)], fill=col, width=wd)
+
+
+def spotlight(base, b, strength):
+    """Darken the picture outside box b (screen coords) by `strength` (0..1), with a soft edge."""
+    if strength <= 0:
+        return base
+    m = Image.new("L", base.size, 0); md = ImageDraw.Draw(m)
+    pad = 18
+    md.rounded_rectangle([b[0] - PX - pad, b[1] - PY - pad, b[2] - PX + pad, b[3] - PY + pad], 14, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(12))
+    dark = Image.blend(base, Image.new("RGB", base.size, (0, 0, 0)), 0.62 * strength)
+    return Image.composite(base, dark, m)
+
+
+def inset(c, b_img, b_scr, alpha):
+    """Magnified copy of the box region in a corner of the picture, joined to the box by two lines."""
+    if alpha <= 0:
+        return
+    x1, y1, x2, y2 = b_img
+    cx, cy, half = (x1 + x2) / 2, (y1 + y2) / 2, max(x2 - x1, y2 - y1) * 0.85
+    crop = Image.fromarray(img).crop((int(cx - half), int(cy - half), int(cx + half), int(cy + half))).resize((250, 250), Image.LANCZOS)
+    right_side = b_scr[2] < PX + PIC - 290
+    ox = PX + PIC - 258 - 16 if right_side else PX + 16
+    oy = PY + 16 if b_scr[1] > PY + 300 else PY + PIC - 258 - 16
+    frame = Image.new("RGB", (258, 258), ORANGE); frame.paste(crop, (4, 4))
+    frame = Image.blend(Image.new("RGB", frame.size, BG), frame, alpha)
+    d = ImageDraw.Draw(c)
+    near_x = ox if right_side else ox + 258
+    box_x = b_scr[2] if right_side else b_scr[0]
+    d.line([(near_x, oy), (box_x, b_scr[1])], fill=ORANGE, width=2)
+    d.line([(near_x, oy + 258), (box_x, b_scr[3])], fill=ORANGE, width=2)
+    c.paste(frame, (int(ox), int(oy)))
+
+
+def pulse_ring(d, b, k_, col):
+    """An outline that grows outwards and fades, k_ in 0..1."""
+    g = 6 + 26 * k_
+    d.rectangle([b[0] - g, b[1] - g, b[2] + g, b[3] + g], outline=col + (int(255 * (1 - k_)),), width=4)
+
+
+def side_lines(c, items, sf, x, y, width, start=0, stagger=7):
+    """Side-panel lines that slide in from the right and fade up one after another."""
+    d = ImageDraw.Draw(c, "RGBA")
+    for n, (text, col) in enumerate(items):
+        u = ease((sf - start - n * stagger) / 12)
+        dx = int(40 * (1 - u))
+        for ln in wrap(text, fnt(25), width - 16, d):
+            if u > 0:
+                d.text((x + 6 + dx, y), ln, font=fnt(25), fill=col + (int(255 * u),))
+            y += 34
+        y += 12
+    return y
+
+
 proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                          "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", OUT], stdin=subprocess.PIPE)
+RX = PX + PIC + 26; RW = W - RX - 24
 for fr in range(TOTAL):
     scene = next(n for n, (a, b) in starts.items() if a <= fr < b)
     a0, a1 = starts[scene]; t = (fr - a0) / (a1 - a0); sf = fr - a0
-    c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c)
+    c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
     d.text((28, 26), "my_filter(image, detections)", font=fnt(40, True), fill=INK)
-    d.text((28, 82), STEP_TITLE[scene], font=fnt(32, True), fill=ORANGE)
+    tu = ease(sf / 10)                                       # the step title slides in at each scene change
+    d.text((28 - int(30 * (1 - tu)), 82), STEP_TITLE[scene], font=fnt(32, True), fill=ORANGE + (int(255 * tu),))
     d.text((W - 28, 40), f"{FILE} · {part}", font=fnt(24), fill=MUTED, anchor="ra")
-    RX = PX + PIC + 26; RW = W - RX - 24
     d.rounded_rectangle([RX - 10, PY, W - 18, PY + PIC], 14, fill=PANEL)
-    side = []
     if scene == "intro":
-        c.paste(base_pic, (PX, PY))
-        side = [("ภาพหนึ่งภาพ + กรอบที่ OWLv2 เสนอ เข้ามาใน my_filter", INK), ("ทุกกรอบที่ส่งคืนต้องเป็นกรอบของ OWLv2 ตามพิกัดเดิม", MUTED),
-                ("OpenCV ใช้แค่ตัดสินใจว่าเก็บกรอบไหน", MUTED)]
+        z = 1.0 + 0.05 * ease(t)                             # gentle push in on the picture
+        big = base_pic.resize((int(PIC * z), int(PIC * z)), Image.LANCZOS)
+        off = (big.width - PIC) // 2
+        pic = big.crop((off, off, off + PIC, off + PIC))
+        c.paste(Image.blend(Image.new("RGB", pic.size, BG), pic, ease(sf / 15)), (PX, PY))
+        side_lines(c, [("ภาพหนึ่งภาพ + กรอบที่ OWLv2 เสนอ เข้ามาใน my_filter", INK), ("ทุกกรอบที่ส่งคืนต้องเป็นกรอบของ OWLv2 ตามพิกัดเดิม", ORANGE),
+                       ("OpenCV ใช้แค่ตัดสินใจว่าเก็บกรอบไหน", MUTED)], sf, RX, PY + 18, RW, start=12, stagger=14)
     elif scene == "cands":
-        c.paste(dim_pic if t > 0.15 else base_pic, (PX, PY))
-        n_show = int(len(ds) * ease(t / 0.6))
-        for dd in ranked[:n_show]:
-            d.rectangle(box_xy(dd["box"]), outline=GREY, width=1)
+        c.paste(Image.blend(base_pic, dim_pic, ease(sf / 20)), (PX, PY))
+        d = ImageDraw.Draw(c, "RGBA")
+        per = (a1 - a0 - 60) / len(ranked)
+        shown = 0
+        for j, dd in enumerate(ranked):
+            u = (sf - 10 - j * per) / 8
+            if u <= 0:
+                continue
+            shown += 1
+            sc = 1 + 0.5 * (1 - ease(u))                     # each box pops in slightly large and settles
+            x1, y1, x2, y2 = box_xy(dd["box"]); cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+            hw, hh = (x2 - x1) / 2 * sc, (y2 - y1) / 2 * sc
+            d.rectangle([cx - hw, cy - hh, cx + hw, cy + hh], outline=(255, 255, 255, int(110 + 120 * (1 - ease(u)))), width=2)
         counts = {}
         for dd in ds:
             counts[short(dd["label"])] = counts.get(short(dd["label"]), 0) + 1
-        side = [(f"OWLv2 เสนอ {len(ds)} กรอบ", INK)] + [(f"{TH.get(k_, k_)}  {v} กรอบ", MUTED) for k_, v in counts.items()] + \
-               [("ส่วนใหญ่เป็นกรอบผิด งานของ my_filter คือคัดให้เหลือแต่ของจริง", ORANGE)]
+        d.text((RX + 6, PY + 18), f"OWLv2 เสนอ {shown}/{len(ds)} กรอบ", font=fnt(30, True), fill=INK)
+        side_lines(c, [(f"{TH.get(k_, k_)}  {v} กรอบ", MUTED) for k_, v in counts.items()] +
+                   [("ส่วนใหญ่เป็นกรอบผิด งานของ my_filter คือคัดให้เหลือแต่ของจริง", ORANGE)], sf, RX, PY + 70, RW, start=30, stagger=10)
     elif scene == "evidence":
         i = min(len(map_pics) - 1, int(t * len(map_pics)))
         u = t * len(map_pics) - i
         cap, pic = map_pics[i]
         prev = map_pics[i - 1][1] if i > 0 else base_pic
-        c.paste(Image.blend(prev, pic, ease(u / 0.25)), (PX, PY))
-        side = [(f"{j + 1}. {cp}", INK if j == i else MUTED) for j, (cp, _) in enumerate(map_pics)] + \
-               [("คำนวณครั้งเดียวต่อภาพ ใช้ตัดสินทุกกรอบในขั้นต่อไป", ORANGE)]
-    elif scene == "check":
-        c.paste(dim_pic, (PX, PY))
-        per = 1 / len(checks)
-        cur = min(len(checks) - 1, int(t / per))
-        for j, (dd, ok, reason) in enumerate(checks[:cur + 1]):
-            col = GREEN if ok else RED
-            wd = 5 if j == cur else 2
-            if j < cur and not ok:
-                continue
-            d.rectangle(box_xy(dd["box"]), outline=col, width=wd)
+        wipe = int(PIC * ease(u / 0.3))                      # the new map wipes in from the left
+        frame = prev.copy(); frame.paste(pic.crop((0, 0, max(1, wipe), PIC)), (0, 0))
+        c.paste(frame, (PX, PY))
+        d = ImageDraw.Draw(c, "RGBA")
+        if 0 < wipe < PIC:
+            d.line([(PX + wipe, PY), (PX + wipe, PY + PIC)], fill=ORANGE, width=4)
         y = PY + 18
-        for j, (dd, ok, reason) in enumerate(checks[:cur + 1]):
-            col = GREEN if ok else RED
+        for j, (cp, _) in enumerate(map_pics):
+            active = j == i
+            lines = wrap(f"{j + 1}. {cp}", fnt(25, active), RW - 30, d)
+            if active:
+                bar = ease(u / 0.2)
+                d.rounded_rectangle([RX - 2, y - 6, RX - 2 + (RW - 4) * bar, y + 34 * len(lines) + 2], 8, fill=ORANGE + (45,))
+                d.rectangle([RX - 2, y - 6, RX + 4, y + 34 * len(lines) + 2], fill=ORANGE)
+            for ln in lines:
+                d.text((RX + 14, y), ln, font=fnt(25, active), fill=INK if active else MUTED); y += 34
+            y += 14
+        d.text((RX + 6, y + 6), "คำนวณครั้งเดียวต่อภาพ ใช้ตัดสินทุกกรอบในขั้นต่อไป", font=fnt(22), fill=ORANGE)
+    elif scene == "check":
+        per = (a1 - a0) / len(checks)
+        cur = min(len(checks) - 1, int(sf / per))
+        cf = sf - cur * per                                  # frame inside the current box's slot
+        dd, ok, reason = checks[cur]
+        b = box_xy(dd["box"])
+        col = GREEN if ok else RED
+        fade_out = 0 if ok else ease((cf - per + 14) / 12)
+        c.paste(spotlight(base_pic, b, ease(cf / 12) * (1 - fade_out)), (PX, PY))
+        d = ImageDraw.Draw(c, "RGBA")
+        for dj, okj, _ in checks[:cur]:                      # earlier kept boxes stay, earlier rejected ones are gone
+            if okj:
+                d.rectangle(box_xy(dj["box"]), outline=GREEN, width=3)
+        d.rectangle(b, outline=col + (int(255 * (1 - fade_out)),), width=5)
+        if cf < 40:
+            pulse_ring(d, b, (cf % 20) / 20, col)
+        inset(c, dd["box"], b, ease((cf - 6) / 10) * (1 - fade_out))
+        d = ImageDraw.Draw(c, "RGBA")
+        y = PY + 18
+        for j, (dj, okj, rj) in enumerate(checks[:cur + 1]):
+            cj = GREEN if okj else RED
             sz = 26 if j == cur else 20
-            mark(d, RX + 6, y + 4, ok, sz, col if (j == cur or ok) else MUTED)
-            head = f"{TH.get(short(dd['label']), short(dd['label']))}  {dd['score']:.3f}"
-            d.text((RX + 14 + sz, y), head, font=fnt(30 if j == cur else 24, True), fill=col if j == cur else (col if ok else MUTED)); y += 40 if j == cur else 32
+            prog = ease((cf - 14) / 16) if j == cur else 1
+            mark_partial(d, RX + 6, y + 4, okj, sz, cj if (j == cur or okj) else MUTED, prog)
+            head = f"{TH.get(short(dj['label']), short(dj['label']))}  {dj['score']:.3f}"
+            d.text((RX + 14 + sz, y), head, font=fnt(30 if j == cur else 24, True), fill=cj if (j == cur or okj) else MUTED)
+            y += 40 if j == cur else 32
             if j == cur:
-                for ln in wrap(reason, fnt(23), RW - 20, d):
-                    d.text((RX + 22, y), ln, font=fnt(23), fill=INK); y += 31
+                ru = ease((cf - 22) / 12)
+                for ln in wrap(rj, fnt(23), RW - 20, d):
+                    d.text((RX + 22 + int(30 * (1 - ru)), y), ln, font=fnt(23), fill=INK + (int(255 * ru),)); y += 31
                 y += 8
     elif scene == "later":
         c.paste(dim_pic, (PX, PY))
+        d = ImageDraw.Draw(c, "RGBA")
         if kept_box:
-            d.rectangle(box_xy(kept_box), outline=GREEN, width=4)
+            b = box_xy(kept_box)
+            d.rectangle(b, outline=GREEN, width=4)
+            if t >= 0.67:
+                pulse_ring(d, b, ((sf - 0.67 * (a1 - a0)) % 18) / 18, GREEN)
         p = ns["cached"](ns["_print"], img, ns["PRINT_WHITE"])
-        side = [("ขั้น 4  หาตัวพิมพ์ (พิกเซลขาวบนเปลือก): " + ("พบ" if p is not None else "ไม่พบ"), INK if t < 0.34 else MUTED),
-                ("ขั้น 7  รูเจาะที่ชัดตัดกรอบรอยแตกที่ซ้อนกัน: ไม่มีรอยแตกเหลือ", INK if 0.34 <= t < 0.67 else MUTED),
-                ("ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)", INK if t >= 0.67 else MUTED)]
+        rows = ["ขั้น 4  หาตัวพิมพ์ (พิกเซลขาวบนเปลือก): " + ("พบ" if p is not None else "ไม่พบ"),
+                "ขั้น 7  รูเจาะที่ชัด ตัดกรอบรอยแตก ที่ซ้อนกัน: ไม่มีรอยแตกเหลือ",
+                "ขั้น 8  ส่งคืนกรอบของ OWLv2 ตามพิกัดเดิม (ไม่ขยาย ไม่เฉลี่ย)"]
+        act = min(2, int(t * 3))
+        y = PY + 18
+        for j, text in enumerate(rows):
+            if j > act:
+                break
+            on = j == act
+            if on:                                            # an arrow points at the row being explained
+                ax = RX + 2 + 4 * math.sin(sf / 3)
+                d.polygon([(ax, y + 6), (ax, y + 28), (ax + 14, y + 17)], fill=ORANGE)
+            for ln in wrap(text, fnt(25, on), RW - 34, d):
+                d.text((RX + 24, y), ln, font=fnt(25, on), fill=INK if on else MUTED); y += 34
+            y += 14
     else:
         c.paste(base_pic, (PX, PY))
+        d = ImageDraw.Draw(c, "RGBA")
+        draw_u = ease(sf / 30)                                # the dashed answer box draws itself round its edge
         for a in answer:
-            dashed(d, box_xy(a["box"]), GREEN, 4)
+            bx = box_xy(a["box"])
+            perim = [(bx[0], bx[1], bx[2], bx[1]), (bx[2], bx[1], bx[2], bx[3]), (bx[2], bx[3], bx[0], bx[3]), (bx[0], bx[3], bx[0], bx[1])]
+            for k_, (ax, ay, bx2, by2) in enumerate(perim):
+                u = max(0.0, min(1.0, draw_u * 4 - k_))
+                if u > 0:
+                    dashed(d, [ax, ay, ax + (bx2 - ax) * u, ay + (by2 - ay) * u], GREEN, 4)
         if kept_box:
-            d.rectangle(box_xy(kept_box), outline=ORANGE, width=5)
-        side = [(f"ส่งคืน {len(out)} กรอบ: " + ", ".join(f"{TH.get(short(o['label']), short(o['label']))} {o['score']:.3f}" for o in out), INK),
-                ("ส้ม = กรอบที่ my_filter ส่งคืน", ORANGE), ("เส้นประเขียว = เฉลย", GREEN),
-                (f"ทับเฉลย IoU {iou_ans:.2f} ≥ 0.3 = ถูก", GREEN), (f"จาก {len(ds)} กรอบ เหลือ {len(out)} กรอบ", MUTED)]
-    y = PY + 18
-    for text, col in side:
-        for ln in wrap(text, fnt(25), RW - 16, d):
-            d.text((RX + 6, y), ln, font=fnt(25), fill=col); y += 34
-        y += 12
+            b = box_xy(kept_box)
+            d.rectangle(b, outline=ORANGE, width=5)
+            pulse_ring(d, b, (sf % 24) / 24, ORANGE)
+        iou_now = iou_ans * ease((sf - 30) / 30)
+        head = f"ส่งคืน {len(out)} กรอบ: " + ", ".join(f"{TH.get(short(o['label']), short(o['label']))} {o['score']:.3f}" for o in out)
+        d.text((RX + 6, PY + 18), head, font=fnt(26, True), fill=INK)
+        d.text((RX + 6, PY + 70), "ส้ม = กรอบที่ my_filter ส่งคืน", font=fnt(24), fill=ORANGE)
+        d.text((RX + 6, PY + 106), "เส้นประเขียว = เฉลย", font=fnt(24), fill=GREEN)
+        d.text((RX + 6, PY + 160), f"IoU {iou_now:.2f}", font=fnt(56, True), fill=GREEN if iou_now >= 0.3 else INK)
+        mark_partial(d, RX + 236, PY + 172, True, 52, GREEN, ease((sf - 60) / 18))
+        d.text((RX + 6, PY + 240), "≥ 0.3 = นับว่าถูก", font=fnt(24), fill=MUTED)
+        side_lines(c, [(f"จาก {len(ds)} กรอบ เหลือ {len(out)} กรอบ", INK)], sf, RX, PY + 300, RW, start=70)
+    d = ImageDraw.Draw(c)
     d.rectangle([28, H - 30, 28 + (W - 56) * fr / TOTAL, H - 24], fill=ORANGE)
     proc.stdin.write(c.tobytes())
 proc.stdin.close(); proc.wait()
