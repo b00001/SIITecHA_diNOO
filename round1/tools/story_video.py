@@ -1,7 +1,7 @@
 """The whole 3-minute presentation video, scene by scene (plan: docs/video_plan_3min.md). Every number is read from the
 project's files or computed by the submitted script, none typed in.
-  0:00 opening (flash_fade)  0:14 the data  0:30 four ideas  1:00 the F1 journey  1:22 bottle  1:46 hazelnut
-  2:10 metal nut flipped  2:34 results  2:48 close
+  0:00 opening (flash_fade)  0:14 the data  0:28 four ideas  0:52 the F1 journey  1:10 hazelnut (drilled hole)
+  1:50 metal nut (scratch pair, rotated set, float16)  2:30 next uses  2:50 close
 From the data to the results the content sits at 80 % on the left, with a slot for the speaker's camera top right.
 Scenes change with the opening's 30-degree glitch wave. No sound: the narration draft is written next to the video as .srt.
 usage: python story_video.py OUT.mp4
@@ -289,15 +289,8 @@ def scene_f1(j):
     return c
 
 
-# ---- scene 5c: metal nut placed upside down ----------------------------------------------------------------------------
-N_FLIP, N_GOOD = "train_0009.jpg", "train_0005.jpg"
-nf_img, ng_img = np.asarray(photo(N_FLIP)), np.asarray(photo(N_GOOD))
-tex_flip, nut_box = ns["_flip_info"](nf_img, ns["NUT_SIZE"])
-tex_good, _ = ns["_flip_info"](ng_img, ns["NUT_SIZE"])
-n_out = ns["my_filter"](nf_img, [dict(d, box=list(d["box"])) for d in cands[N_FLIP]])
-n_ans = labels[N_FLIP]["boxes"]
-n_iou = max((iou(n_out[0]["box"], a["box"]) for a in n_ans), default=0) if n_out else 0
-FLIP_T = ns["FLIP_TEXTURE"]
+# ---- pictures used by the ideas and next-uses scenes ---------------------------------------------------------------------
+N_FLIP, N_GOOD = "train_0009.jpg", "train_0005.jpg"       # a nut placed upside down, and a normal nut
 
 
 def hp_views(rgb):
@@ -307,99 +300,6 @@ def hp_views(rgb):
     hp = np.clip(hp / (np.percentile(hp, 99.5) + 1e-6) * 255, 0, 255).astype(np.uint8)
     to = lambda a: Image.fromarray(np.dstack([a.astype(np.uint8)] * 3))
     return to(g), to(bl), Image.fromarray(cv2.cvtColor(cv2.applyColorMap(hp, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB))
-
-
-NPS, NP0 = 800, (40, 150)
-nk = NPS / nf_img.shape[1]
-f_views = [v.resize((NPS, NPS), Image.LANCZOS) for v in hp_views(nf_img)]
-g_hp = hp_views(ng_img)[2]
-f_rgb = photo(N_FLIP).resize((NPS, NPS), Image.LANCZOS)
-nxy = lambda b: [NP0[0] + b[0] * nk, NP0[1] + b[1] * nk, NP0[0] + b[2] * nk, NP0[1] + b[3] * nk]
-RX5 = NP0[0] + NPS + 30
-
-
-def gauge(d, x, y, wd, label, val, thr, vmax, col, u):
-    d.text((x, y), label, font=fnt(28, True), fill=INK)
-    d.text((x + wd, y), f"{val * u:.2f}", font=fnt(34, True), fill=col, anchor="ra")
-    ty = y + 50
-    d.rounded_rectangle([x, ty, x + wd, ty + 26], 13, fill=(205, 211, 220))
-    d.rounded_rectangle([x, ty, x + max(26, wd * min(1, val / vmax) * u), ty + 26], 13, fill=col)
-    tx = x + wd * thr / vmax
-    d.line([(tx, ty - 14), (tx, ty + 40)], fill=INK, width=5)
-
-
-def scene_nut(j):
-    c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    d.rounded_rectangle([12, 12, W - 12, 126], 16, fill=(246, 247, 249))
-    d.text((28, 26), "my_filter · น็อตวางคว่ำ", font=fnt(40, True), fill=INK)
-    step = "ขั้น 1  น็อตคว่ำไหม (OpenCV)" if j < 560 else "ขั้น 1  คว่ำ: ส่งกรอบ OWLv2 กรอบเดียว"
-    d.text((28, 82), step, font=fnt(32, True), fill=(222, 110, 20))
-    d.text((W - 28, 40), f"{N_FLIP} · metal_nut", font=fnt(24), fill=(98, 108, 122), anchor="ra")
-    panel = [RX5, NP0[1], W - 30, NP0[1] + NPS]
-    d.rounded_rectangle(panel, 14, fill=CARD)
-    # the picture: photo -> grey -> blurred -> |grey - blurred|, each wiping in from the left
-    seq = [(0, f_rgb), (120, f_views[0]), (200, f_views[1]), (280, f_views[2])]
-    base = f_rgb
-    for t0, im in seq:
-        if j >= t0:
-            wipe = int(NPS * ease((j - t0) / 18))
-            nb = base.copy(); nb.paste(im.crop((0, 0, max(1, wipe), NPS)), (0, 0)); base = nb if wipe < NPS else im
-    if j >= 540:
-        base = Image.blend(base, f_rgb, ease((j - 540) / 20))
-    c.paste(base, NP0)
-    d = ImageDraw.Draw(c, "RGBA")
-    px_, pw = RX5 + 36, panel[2] - RX5 - 72
-    if j < 120:                                           # OWLv2's boxes, and why a flip is different
-        for n, dd in enumerate(sorted(cands[N_FLIP], key=lambda d: -d["score"])[:12]):
-            if j > 10 + n * 4:
-                d.rectangle(nxy(dd["box"]), outline=YELLOW + (160,), width=2)
-        d.text((px_, NP0[1] + 40), "น็อตคว่ำไม่มีจุดเสียให้ชี้", font=fnt(44, True), fill=INK)
-        for k, ln in enumerate(wrap("ทั้งชิ้นคือจุดเสีย OpenCV จึงดู “ผิว” แทน: ด้านหน้ามีลายกลึงหยาบ ด้านหลังเรียบ", fnt(32), pw, d)):
-            d.text((px_, NP0[1] + 120 + 46 * k), ln, font=fnt(32), fill=(70, 80, 94))
-    elif j < 420:
-        titles = [(120, "1. ภาพเทา"), (200, "2. ภาพเบลอ (Gaussian 3 px)"), (280, "3. |ภาพ − ภาพเบลอ| = รายละเอียดถี่สูง (ความหยาบ)")]
-        y = NP0[1] + 40
-        for t0, tx in titles:
-            if j >= t0:
-                on = j < t0 + 80 or t0 == 280
-                d.text((px_, y), tx, font=fnt(34 if on else 28, on), fill=INK if on else (110, 120, 134)); y += 64
-        if j >= 330:                                      # front vs back, side by side
-            u = ease((j - 330) / 20)
-            ts_ = 300
-            for k, (im, cap, val) in enumerate([(g_hp, "ด้านหน้า (ภาพปกติ)", tex_good), (f_views[2], "ภาพนี้", tex_flip)]):
-                tx_ = px_ + k * (ts_ + 60)
-                t_im = im.resize((ts_, ts_), Image.LANCZOS)
-                c.paste(Image.blend(Image.new("RGB", t_im.size, CARD), t_im, u), (int(tx_), NP0[1] + 300))
-                d = ImageDraw.Draw(c, "RGBA")
-                d.text((tx_, NP0[1] + 300 + ts_ + 14), f"{cap}: {val:.2f}", font=fnt(28, True), fill=INK + (int(255 * u),))
-    elif j < 560:                                         # the measurement against the threshold
-        d.text((px_, NP0[1] + 40), "ความหยาบเฉลี่ยในตัวน็อต", font=fnt(40, True), fill=INK)
-        d.text((px_, NP0[1] + 100), f"ต่ำกว่า {FLIP_T} (ขีดดำ) = ผิวเรียบ = วางคว่ำ", font=fnt(30), fill=(70, 80, 94))
-        vmax = max(tex_good, tex_flip, FLIP_T) * 1.25
-        gauge(d, px_, NP0[1] + 200, pw, "ด้านหน้า (ภาพปกติ)", tex_good, FLIP_T, vmax, GREEN, ease((j - 420) / 25))
-        gauge(d, px_, NP0[1] + 340, pw, "ภาพนี้", tex_flip, FLIP_T, vmax, RED, ease((j - 445) / 25))
-        if j > 480:
-            u = back((j - 480) / 16)
-            d.rounded_rectangle([px_, NP0[1] + 500, px_ + pw * min(1, u), NP0[1] + 600], 18, fill=(222, 110, 20))
-            if u > 0.8:
-                d.text((px_ + 30, NP0[1] + 550), f"{tex_flip:.2f} < {FLIP_T} จึงคว่ำ", font=fnt(44, True), fill=WHITE, anchor="lm")
-    else:                                                 # the nut's outline, the OWLv2 box that covers it, the answer
-        u = ease((j - 560) / 20)
-        dashed(d, nxy(nut_box), YELLOW, 4)
-        if n_out and j > 590:
-            b = nxy(n_out[0]["box"]); d.rectangle(b, outline=GREEN, width=6)
-            g = 6 + 26 * (((j - 590) % 20) / 20); d.rectangle([b[0] - g, b[1] - g, b[2] + g, b[3] + g], outline=GREEN + (int(255 * (1 - (j - 590) % 20 / 20)),), width=4)
-        if j > 630:
-            for a in n_ans:
-                dashed(d, nxy(a["box"]), (120, 230, 170), 3)
-        d.text((px_, NP0[1] + 40), "หากรอบรอบตัวน็อต (เส้นประเหลือง)", font=fnt(34, True), fill=INK)
-        d.text((px_, NP0[1] + 96), "แล้วเลือกกรอบของ OWLv2 ที่ทับมากสุด", font=fnt(34, True), fill=INK)
-        d.text((px_, NP0[1] + 152), "ส่งกรอบเดียว ไม่ดูกฎอื่นต่อ", font=fnt(30), fill=(70, 80, 94))
-        if j > 630:
-            d.text((px_, NP0[1] + 260), f"IoU {n_iou * ease((j - 630) / 25):.2f}", font=fnt(80, True), fill=(18, 150, 92))
-            d.text((px_, NP0[1] + 370), "เทียบเฉลย (เส้นประเขียว) · ≥ 0.3 = ถูก", font=fnt(28), fill=(98, 108, 122))
-    d.rectangle([28, H - 30, 28 + (W - 56) * j / 720, H - 24], fill=(222, 110, 20))
-    return c
 
 
 # ---- scene 3b: the ideas behind the filter ----------------------------------------------------------------------------
@@ -561,31 +461,6 @@ def scene_ideas(j):
     return c
 
 
-# ---- scene 6: results -------------------------------------------------------------------------------------------------
-RES = [("ชุดฝึก", "train"), ("ชุดหมุน/กลับด้าน", "rot"), ("ชุดฝึก fp16", "train16"), ("ชุดหมุน fp16", "rot16"), ("Cross-validation", "cv")]
-
-
-def scene_results(j):
-    c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    headline(d, j, "results", f"{final['version']} ได้ F1 เกิน 0.94 บนชุดฝึก ชุดหมุน และ fp16")
-    cw = (W - 160) / len(RES)
-    for k, (name, key) in enumerate(RES):
-        u = ease((j - 10 - k * 6) / 10)
-        if u <= 0:
-            continue
-        val = float(final[key]); cnt = val * ease((j - 12 - k * 6) / 30)
-        x = 80 + k * cw + cw / 2
-        d.text((x, 420), f"{cnt:.3f}", font=fnt(104, True), fill=(GREEN if val >= 0.94 else WHITE) + (int(255 * u),), anchor="mm")
-        text_fit(d, (x, 500), name, fnt(34), MUTED + (int(255 * u),), cw - 20, "ma", "results")
-    if j > 150:
-        u = ease((j - 150) / 12); cnt = float(final["var_test"]) * ease((j - 150) / 30)
-        d.line([(80, 640), (W - 80, 640)], fill=(40, 46, 56), width=2)
-        d.text((80, 700), "ชุดทดสอบที่ไม่เคยใช้ปรับค่าเลย", font=fnt(48, True), fill=WHITE + (int(255 * u),))
-        d.text((80, 775), f"ภาพแปลงใหม่ {N_VAR} ภาพ (แสง สี มุม ขนาด)", font=fnt(34), fill=MUTED + (int(255 * u),))
-        d.text((W - 80, 740), f"{cnt:.3f}", font=fnt(130, True), fill=YELLOW + (int(255 * u),), anchor="rm")
-    return c
-
-
 # ---- scene 6b: what this can be used for next ---------------------------------------------------------------------------
 CPU = "Intel Core i5-10300H"
 MS_MEDIAN, MS_P90 = 107, 298                          # my_filter on the 178 training pictures, measured on this CPU
@@ -688,7 +563,7 @@ CS = 0.8
 CW, CH = int(W * CS), int(H * CS)                         # 1536 x 864
 C0 = (24, (H - CH) // 2)
 CAM = (C0[0] + CW + 24, C0[1], W - 24, C0[1] + 416)       # speaker camera slot, 312 x 416 (3:4)
-FRAMED = {"data", "ideas", "f1", "bottle", "hazelnut", "nut", "results", "next"}
+FRAMED = {"data", "ideas", "f1", "hazelnut", "nut", "next"}
 
 
 def framed(content):
@@ -704,9 +579,9 @@ def warp(fn, made_for, n):
 
 
 SCENES = [("opening", 420, Video(EXP / "flash_fade_tf.mp4")), ("data", 420, warp(scene_data, 480, 420)),
-          ("ideas", 720, warp(scene_ideas, 900, 720)), ("f1", 540, warp(scene_f1, 660, 540)), ("bottle", 660, Video(EXP / "story" / "s5a_bottle.mp4")),
-          ("hazelnut", 660, Video(EXP / "story" / "s5b_hazelnut.mp4")), ("nut", 660, warp(scene_nut, 720, 660)),
-          ("results", 420, scene_results), ("next", 600, scene_next), ("close", 300, warp(scene_close, 360, 300))]
+          ("ideas", 720, warp(scene_ideas, 900, 720)), ("f1", 540, warp(scene_f1, 660, 540)),
+          ("hazelnut", 1200, Video(EXP / "story" / "s5b_hazelnut.mp4")), ("nut", 1200, Video(EXP / "story" / "s5c_nut.mp4")),
+          ("next", 600, scene_next), ("close", 300, warp(scene_close, 360, 300))]
 TOTAL = sum(n for _, n, _ in SCENES)
 assert TOTAL == 180 * FPS, TOTAL
 SPANS, t_ = {}, 0

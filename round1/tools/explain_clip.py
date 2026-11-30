@@ -22,13 +22,15 @@ exec(compile(open(os.path.join(FOLDER, "script.py"), encoding="utf-8").read(), "
 ns["_STORE"] = {}
 img = cv2.cvtColor(cv2.imread(f"{WORK}/{SET}/images/{FILE}"), cv2.COLOR_BGR2RGB)
 h, w = img.shape[:2]
-tag_file = [f for f in os.listdir(f"{WORK}/analysis") if f.startswith("cands_d927dfea3d.json")][0]
-ds = [dict(d, box=list(d["box"])) for d in json.load(open(f"{WORK}/analysis/{tag_file}"))[SET][FILE]]
+tag_file = os.environ.get("EXPLAIN_CANDS", "cands_d927dfea3d.json")   # cands_d927dfea3d_16.json = the float16 run
+_cands = json.load(open(f"{WORK}/analysis/{tag_file}"))
+ds = [dict(d, box=list(d["box"])) for d in (_cands[SET] if SET in _cands else next(iter(_cands.values())))[FILE]]
+PREC = "float16" if "_16" in tag_file else "float32"
 answer = next(r for r in json.load(open(f"{WORK}/{SET}/labels.json"))["images"] if r["file"] == FILE)["boxes"]
 part = ns["part_of"](ds[0]["label"])
 ev = ns["_rule_evidence"](img, ds, part)
 out = ns["my_filter"](img, [dict(d, box=list(d["box"])) for d in ds])
-short = lambda l: l.split("_", 1)[1]
+short = lambda l: l[len(ns["part_of"](l)) + 1:]
 TH = {"crack": "รอยแตก", "cut": "รอยตัด", "hole": "รูเจาะ", "print": "ตัวพิมพ์",
       "broken_small": "ปากบิ่นเล็ก", "broken_large": "ปากแตกใหญ่", "contamination": "ปนเปื้อน",
       "bent": "ขางอ", "color": "สีเปื้อน", "flip": "คว่ำ", "scratch": "รอยขีด"}
@@ -68,7 +70,7 @@ def why(d):
     """The first check a box fails, in my_filter's order, as (ok, reason)."""
     c = d["label"]
     if c in ns["OPENCV_CLASSES"]:
-        return False, "แบบนี้ให้ OpenCV หา (ขั้น 4)"
+        return False, ("น็อตคว่ำตัดสินด้วย OpenCV ในขั้น 1 (ภาพนี้ไม่คว่ำ)" if c == "metal_nut_flip" else "แบบนี้ให้ OpenCV หา (ขั้น 4)")
     need = ns["_rule_need"](d, ev, w, h)
     if d["score"] < need:
         return False, f"คะแนน {d['score']:.3f} < เกณฑ์ {need:.3f}"
@@ -85,12 +87,13 @@ def why(d):
 
 
 ranked = sorted(ds, key=lambda d: -d["score"])
+CHART_N = 16                                            # bars in the score chart
 SHORT = os.environ.get("EXPLAIN_SHORT") == "1"            # 24-second cut for the 3-minute video
 DARK = os.environ.get("EXPLAIN_DARK") == "1"              # .mp4 with the cards on the opening's dark backdrop
 checks = [(d, *why(d)) for d in ranked[:6]]
 if SHORT:                                                 # the top boxes up to the first one kept, 2 to 3 of them
     first_ok = next((i_ for i_, ch in enumerate(checks) if ch[1]), 2)
-    checks = checks[:max(2, min(3, first_ok + 1))]
+    checks = checks[:max(2, min(4 if float(os.environ.get('EXPLAIN_SECS', 22)) > 30 else 3, first_ok + 1))]
 kept_box = out[0]["box"] if out else None
 iou_ans = max((ns["iou"](kept_box, a["box"]) for a in answer), default=0) if kept_box else 0
 
@@ -144,6 +147,13 @@ elif part == "bottle":
             ("ทุกวงควรเหมือนกันทุกมุม: ความต่างจากค่ากลางของวง (ภาพคลี่)", heat(cv2.resize(dev, (w, h)))),
             ("ม้วนกลับเป็นภาพ: ความผิดปกติ (สว่าง = ต่างจากวงเดียวกัน)", heat(anom)),
             (f"วงแก้วสีส้มรอบปาก ({gap_txt}; แดง = ช่วงที่ขาด)", ring_img)]
+elif part == "metal_nut":
+    nut_m, nut_b = ns["object_mask"](img)
+    anom_n = ev["anomaly"] if ev["anomaly"] is not None else ns["cached"](ns["_anomaly256"], img, "metal_nut", ns["ANOM_MASK_R"]["metal_nut"])
+    rot_img = cv2.resize(np.rot90(img).copy(), (w, h))
+    MAPS = [("เงาน็อตจาก Otsu (object_mask)", colour(nut_m > 0, GREEN)),
+            ("ตัวเองที่หมุน 90° ไว้เทียบ", rot_img),
+            ("ส่วนที่ไม่เหมือนตัวเองที่หมุน = ผิดปกติ", heat(anom_n))]
 else:
     MAPS = [("ความผิดปกติ (ต่างจากผิวรอบๆ)", heat(ev["anomaly"]))] if ev["anomaly"] is not None else [("ภาพต้นฉบับ", img)]
 
@@ -203,6 +213,8 @@ def ease(t):
 SCENES = [("intro", 4), ("cands", 6), ("evidence", 10), ("check", 18), ("later", 14), ("result", 8)]
 if SHORT:
     SCENES = [("cands", 2.5), ("evidence", 4), ("check", 7), ("later", 4.5), ("result", 4)]
+    _k = float(os.environ.get("EXPLAIN_SECS", 22)) / 22                  # stretch the short cut to EXPLAIN_SECS seconds
+    SCENES = [(n_, sec * _k) for n_, sec in SCENES]
 starts, t = {}, 0
 for name, sec in SCENES:
     starts[name] = (t, t + int(sec * FPS)); t += int(sec * FPS)
@@ -267,6 +279,11 @@ else:                                                   # replay my_filter's lat
         STAGE[key] = (before, after)
         cur_by = nxt
 
+    if part == "metal_nut":
+        stage("n_cont", "ขั้น 3.5  กรอบรอยขีดใหญ่ที่ครอบกรอบย่อยตั้งแต่ 2 กรอบ ตัดกรอบแม่ ใช้กรอบย่อยแทน",
+              lambda b: ns["_rule_drop_containers"](b, ds, ev, w, h))
+        stage("n_stain", "ขั้น 4.5  กู้สีเปื้อนจากคราบหมึกที่ไม่สมมาตร", lambda b: ns["_rule_stain_rescue"](b, ds, ev))
+        stage("n_bent", "ขั้น 5  ขางอต้องมีหลักฐานจากรูปทรงน็อต", lambda b: ns["_rule_bent_evidence"](b, ds, ev))
     if part == "bottle":
         stage("b_sh", "ขั้น 6  เส้นสว่างพาดไหล่ขวด ตัดสินกรอบปนเปื้อน/บิ่นที่ทับกัน", lambda b: ns["_rule_shoulder_bridge"](b, ev, w, h))
     stage("b_arb", "ขั้น 6  กรอบต่างแบบที่ทับกัน เก็บอันคะแนนสูงกว่า", lambda b: ns["_rule_arbitrate"](b, part))
@@ -285,6 +302,9 @@ else:                                                   # replay my_filter's lat
             if weak in b and any(b.get(s) for s in strong):
                 del b[weak]
     stage("b_y", "ขั้น 7  แบบที่ทักผิดบ่อย ยอมให้แบบที่แม่นในภาพเดียวกัน", yield_)
+    if part == "metal_nut":
+        stage("n_line", "ขั้น 7.5  รอยขีดที่มั่นใจ รับรองกรอบที่สองในแนวเดียวกัน", lambda b: ns["_rule_scratch_line"](b, ds, ev, w, h))
+        stage("n_ext", "ขั้น 7.7  น็อตที่ไม่เหลือกรอบ กู้ขางอที่ยื่นออกนอกเงา", lambda b: ns["_rule_bent_exterior_fallback"](b, ds, ev, w, h))
     final_by = cur_by
 fin = [(d, ns["_rule_finish"](d, ds, w, h)) for d in flat(final_by)]
 swapped = [(a, b) for a, b in fin if b["box"] != a["box"]]
@@ -293,11 +313,12 @@ EVENTS.append(("s8", ("ขั้น 8  ส่งคืนกรอบที่�
 after71 = final_by if part != "hazelnut" else after71
 overflow = []
 EV_SHORT = {"p4": "ตัวพิมพ์", "s7": "รูตัดแตก", "s71": "เส้นผม", "s8": "ส่งคืน", "b_sh": "ไหล่ขวด", "b_arb": "ทับกัน",
-            "b_amb": "วงส้ม", "b_fb": "กู้กรอบ", "b_y": "ยอมให้"}
+            "b_amb": "วงส้ม", "b_fb": "กู้กรอบ", "b_y": "ยอมให้", "n_cont": "กรอบแม่", "n_stain": "คราบหมึก",
+            "n_bent": "ขางอ", "n_line": "แนวเดียวกัน", "n_ext": "ขายื่น"}
 EV_COUNT = {k_: len(v[1]) for k_, v in STAGE.items()}
 EV_COUNT.update({"s8": len(out)})
 if SHORT:                                                 # only the rules that changed something, then step 8
-    kept_ev = [e for e in EVENTS if e[0] == "s8" or (e[0] in STAGE and EV_COUNT[e[0]] != len(STAGE[e[0]][0]))
+    kept_ev = [e for e in EVENTS if e[0] == "s8" or (e[0] in STAGE and STAGE[e[0]][0] != STAGE[e[0]][1])
                or (e[0] == "s7" and removed7) or (e[0] == "s71" and added71) or (e[0] == "p4" and pr is not None)]
     quiet = [EV_SHORT.get(e[0], e[0]) for e in EVENTS if e not in kept_ev]
     if quiet:                                             # the rules that changed nothing, named in one line
@@ -490,7 +511,8 @@ for fr in range(TOTAL):
     scene = next(n for n, (a, b) in starts.items() if a <= fr < b)
     a0, a1 = starts[scene]; t = (fr - a0) / (a1 - a0); sf = fr - a0
     c = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(c, "RGBA")
-    d.text((28, 26), f"my_filter · {example}" if SHORT else "my_filter(image, detections)", font=fnt(40, True), fill=INK)
+    note_ = (" · ภาพหมุน/กลับด้าน" if "rot" in SET else "") + (" · float16" if PREC == "float16" else "")
+    d.text((28, 26), f"my_filter · {example}{note_}" if SHORT else "my_filter(image, detections)", font=fnt(40, True), fill=INK)
     tu = ease(sf / 10)                                       # the step title slides in at each scene change
     d.text((28 - int(30 * (1 - tu)), 82), STEP_TITLE[scene], font=fnt(32, True), fill=ORANGE + (int(255 * tu),))
     if not SHORT:
@@ -555,10 +577,10 @@ for fr in range(TOTAL):
         d.text((RX + 6, top_), "คะแนนของแต่ละกรอบ", font=fnt(22, True), fill=INK)
         d.line([(RX + 300, top_ + 14), (RX + 300, top_ + 34)], fill=INK, width=4)
         d.text((RX + 312, top_ + 10), "= เกณฑ์ที่กรอบนั้นต้องถึง", font=fnt(20), fill=INK)
-        row = min(34, (g_bot - top_ - 44) / len(ranked))
+        row = min(34, (g_bot - top_ - 44) / len(ranked[:CHART_N]))
         vmax = max(max(dd["score"] for dd in ds), max((v for v in need_of.values() if v is not None), default=0)) * 1.08
         bx0, bx1 = RX + 190, RX + RW - 90
-        for j, dd in enumerate(ranked):
+        for j, dd in enumerate(ranked[:CHART_N]):
             u = ease((sf - 10 - j * per) / 10)
             if u <= 0:
                 continue
@@ -806,7 +828,7 @@ for fr in range(TOTAL):
                 d.text((RX + RW - 30 - bw_ / 2, oy_ + bh_ + 14), "พื้นที่ทับกัน ÷ พื้นที่รวมของสองกรอบ", font=fnt(22), fill=INK + (int(255 * ua),), anchor="ma")
         # funnel: how many boxes survive each part of the filter
         steps_ = [("OWLv2 เสนอ", len(ds), MUTED), ("ผ่านเกณฑ์คะแนน", n_score, BLUE), ("ผ่านขนาด/ตำแหน่ง/พื้นผิว", n_plaus, ORANGE),
-                  ("ส่งคืน", len(out), GREEN)]
+                  ("ส่งคืน (หลังกฎขั้น 4–8)" if len(out) > n_plaus else "ส่งคืน", len(out), GREEN)]
         fy_ = PY + 340
         d.text((RX + 6, fy_), "จำนวนกรอบที่เหลือ", font=fnt(24, True), fill=INK)
         fy_ += 40; fh_ = min(80, (g_bot - fy_) / len(steps_))
