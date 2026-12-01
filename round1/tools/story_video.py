@@ -351,15 +351,16 @@ b_img = np.asarray(photo("train_0082.jpg")); b_ds = cands["train_0082.jpg"]
 b_ev = ns["_rule_evidence"](b_img, b_ds, "bottle")
 TT_BOX = max((d for d in b_ds if d["label"] == TT_C), key=lambda d: d["score"])
 TT_ANOM = ns["box_anomaly"](b_ev["anomaly"], TT_BOX["box"], b_img.shape[1], b_img.shape[0])
-# idea 4: never tune on the test
-I4 = photo(N_GOOD).resize((420, 420), Image.LANCZOS)
-SETS4 = [("ปรับค่า", f"ชุดฝึก {len(FILES)} ภาพ", ORANGE), ("ตรวจ", f"ชุดหมุนและกลับด้าน {N_ROT} ภาพ", BLUE),
-         ("ตรวจ", "ตัวเลข fp16 แบบการ์ดจอ T4 ของ Colab", BLUE), ("ตรวจ", "cross-validation บนชุดฝึก", BLUE),
-         ("ด่านสุดท้าย", f"ชุดทดสอบเพิ่ม {N_VAR} ภาพ ไม่เคยใช้ปรับค่า", YELLOW)]
+# idea 4: the work loop, with a real sweep of one setting of the final script (export/story/sweep_dark.json,
+# made by offline_sim.py on round1/dino_viii: train F1 for each DARK_DELTA)
+SWEEP = json.load(open(EXP / "story" / "sweep_dark.json", encoding="utf-8"))
+N_SWEEPS = sum(1 for _ in csv.DictReader(open(EXP / "history_csv" / "all_sweeps.csv", encoding="utf-8-sig")))
+MONO = "C:/Windows/Fonts/consola.ttf"
+LOOP = ["เขียน def ใหม่", "กวาดค่า", "เลือกค่าที่ดีที่สุด", "ตรวจภาพหมุนและ fp16"]
 IDEAS = [("ideas", "1  เทียบชิ้นงานกับตัวเอง", "หมุนน็อต 90° แล้วลบกัน ส่วนที่ต่างคือจุดเสีย ไม่ต้องเทรนโมเดล"),
          ("ideas", "2  ตำหนิแต่ละแบบมีหลักฐานที่วัดได้", "OpenCV วัดหลักฐานของแต่ละแบบ แทนการเชื่อคะแนนอย่างเดียว"),
          ("ideas", "3  เกณฑ์สองชั้น", "กรอบที่คะแนนก้ำกึ่งจะเก็บไว้ เมื่อภาพตรงนั้นผิดปกติชัด"),
-         ("ideas", "4  ทดสอบกับภาพที่ไม่เคยใช้ปรับค่า", "ทุกการเปลี่ยนต้องไม่ทำให้ชุดไหนตก")]
+         ("ideas", "4  วงจรทำงาน", "เขียน def ใหม่ กวาดค่า แล้วเลือกค่าที่ดีที่สุด")]
 IDEA_LEN = 225
 
 
@@ -440,24 +441,51 @@ def scene_ideas(j):
             if q > 150:
                 d.text((W / 2, gy + 140), f"{TT_ANOM:.1f} ≥ {TT_AN:g} จึงเก็บกรอบนี้", font=fnt(40, True),
                        fill=GREEN + (int(255 * ease((q - 150) / 14)),), anchor="ma")
-    else:
-        ang = 90 * ease((q - 20) / 40) + 90 * ease((q - 90) / 40)
-        im = I4.rotate(-ang, resample=Image.BICUBIC, fillcolor=BG)
-        if q > 140:
-            im = im.transpose(Image.FLIP_LEFT_RIGHT) if (q // 30) % 2 else im
-        c.paste(im, (140, 330))
-        d = ImageDraw.Draw(c, "RGBA")
-        d.text((350, 780), "หมุน · กลับด้าน · เปลี่ยนแสง", font=fnt(32, True), fill=WHITE, anchor="ma")
-        for n, (tag, txt, col_) in enumerate(SETS4):
-            u = back((q - 15 - n * 16) / 14)
-            if u <= 0:
-                continue
-            x = 700 + 60 * (1 - min(1, u)); y = 290 + n * 118
-            d.line([(x, y + 96), (x + 1100, y + 96)], fill=(40, 46, 56), width=2)
-            d.text((x, y + 48), tag, font=fnt(34, True), fill=col_, anchor="lm")
-            text_fit(d, (x + 240, y + 48), txt, fnt(36), WHITE, 840, "lm", "ideas")
-        if q > 120:
-            d.text((700, 905), "ถ้าชุดไหนตก ไม่รับการเปลี่ยนนั้น", font=fnt(34, True), fill=YELLOW + (int(255 * ease((q - 120) / 14)),))
+    else:                                                 # the loop on the left, the sweep it runs on the right
+        cx, cy, RXl, RYl = 470, 610, 300, 220
+        step = min(3, int(q / 50))
+        for n, lab_ in enumerate(LOOP):
+            ang = math.radians(-90 + n * 90)
+            x, y = cx + RXl * math.cos(ang), cy + RYl * math.sin(ang)
+            on = n == step
+            col_ = YELLOW if on else (GREEN if n < step else MUTED)
+            d.rectangle([x - 150, y - 38, x + 150, y + 38], fill=BG, outline=col_, width=5 if on else 3)
+            text_fit(d, (x, y), lab_, fnt(26, on), WHITE if on else col_, 280, "mm", "loop")
+        for n in range(4):                                # arrows round the loop, drawn between the boxes
+            a0, a1 = math.radians(-90 + n * 90 + 24), math.radians(-90 + (n + 1) * 90 - 24)
+            pts = [(cx + RXl * math.cos(a0 + (a1 - a0) * t / 12), cy + RYl * math.sin(a0 + (a1 - a0) * t / 12)) for t in range(13)]
+            d.line(pts, fill=(70, 78, 90), width=4)
+            ex, ey = pts[-1]; dx, dy = ex - pts[-2][0], ey - pts[-2][1]; L = math.hypot(dx, dy) or 1
+            ux, uy = dx / L, dy / L
+            d.polygon([(ex + ux * 16, ey + uy * 16), (ex - uy * 10, ey + ux * 10), (ex + uy * 10, ey - ux * 10)], fill=(70, 78, 90))
+        d.text((cx, cy - 16), f"{N_SWEEPS} ครั้ง", font=fnt(40, True), fill=WHITE, anchor="mm")
+        d.text((cx, cy + 26), "ที่กวาดค่าทั้งโปรเจกต์", font=fnt(22), fill=MUTED, anchor="mm")
+        # right: the real sweep
+        gx0, gy0, gx1, gy1 = 1020, 380, 1820, 840
+        d.text((gx0, 290), f"def dark_map(image, delta)", font=ImageFont.truetype(MONO, 34), fill=YELLOW if step == 0 else MUTED)
+        vals_ = [r_["value"] for r_ in SWEEP["rows"]]; f1s = [r_["train"] for r_ in SWEEP["rows"]]
+        lo_, hi_ = min(f1s) - 0.01, max(f1s) + 0.005
+        px = lambda i: gx0 + 40 + (gx1 - gx0 - 80) * i / (len(vals_) - 1)
+        py = lambda f: gy1 - (gy1 - gy0) * (f - lo_) / (hi_ - lo_)
+        d.line([(gx0, gy1), (gx1, gy1)], fill=(60, 68, 80), width=2)
+        for g in (lo_ + 0.01, (lo_ + hi_) / 2, hi_ - 0.005):
+            d.text((gx0 - 12, py(g)), f"{g:.3f}", font=fnt(22), fill=MUTED, anchor="rm")
+        shown = len(vals_) if step >= 2 else max(0, min(len(vals_), int((q - 50) / 8))) if step == 1 else 0
+        for i in range(shown):
+            x, y = px(i), py(f1s[i])
+            d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=ORANGE)
+            d.text((x, gy1 + 16), f"{vals_[i]:g}", font=fnt(26), fill=WHITE, anchor="ma")
+            if i:
+                d.line([(px(i - 1), py(f1s[i - 1])), (x, y)], fill=ORANGE, width=4)
+        d.text(((gx0 + gx1) / 2, gy1 + 60), "DARK_DELTA (มืดกว่าเปลือกกี่หน่วย)", font=fnt(26), fill=MUTED, anchor="ma")
+        if step >= 2:
+            bi = max(range(len(f1s)), key=lambda i: (f1s[i], -abs(vals_[i] - SWEEP["current"])))
+            x, y = px(bi), py(f1s[bi]); r_ = 26 + 4 * math.sin(q / 4)
+            d.ellipse([x - r_, y - r_, x + r_, y + r_], outline=GREEN, width=5)
+            d.text((x, y - 44), f"เลือก {vals_[bi]:g} · F1 {f1s[bi]:.3f}", font=fnt(32, True), fill=GREEN, anchor="mb")
+        if step >= 3:
+            d.text((gx0 - 60, 960), f"ค่าที่เลือกต้องไม่ทำให้ชุดหมุน ({SWEEP['rot_at_best']:.3f}) และ fp16 ตก จึงรับเข้าเวอร์ชันใหม่",
+                   font=fnt(30), fill=WHITE)
     return c
 
 
