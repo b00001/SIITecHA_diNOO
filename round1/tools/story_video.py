@@ -442,8 +442,9 @@ def scene_ideas(j):
                 d.text((W / 2, gy + 140), f"{TT_ANOM:.1f} ≥ {TT_AN:g} จึงเก็บกรอบนี้", font=fnt(40, True),
                        fill=GREEN + (int(255 * ease((q - 150) / 14)),), anchor="ma")
     else:                                                 # the loop on the left, the sweep it runs on the right
-        cx, cy, RXl, RYl = 470, 610, 300, 220
-        step = min(3, int(q / 50))
+        # q runs 0..299 here (this idea is given 10 s): write the def, sweep, pick the best, check
+        step = 0 if q < 55 else 1 if q < 165 else 2 if q < 225 else 3
+        cx, cy, RXl, RYl = 470, 560, 300, 190
         for n, lab_ in enumerate(LOOP):
             ang = math.radians(-90 + n * 90)
             x, y = cx + RXl * math.cos(ang), cy + RYl * math.sin(ang)
@@ -460,32 +461,42 @@ def scene_ideas(j):
             d.polygon([(ex + ux * 16, ey + uy * 16), (ex - uy * 10, ey + ux * 10), (ex + uy * 10, ey - ux * 10)], fill=(70, 78, 90))
         d.text((cx, cy - 16), f"{N_SWEEPS} ครั้ง", font=fnt(40, True), fill=WHITE, anchor="mm")
         d.text((cx, cy + 26), "ที่กวาดค่าทั้งโปรเจกต์", font=fnt(22), fill=MUTED, anchor="mm")
-        # right: the real sweep
-        gx0, gy0, gx1, gy1 = 1020, 380, 1820, 840
-        d.text((gx0, 290), f"def dark_map(image, delta)", font=ImageFont.truetype(MONO, 34), fill=YELLOW if step == 0 else MUTED)
+        # right: the real sweep, labelled as an experiment
+        gx0, gy0, gx1, gy1 = 1020, 400, 1820, 740
+        d.text((gx0 - 60, 240), "def dark_map(image, delta)", font=ImageFont.truetype(MONO, 34), fill=YELLOW if step == 0 else MUTED)
         vals_ = [r_["value"] for r_ in SWEEP["rows"]]; f1s = [r_["train"] for r_ in SWEEP["rows"]]
         lo_, hi_ = min(f1s) - 0.01, max(f1s) + 0.005
         px = lambda i: gx0 + 40 + (gx1 - gx0 - 80) * i / (len(vals_) - 1)
         py = lambda f: gy1 - (gy1 - gy0) * (f - lo_) / (hi_ - lo_)
+
+        def tag(x, y, name, col_, text, u):
+            d.text((x, y), name, font=fnt(30, True), fill=col_ + (int(255 * u),))
+            d.text((x + d.textlength(name, font=fnt(30, True)) + 20, y + 2), text, font=fnt(28), fill=WHITE + (int(255 * u),))
+        if step >= 1:
+            tag(gx0 - 60, 310, "ตัวแปรตาม", ORANGE, "F1 บนชุดฝึก (ค่าที่วัด)", ease((q - 70) / 12))
+            tag(gx0 - 60, gy1 + 64, "ตัวแปรต้น", YELLOW, "DARK_DELTA (ค่าที่เปลี่ยน ทีละ 5)", ease((q - 58) / 12))
+            u_ = ease((q - 82) / 12)
+            d.rectangle([80, 880, 1840, 960], outline=BLUE + (int(255 * u_),), width=3)
+            tag(110, 900, "ตัวแปรควบคุม", BLUE, f"ภาพชุดฝึก {len(FILES)} ภาพชุดเดิม · กรอบ OWLv2 ชุดเดิม · ค่าอื่นในสคริปต์เท่าเดิมทุกค่า", u_)
         d.line([(gx0, gy1), (gx1, gy1)], fill=(60, 68, 80), width=2)
+        d.line([(gx0, gy0), (gx0, gy1)], fill=(60, 68, 80), width=2)
         for g in (lo_ + 0.01, (lo_ + hi_) / 2, hi_ - 0.005):
             d.text((gx0 - 12, py(g)), f"{g:.3f}", font=fnt(22), fill=MUTED, anchor="rm")
-        shown = len(vals_) if step >= 2 else max(0, min(len(vals_), int((q - 50) / 8))) if step == 1 else 0
+        shown = len(vals_) if step >= 2 else max(0, min(len(vals_), int((q - 95) / 10) + 1)) if step == 1 and q >= 95 else 0
         for i in range(shown):
             x, y = px(i), py(f1s[i])
             d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=ORANGE)
-            d.text((x, gy1 + 16), f"{vals_[i]:g}", font=fnt(26), fill=WHITE, anchor="ma")
+            d.text((x, gy1 + 14), f"{vals_[i]:g}", font=fnt(26), fill=YELLOW, anchor="ma")
             if i:
                 d.line([(px(i - 1), py(f1s[i - 1])), (x, y)], fill=ORANGE, width=4)
-        d.text(((gx0 + gx1) / 2, gy1 + 60), "DARK_DELTA (มืดกว่าเปลือกกี่หน่วย)", font=fnt(26), fill=MUTED, anchor="ma")
         if step >= 2:
             bi = max(range(len(f1s)), key=lambda i: (f1s[i], -abs(vals_[i] - SWEEP["current"])))
             x, y = px(bi), py(f1s[bi]); r_ = 26 + 4 * math.sin(q / 4)
             d.ellipse([x - r_, y - r_, x + r_, y + r_], outline=GREEN, width=5)
-            d.text((x, y - 44), f"เลือก {vals_[bi]:g} · F1 {f1s[bi]:.3f}", font=fnt(32, True), fill=GREEN, anchor="mb")
+            d.text((x, y - 40), f"เลือก {vals_[bi]:g} · F1 {f1s[bi]:.3f}", font=fnt(32, True), fill=GREEN, anchor="mb")
         if step >= 3:
-            d.text((gx0 - 60, 960), f"ค่าที่เลือกต้องไม่ทำให้ชุดหมุน ({SWEEP['rot_at_best']:.3f}) และ fp16 ตก จึงรับเข้าเวอร์ชันใหม่",
-                   font=fnt(30), fill=WHITE)
+            d.text((W / 2, 1000), f"แล้วตรวจว่าค่าที่เลือกไม่ทำให้ชุดหมุน ({SWEEP['rot_at_best']:.3f}) และ fp16 ตก จึงรับเข้าเวอร์ชันใหม่",
+                   font=fnt(32, True), fill=WHITE + (int(255 * ease((q - 225) / 12)),), anchor="ma")
     return c
 
 
@@ -601,13 +612,18 @@ def framed(content):
     return c
 
 
+def ideas_timed(j):
+    """Ideas 1 to 3 play at 6 s each (written for 225 frames), idea 4 gets 10 s at its own pace."""
+    return scene_ideas(int(j * IDEA_LEN / 180)) if j < 540 else scene_ideas(3 * IDEA_LEN + min(299, j - 540))
+
+
 def warp(fn, made_for, n):
     """Play a scene written for made_for frames in n frames (faster, same animation)."""
     return lambda j: fn(min(made_for - 1, int(j * made_for / n)))
 
 
 SCENES = [("opening", 420, Video(EXP / "flash_fade_tf.mp4")), ("data", 420, warp(scene_data, 480, 420)),
-          ("ideas", 720, warp(scene_ideas, 900, 720)), ("f1", 540, warp(scene_f1, 660, 540)),
+          ("ideas", 840, ideas_timed), ("f1", 420, warp(scene_f1, 660, 420)),
           ("hazelnut", 1200, Video(EXP / "story" / "s5b_hazelnut.mp4")), ("nut", 1200, Video(EXP / "story" / "s5c_nut.mp4")),
           ("next", 600, scene_next), ("close", 300, warp(scene_close, 360, 300))]
 TOTAL = sum(n for _, n, _ in SCENES)
