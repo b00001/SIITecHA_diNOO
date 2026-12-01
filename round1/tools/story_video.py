@@ -27,12 +27,17 @@ CLASSES = {"bottle": ["broken_large", "broken_small", "contamination"], "hazelnu
            "metal_nut": ["bent", "color", "flip", "scratch"]}
 
 
-def ease(t):
+def ease_s(t):
     t = max(0.0, min(1.0, t)); return 0.5 - 0.5 * math.cos(math.pi * t)
 
 
-def back(t):                                              # ease out with a small overshoot, for things that pop in
-    t = max(0.0, min(1.0, t)); c = 1.7; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
+def ease(t):
+    """Things on screen appear at their final state (the pitch is fast); ease_s is kept for camera moves and the end fade."""
+    return 1.0 if t > 0 else 0.0
+
+
+def back(t):                                              # pop-ins appear at once too
+    return ease(t)
 
 
 def iou(a, b):
@@ -195,13 +200,13 @@ def scene_data(j):
     x_lab = 90
     for r_, (p, items) in enumerate(EXAMPLES.items()):
         y0 = 232 + r_ * (TS + 64)
-        ru = ease((j - 20 - r_ * 50) / 20)
+        ru = 1.0
         if ru <= 0:
             continue
         d.text((x_lab - 30 * (1 - ru), y0 + TS / 2 - 30), PART[p], font=fnt(52, True), fill=WHITE + (int(255 * ru),))
         d.text((x_lab - 30 * (1 - ru), y0 + TS / 2 + 34), f"{len(items)} แบบ", font=fnt(28), fill=MUTED + (int(255 * ru),))
         for k, (cls, f) in enumerate(items):
-            u = ease((j - 30 - r_ * 50 - k * 9) / 18)
+            u = 1.0
             if u <= 0:
                 continue
             x0 = 400 + k * (TS + TG) + int(120 * (1 - u))
@@ -211,7 +216,7 @@ def scene_data(j):
             sk = TS / labels[f]["width"]
             for b in labels[f]["boxes"]:
                 draw_box_partial(d, [x0 + b["box"][0] * sk, y0 + b["box"][1] * sk, x0 + b["box"][2] * sk, y0 + b["box"][3] * sk],
-                                 GREEN, 4, ease((j - 50 - r_ * 50 - k * 9) / 20))
+                                 GREEN, 4, 1.0)
             text_fit(d, (x0 + TS / 2, y0 + TS + 10), TH[cls], fnt(28, True), WHITE + (int(255 * u),), TS + TG, "ma", "data")
     if j > 350:                                           # the smallest defect: the one a person misses
         c = Image.blend(c, Image.new("RGB", (W, H), BG), 0.45 * ease((j - 350) / 20)); d = ImageDraw.Draw(c, "RGBA")
@@ -380,7 +385,7 @@ def scene_ideas(j):
         caps = ["ภาพ", "ตัวเองที่หมุน 90°", "ส่วนที่ไม่เหมือนกัน = ผิดปกติ"]
         x0 = (W - (3 * IP + 2 * 120)) / 2
         for n, (im, cap) in enumerate(zip(I1, caps)):
-            u = ease((q - 10 - n * 30) / 16)
+            u = 1.0
             if u <= 0:
                 continue
             x = x0 + n * (IP + 120); y = 300
@@ -388,13 +393,13 @@ def scene_ideas(j):
             d = ImageDraw.Draw(c, "RGBA")
             d.text((x + IP / 2, y + IP + 24), cap, font=fnt(36, True), fill=WHITE + (int(255 * u),), anchor="ma")
             if n:
-                arrow(d, x - 100, y + IP / 2, x - 30, YELLOW, ease((q - n * 30) / 12))
+                arrow(d, x - 100, y + IP / 2, x - 30, YELLOW, 1.0)
         if q > 120:
             d.text((W / 2, 900), "ขวดใช้หลักเดียวกัน โดยเทียบแต่ละวงของขวดกับตัวเองรอบวง", font=fnt(34), fill=YELLOW + (int(255 * ease((q - 120) / 15)),), anchor="ma")
     elif k == 1:
         x0 = (W - (4 * SP_ + 3 * 50)) / 2
         for n, ((lab_, cap_, *_), (base_, over_)) in enumerate(zip(SIG, SIG_IM)):
-            u = ease((q - 8 - n * 18) / 14)
+            u = 1.0
             if u <= 0:
                 continue
             x = x0 + n * (SP_ + 50); y = 320
@@ -411,7 +416,7 @@ def scene_ideas(j):
         px = lambda v: ax0 + (ax1 - ax0) * v / vmax
         zones = [(0, TT_LO, RED, "ตัดทิ้ง"), (TT_LO, TT_T, YELLOW, "ก้ำกึ่ง"), (TT_T, vmax, GREEN, "เก็บ")]
         for n, (a_, b_, col_, txt_) in enumerate(zones):
-            u = ease((q - 10 - n * 14) / 14)
+            u = 1.0
             if u <= 0:
                 continue
             d.rectangle([px(a_), ay - 40, px(a_) + (px(b_) - px(a_)) * u, ay + 40], fill=col_ + (90,))
@@ -526,9 +531,9 @@ def scene_next(j):
     k = min(2, j // NEXT_LEN); q = j - k * NEXT_LEN
     if k == 0:
         headline(d, q, "next", "ใช้งานต่อ 1  ต่อท้ายกล้องบนสายการผลิต", "my_filter ไม่ใช้ GPU และไม่ต้องเทรน")
-        box_flow(d, 150, 380, ["กล้อง", "OWLv2", "my_filter", "ผ่าน / คัดออก"], q / 60, hi=2)
-        if q > 70:
-            u = ease((q - 70) / 14)
+        box_flow(d, 150, 380, ["กล้อง", "OWLv2", "my_filter", "ผ่าน / คัดออก"], 2.0, hi=2)
+        if True:
+            u = 1.0
             d.text((150, 640), f"{MS_MEDIAN} ms", font=fnt(130, True), fill=YELLOW + (int(255 * u),))
             d.text((150, 800), f"ต่อภาพ (ค่ากลาง) บน CPU โน้ตบุ๊ก {CPU} · 90% ของภาพเสร็จภายใน {MS_P90} ms",
                    font=fnt(34), fill=WHITE + (int(255 * u),))
@@ -536,7 +541,7 @@ def scene_next(j):
         headline(d, q, "next", "ใช้งานต่อ 2  ชิ้นงานใหม่ไม่ต้องเทรนโมเดล", "เขียนหลักฐานของชิ้นงานนั้นด้วย OpenCV แล้วปรับเกณฑ์บนภาพตัวอย่าง")
         ts_ = 300
         for n, p_ in enumerate(["bottle", "hazelnut", "metal_nut"]):
-            u = ease((q - 10 - n * 8) / 12)
+            u = 1.0
             if u <= 0:
                 continue
             f_ = next(f for f in FILES if labels[f]["category"] == p_ and not labels[f]["boxes"])
@@ -544,14 +549,13 @@ def scene_next(j):
             c.paste(Image.blend(Image.new("RGB", (ts_, ts_), BG), thumb(f_, ts_), u), (x, 330))
             d = ImageDraw.Draw(c, "RGBA")
             d.text((x + ts_ / 2, 330 + ts_ + 20), f"{PART[p_]} {N_PART[p_]} ภาพ", font=fnt(34, True), fill=WHITE + (int(255 * u),), anchor="ma")
-        if q > 50:
-            u = ease((q - 50) / 12)
+        if True:
+            u = 1.0
             x = 150 + 3 * (ts_ + 60)
             dashed(d, [x, 330, x + ts_, 330 + ts_], YELLOW + (int(255 * u),), 4, 18)
             d.text((x + ts_ / 2, 330 + ts_ / 2), "ชิ้นงานใหม่", font=fnt(40, True), fill=YELLOW + (int(255 * u),), anchor="mm")
             d.text((x + ts_ / 2, 330 + ts_ + 20), "ภาพตัวอย่างหลักสิบ", font=fnt(34, True), fill=YELLOW + (int(255 * u),), anchor="ma")
-        if q > 90:
-            d.text((150, 820), "ชุดฝึกของเราใช้ 49 ถึง 74 ภาพต่อชิ้นงาน", font=fnt(38), fill=WHITE + (int(255 * ease((q - 90) / 12)),))
+        d.text((150, 820), "ชุดฝึกของเราใช้ 49 ถึง 74 ภาพต่อชิ้นงาน", font=fnt(38), fill=WHITE)
     else:
         headline(d, q, "next", "ใช้งานต่อ 3  ทุกกรอบบอกเหตุผลได้", "คนคุมสายการผลิตเห็นว่าทำไมเก็บ ทำไมตัด")
         bx = photo("train_0082.jpg").resize((560, 560), Image.LANCZOS)
@@ -562,7 +566,7 @@ def scene_next(j):
         lines = [(f"ปากบิ่นเล็ก คะแนน {TT_BOX['score']:.3f}", WHITE), (f"ต่ำกว่าเกณฑ์ปกติ {TT_T:.3f}", MUTED),
                  (f"ผิดปกติ {TT_ANOM:.1f} ≥ {TT_AN:g}", MUTED), ("ขนาดและตำแหน่งตรงกับปากบิ่น", MUTED), ("เก็บ", GREEN)]
         for n, (ln, col_) in enumerate(lines):
-            u = ease((q - 15 - n * 14) / 10)
+            u = 1.0
             if u > 0:
                 d.text((800 + 30 * (1 - u), 330 + n * 100), ln, font=fnt(48 if n in (0, 4) else 40, n in (0, 4)), fill=col_ + (int(255 * u),))
     return c
@@ -574,12 +578,12 @@ MCOL, MROW, mosaic_side = 18, 11, 106
 
 def scene_close(j):
     c = Image.new("RGB", (W, H), BG)
-    z = 1.0 + 0.06 * ease(j / 360)
+    z = 1.0 + 0.06 * ease_s(j / 360)
     tw = int(mosaic_side * z)
     ox = W / 2 - MCOL * (tw + 2) / 2
     for n in range(MCOL * MROW):                          # every training picture (repeating), with the final result
         f = order[n % len(order)]
-        x, y = ox + (n % MCOL) * (tw + 2), -20 + (n // MCOL) * (tw + 2) - 30 * ease(j / 360)
+        x, y = ox + (n % MCOL) * (tw + 2), -20 + (n // MCOL) * (tw + 2) - 30 * ease_s(j / 360)
         if -tw < y < H:
             c.paste(thumb(f, tw, GREEN if right[f] else RED), (int(x), int(y)))
     c = Image.blend(c, Image.new("RGB", (W, H), BG), 0.74)
@@ -593,7 +597,7 @@ def scene_close(j):
     u3 = ease((j - 150) / 25)
     d.text((W / 2, H / 2 + 260), "ขอบคุณครับ", font=fnt(56, True), fill=GREEN + (int(255 * u3),), anchor="mm")
     if j > 330:
-        c = Image.blend(c, Image.new("RGB", (W, H), BG), ease((j - 330) / 30))
+        c = Image.blend(c, Image.new("RGB", (W, H), BG), ease_s((j - 330) / 30))
     return c
 
 

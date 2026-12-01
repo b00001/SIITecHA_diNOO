@@ -16,6 +16,7 @@ import functools
 fnt = functools.lru_cache(None)(lambda s, b=False: ImageFont.truetype(FONT_B if b else FONT, s))
 BG, PANEL, INK, MUTED = (246, 247, 249), (232, 235, 240), (24, 30, 38), (98, 108, 122)      # light theme
 ORANGE, GREEN, RED, GREY, BLUE = (222, 110, 20), (18, 150, 92), (214, 48, 48), (120, 128, 140), (60, 110, 220)
+YELLOW = (255, 200, 40)                                  # the traced line on the picture
 
 ns = {"np": np, "cv2": cv2}
 exec(compile(open(os.path.join(FOLDER, "script.py"), encoding="utf-8").read(), "<script>", "exec"), ns)
@@ -206,8 +207,12 @@ def wrap(text, font, width, d):
     return lines + [cur]
 
 
-def ease(t):
+def ease_s(t):
     t = max(0.0, min(1.0, t)); return 0.5 - 0.5 * math.cos(math.pi * t)
+
+
+# the short cut is shown for a few seconds per step, so nothing fades or grows in: it is there or not
+ease = (lambda t: 1.0 if t > 0 else 0.0) if SHORT else ease_s
 
 
 SCENES = [("intro", 4), ("cands", 6), ("evidence", 10), ("check", 18), ("later", 14), ("result", 8)]
@@ -215,6 +220,11 @@ if SHORT:
     SCENES = [("cands", 2.5), ("evidence", 4), ("check", 7), ("later", 4.5), ("result", 4)]
     _k = float(os.environ.get("EXPLAIN_SECS", 22)) / 22                  # stretch the short cut to EXPLAIN_SECS seconds
     SCENES = [(n_, sec * _k) for n_, sec in SCENES]
+    _later = os.environ.get("EXPLAIN_LATER")                              # seconds for the later steps, the rest scaled
+    if _later:
+        rest = sum(sec for n_, sec in SCENES if n_ != "later")
+        _tot = sum(sec for _, sec in SCENES)
+        SCENES = [(n_, float(_later) if n_ == "later" else sec * (_tot - float(_later)) / rest) for n_, sec in SCENES]
 starts, t = {}, 0
 for name, sec in SCENES:
     starts[name] = (t, t + int(sec * FPS)); t += int(sec * FPS)
@@ -315,6 +325,49 @@ overflow = []
 EV_SHORT = {"p4": "ตัวพิมพ์", "s7": "รูตัดแตก", "s71": "เส้นผม", "s8": "ส่งคืน", "b_sh": "ไหล่ขวด", "b_arb": "ทับกัน",
             "b_amb": "วงส้ม", "b_fb": "กู้กรอบ", "b_y": "ยอมให้", "n_cont": "กรอบแม่", "n_stain": "คราบหมึก",
             "n_bent": "ขางอ", "n_line": "แนวเดียวกัน", "n_ext": "ขายื่น"}
+EV_WEIGHT = {"n_line": 5, "s71": 3}
+PAIR = None
+if part == "metal_nut" and "n_line" in STAGE and STAGE["n_line"][0] != STAGE["n_line"][1] and not STAGE["n_line"][0]:
+    # replay _rule_scratch_pair step by step to get the parent box, the two children, the line and its support
+    _cs = sorted((d for d in ds if d["label"] == "metal_nut_scratch"), key=lambda d: -d["score"])
+    _area = lambda b: max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+
+    def _contain(p_, c_):
+        iw = min(p_[2], c_[2]) - max(p_[0], c_[0]); ih = min(p_[3], c_[3]) - max(p_[1], c_[1]); ca = _area(c_)
+        return (iw * ih / ca) if (iw > 0 and ih > 0 and ca > 0) else 0.0
+    _am = ev["anomaly"] if ev["anomaly"] is not None else ns["cached"](ns["_anomaly256"], img, "metal_nut", ns["ANOM_MASK_R"]["metal_nut"])
+    _s, _m, _E = ns["cached"](ns["_band_map"], img, 512)
+    for _p in _cs:
+        if PAIR or _p["score"] < ns["LINE_PAIR_CONT_LO"]:
+            break
+        if _area(_p["box"]) / (w * h) < ns["CONT_AREA"] or not ns["_rule_plausible"](_p, ev, w, h):
+            continue
+        _pa = ns["box_anomaly"](_am, _p["box"], w, h)
+        if _pa < ns["LINE_PAIR_CONT_ANOM"]:
+            continue
+        _kids = [c_ for c_ in _cs if c_["score"] >= ns["LINE_PAIR_LO"] and _area(c_["box"]) < ns["CONT_CHILD_AREA"] * _area(_p["box"])
+                 and _contain(_p["box"], c_["box"]) >= ns["CONT_CONTAIN"] and ns["_rule_plausible"](c_, ev, w, h)
+                 and ns["box_anomaly"](_am, c_["box"], w, h) >= _pa]
+        for i_ in range(len(_kids)):
+            for j_ in range(i_ + 1, len(_kids)):
+                c1, c2 = _kids[i_], _kids[j_]
+                if PAIR or ns["iou"](c1["box"], c2["box"]) >= ns["CONT_DISJOINT_IOU"]:
+                    continue
+                for seed, other in ((c1, c2), (c2, c1)):
+                    ln = ns["band_line"](_E, _m, seed["box"], _s, ns["LINE_BAND_T"], ns["LINE_MIN_PX"])
+                    if ln is None:
+                        continue
+                    if ns["LINE_REFINE"]:
+                        ln = ns["band_refine"](_E, _m, ln, ns["LINE_BAND_T"], ns["LINE_REFINE"])
+                    s1 = ns["line_support"](_E, _m, ln, seed["box"], _s, ns["LINE_BAND_T"])
+                    s2 = ns["line_support"](_E, _m, ln, other["box"], _s, ns["LINE_BAND_T"])
+                    if s1 is not None and s2 is not None and s1 >= ns["LINE_PAIR_SUP"] and s2 >= ns["LINE_PAIR_SUP"]:
+                        PAIR = {"parent": _p, "kids": _kids, "seed": seed, "other": other, "line": ln, "s": _s,
+                                "s1": s1, "s2": s2, "band": (_E > ns["LINE_BAND_T"]) & _m}
+                        break
+    if PAIR:
+        EVENTS = [(k_, ("ขั้น 7.5  ไม่เหลือกรอบหลังขั้น 3 จึงหารอยขีดคู่ที่อยู่ในกรอบแม่เดียวกันและเรียงแนวเดียวกัน" if k_ == "n_line" else t_))
+                  for k_, t_ in EVENTS]
 EV_COUNT = {k_: len(v[1]) for k_, v in STAGE.items()}
 EV_COUNT.update({"s8": len(out)})
 if SHORT:                                                 # only the rules that changed something, then step 8
@@ -324,7 +377,9 @@ if SHORT:                                                 # only the rules that 
     if quiet:                                             # the rules that changed nothing, named in one line
         EVENTS = [("skip", "กฎที่เหลือ (" + ", ".join(quiet) + ") ไม่เปลี่ยนกรอบไหน")] + kept_ev
         EV_SHORT["skip"] = "กฎอื่น"
-        EV_COUNT["skip"] = len(flat(after7)) if part == "hazelnut" else len(flat(final_by))
+        first_stage = next((e[0] for e in kept_ev if e[0] in STAGE), None)
+        EV_COUNT["skip"] = (len(flat(after7)) if part == "hazelnut"
+                            else len(STAGE[first_stage][0]) if first_stage else len(flat(final_by)))
     else:
         EVENTS = kept_ev
 if part == "hazelnut":
@@ -690,8 +745,11 @@ for fr in range(TOTAL):
             note_y(y, scene, zy - 10)
     elif scene == "later":
         n_ev = len(EVENTS)
-        act = min(n_ev - 1, int(t * n_ev))
-        ef = sf - act * (a1 - a0) / n_ev                         # frame inside the current event
+        wts = [EV_WEIGHT.get(e[0], 1) for e in EVENTS]       # a traced rule gets more time than a one-line one
+        bounds = [sum(wts[:i]) / sum(wts) * (a1 - a0) for i in range(n_ev + 1)]
+        act = max(i for i in range(n_ev) if bounds[i] <= sf)
+        ef = sf - bounds[act]                                    # frame inside the current event
+        ev_len = bounds[act + 1] - bounds[act]
         key = EVENTS[act][0]
         pic = dim_pic.copy()
         if key == "s71" and hair and hair["mask"] is not None:   # the traced hairline cracks spread out from the hole
@@ -702,7 +760,7 @@ for fr in range(TOTAL):
                 x1_, y1_, x2_, y2_ = [int(round(v * k)) for v in b_ext]
                 keep[max(0, y1_):y2_, max(0, x1_):x2_] = 1
             m = m * keep
-            grow = ease(ef / 30)
+            grow = ease_s(ef / 30)
             if spot_list:
                 cxs, cys = spot_list[0][0] * k, spot_list[0][1] * k
                 yy, xx = np.mgrid[:pic.height, :pic.width]
@@ -731,6 +789,55 @@ for fr in range(TOTAL):
                 if ef > 55:
                     b = box_xy(dd["box"]); d.rectangle(b, outline=GREEN, width=5)
                     pulse_ring(d, b, ((ef - 55) % 20) / 20, GREEN)
+        elif key == "n_line" and PAIR:                       # the scratch-pair trace, phase by phase
+            ph = ef / max(1.0, ev_len)
+            sp_ = PAIR["s"]; mu, nv, wd, _ = PAIR["line"]
+            if ph >= 0.2:                                        # the smooth band (the scratch) found by the band map
+                bm = cv2.resize(PAIR["band"].astype(np.uint8) * 255, (pic.width, pic.height), interpolation=cv2.INTER_NEAREST)
+                layer = Image.new("RGBA", pic.size, (90, 200, 255, 0))
+                layer.putalpha(Image.fromarray((bm * 0.55).astype(np.uint8)))
+                c.paste(layer, (PX, PY), layer)
+                d = ImageDraw.Draw(c, "RGBA")
+            dashed(d, box_xy(PAIR["parent"]["box"]), ORANGE, 4)
+            for kd in PAIR["kids"]:
+                d.rectangle(box_xy(kd["box"]), outline=(200, 205, 214, 200), width=2)
+            sb = box_xy(PAIR["seed"]["box"]); ob = box_xy(PAIR["other"]["box"])
+            if ph >= 0.2:
+                d.rectangle(sb, outline=GREEN, width=5)
+            if ph >= 0.4:                                        # the PCA line of the band, drawn out from the first box
+                dv = np.array([-nv[1], nv[0]])
+                c0 = np.array([mu[0], mu[1]])
+                grow = ease_s((ph - 0.4) / 0.3) * 600
+                pts = []
+                for sign in (-1, 1):
+                    for side in (-1, 1):
+                        q_ = c0 + sign * grow * dv + side * wd / 2 * nv
+                        pts.append((PX + q_[0] / sp_ * k, PY + q_[1] / sp_ * k))
+                strip = [(x_ - PX, y_ - PY) for x_, y_ in (pts[0], pts[1], pts[3], pts[2])]
+                a_ = c0 - grow * dv; b_ = c0 + grow * dv
+                lay = Image.new("RGBA", pic.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(lay)
+                ld.polygon(strip, fill=YELLOW + (70,), outline=YELLOW)
+                ld.line([(a_[0] / sp_ * k, a_[1] / sp_ * k), (b_[0] / sp_ * k, b_[1] / sp_ * k)], fill=YELLOW, width=3)
+                c.paste(lay, (PX, PY), lay)
+                d = ImageDraw.Draw(c, "RGBA")
+            if ph >= 0.72:
+                d.rectangle(ob, outline=GREEN, width=5)
+                pulse_ring(d, ob, ((ef % 18) / 18), GREEN)
+            # sub-steps in the panel, each with the number the rule used
+            sub = [(0.0, f"กรอบแม่ คะแนน {PAIR['parent']['score']:.3f} ครอบกรอบรอยขีดย่อย {len(PAIR['kids'])} กรอบ"),
+                   (0.2, f"หาแถบเรียบ (รอยขีด) ในกรอบย่อย {PAIR['seed']['score']:.3f}: แถบเรียบ {PAIR['s1']:.2f} ของแนว"),
+                   (0.4, "ลากแนวเส้นของแถบด้วย PCA ออกไปทั้งสองทาง"),
+                   (0.72, f"แนวเส้นตกกรอบย่อย {PAIR['other']['score']:.3f}: แถบเรียบ {PAIR['s2']:.2f} ≥ {ns['LINE_PAIR_SUP']:.2f}"),
+                   (0.86, "รับกรอบรอยขีดทั้งคู่")]
+            sy = PY + 240
+            for t0_, txt in sub:
+                if ph >= t0_:
+                    on_ = t0_ == max(t_ for t_, _ in sub if ph >= t_)
+                    col_ = GREEN if t0_ == 0.86 else (INK if on_ else MUTED)
+                    for ln_ in wrap(txt, fnt(25, on_), RW - 60, d):
+                        d.text((RX + 44, sy), ln_, font=fnt(25, on_), fill=col_); sy += 34
+                    sy += 8
+            note_y(sy, scene, PY + PIC - 200)
         elif key in STAGE:
             before, after = STAGE[key]
             if key == "b_amb" and amber_ring:                    # the amber glass ring, its missing arc in red
@@ -799,31 +906,31 @@ for fr in range(TOTAL):
             b = box_xy(kept_box)
             d.rectangle(b, outline=ORANGE, width=5)
             pulse_ring(d, b, (sf % 24) / 24, ORANGE)
-        iou_now = iou_ans * ease((sf - 30) / 30)
+        iou_now = iou_ans if SHORT else iou_ans * ease((sf - 30) / 30)
         head = f"ส่งคืน {len(out)} กรอบ: " + ", ".join(f"{TH.get(short(o['label']), short(o['label']))} {o['score']:.3f}" for o in out)
         d.text((RX + 6, PY + 18), head, font=fnt(32, True), fill=INK)
         d.text((RX + 6, PY + 76), "ส้ม = กรอบที่ my_filter ส่งคืน", font=fnt(27), fill=ORANGE)
         d.text((RX + 6, PY + 116), "เส้นประเขียว = เฉลย", font=fnt(27), fill=GREEN)
         ok_iou = iou_ans >= 0.3
-        d.text((RX + 6, PY + 176), f"IoU {iou_now:.2f}", font=fnt(64, True), fill=(GREEN if ok_iou else RED) if sf > 60 else INK)
-        mark_partial(d, RX + 280, PY + 190, ok_iou, 56, GREEN if ok_iou else RED, ease((sf - 60) / 18))
+        d.text((RX + 6, PY + 176), f"IoU {iou_now:.2f}", font=fnt(64, True), fill=(GREEN if ok_iou else RED) if (SHORT or sf > 60) else INK)
+        mark_partial(d, RX + 280, PY + 190, ok_iou, 56, GREEN if ok_iou else RED, 1.0 if SHORT else ease((sf - 60) / 18))
         d.text((RX + 6, PY + 266), "≥ 0.3 = นับว่าถูก", font=fnt(26), fill=MUTED)
         g_bot = pipeline(d, scene, sf)
         # IoU as a picture: the overlap of the two boxes over the area they cover together
         if kept_box and answer:
             A = max(answer, key=lambda a: ns["iou"](kept_box, a["box"]))["box"]; B = kept_box
             ux0, uy0, ux1, uy1 = min(A[0], B[0]), min(A[1], B[1]), max(A[2], B[2]), max(A[3], B[3])
-            bw_, bh_ = 380, 230; ox_, oy_ = RX + RW - bw_ - 30, PY + 40
+            bw_, bh_ = 380, 200; ox_, oy_ = RX + RW - bw_ - 30, PY + 78
             sc_ = min(bw_ / (ux1 - ux0), bh_ / (uy1 - uy0))
             ox_ += (bw_ - (ux1 - ux0) * sc_) / 2
             mp = lambda bb: [ox_ + (bb[0] - ux0) * sc_, oy_ + (bb[1] - uy0) * sc_, ox_ + (bb[2] - ux0) * sc_, oy_ + (bb[3] - uy0) * sc_]
-            ua = ease((sf - 20) / 20)
+            ua = 1.0 if SHORT else ease((sf - 20) / 20)
             if ua > 0:
                 pa, pb = mp(A), mp(B)
                 d.rectangle(pa, fill=GREEN + (int(50 * ua),)); d.rectangle(pb, fill=ORANGE + (int(50 * ua),))
                 ix = [max(pa[0], pb[0]), max(pa[1], pb[1]), min(pa[2], pb[2]), min(pa[3], pb[3])]
                 if ix[2] > ix[0] and ix[3] > ix[1]:
-                    d.rectangle(ix, fill=(120, 110, 30, int(150 * ease((sf - 40) / 15))))
+                    d.rectangle(ix, fill=(120, 110, 30, int(150 * (1.0 if SHORT else ease((sf - 40) / 15)))))
                 dashed(d, pa, GREEN, 4); d.rectangle(pb, outline=ORANGE, width=4)
                 d.text((RX + RW - 30 - bw_ / 2, oy_ + bh_ + 14), "พื้นที่ทับกัน ÷ พื้นที่รวมของสองกรอบ", font=fnt(22), fill=INK + (int(255 * ua),), anchor="ma")
         # funnel: how many boxes survive each part of the filter
@@ -833,7 +940,7 @@ for fr in range(TOTAL):
         d.text((RX + 6, fy_), "จำนวนกรอบที่เหลือ", font=fnt(24, True), fill=INK)
         fy_ += 40; fh_ = min(80, (g_bot - fy_) / len(steps_))
         for q, (lbl, cnt, colq) in enumerate(steps_):
-            uq = ease((sf - 70 - q * 12) / 14)
+            uq = 1.0 if SHORT else ease((sf - 70 - q * 12) / 14)
             if uq <= 0:
                 continue
             bw = (RW - 380) * max(0.03, cnt / max(1, len(ds))) * uq
