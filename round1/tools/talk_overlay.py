@@ -252,6 +252,23 @@ def overlay(t):
     return lay
 
 
+def ease_out(x):
+    x = max(0.0, min(1.0, x)); return 1 - (1 - x) ** 3
+
+
+def back_out(x):
+    """0 to 1 with a small overshoot past 1, for things that bounce in."""
+    x = max(0.0, min(1.0, x)); c1 = 1.70158; c3 = c1 + 1
+    return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
+
+
+def view_of(name):
+    return hp_im if name == "flip" else (dim if name in ("rule", "band", "line", "sup", "both") else photo)
+
+
+SLIDE = 0.28                                              # seconds for one picture to push the other out
+
+
 def draw_beat(lay, t, name, t0):
     global CHROME
     tag, acc, head, sub, big, big_lab, gauge = BEATS[name]
@@ -272,21 +289,44 @@ def draw_beat(lay, t, name, t0):
         tf = fnt(tf.size - 1, True)
     d.text(((WIN[0] + WIN[2]) / 2 + 30, WIN[1] + 18 + lift), title, font=tf, fill=(225, 228, 233, int(255 * win_u)), anchor="mm")
     # ---- the picture, in the view this beat needs
-    view = hp_im if name == "flip" else (dim if name in ("rule", "band", "line", "sup", "both") else photo)
-    pic = view.convert("RGBA")
+    view = view_of(name)
+    names = [n_ for n_, _ in SEQ]
+    i_ = names.index(name)
+    prev = view_of(names[i_ - 1]) if i_ > 0 and names[i_ - 1] in BEATS else None
+    sliding = prev is not None and prev is not view and t - t0 < SLIDE
+    if sliding:                                           # the new view pushes the old one out to the left
+        e = ease_out((t - t0) / SLIDE)
+        pic = Image.new("RGBA", (PS, PS), (0, 0, 0, 255))
+        pic.paste(prev.convert("RGBA"), (int(-PS * e), 0))
+        pic.paste(view.convert("RGBA"), (int(PS * (1 - e)), 0))
+    else:
+        pic = view.convert("RGBA")
     if win_u < 1:
         pic.putalpha(int(255 * win_u))
     lay.alpha_composite(pic, (LC[0], LC[1] + lift))
     d = ImageDraw.Draw(lay, "RGBA")
+    if not sliding:
+        d = draw_marks(lay, d, t, name, t0)
+    footer(lay, d, t, name, t0, lift, acc_b, big, big_lab, gauge)
+
+
+def draw_marks(lay, d, t, name, t0):
     if name in ("iou", "both"):
         for a in answer:
             dashed(d, sx(a["box"]), GREEN, 3)
         for o in out:
             d.rectangle(sx(o["box"]), outline=ORANGE if name == "iou" else GREEN, width=4)
-    if name == "owl":                                         # the 40 boxes, all in within 0.6 s
+    if name == "owl":                                         # the 40 boxes bounce in one after another
         for n, dd in enumerate(sorted(ds, key=lambda d: -d["score"])):
-            if t >= t0 + n * 0.015:
-                d.rectangle(sx(dd["box"]), outline=(255, 255, 255, 190), width=1)
+            pq = (t - owl_at(n)) / 0.18
+            if pq <= 0:
+                continue
+            sc = 0.25 + 0.75 * back_out(pq)
+            x1, y1, x2, y2 = sx(dd["box"]); cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+            hw, hh = (x2 - x1) / 2 * sc, (y2 - y1) / 2 * sc
+            flash = pq < 1
+            d.rectangle([cx - hw, cy - hh, cx + hw, cy + hh], outline=(YELLOW if flash else (255, 255, 255)) + (int(230 * min(1, pq * 2)),),
+                        width=2 if flash else 1)
     if name == "scr":
         d.rectangle(sx(top_scr["box"]), outline=RED, width=4)
     if name == "none" and t - t0 < 1.0:
@@ -316,27 +356,57 @@ def draw_beat(lay, t, name, t0):
         if (name == "line" and t - t0 > 1.0) or name in ("sup", "both"):
             for kd in (PAIR["seed"], PAIR["other"]):
                 d.rectangle(sx(kd["box"]), outline=GREEN, width=4)
-    # ---- footer: the key number, its label and, when there is one, the gauge against the threshold
+    return d
+
+
+def owl_at(n):
+    """When the n-th OWLv2 box appears in the AI-scan beat."""
+    return B["owl"] + 0.15 + n * 0.03
+
+
+def footer(lay, d, t, name, t0, lift, acc_b, big, big_lab, gauge):
+    """The key number (counting up), its label and, when there is one, a gauge that fills against the threshold."""
     u = min(1.0, (t - t0) * FPS / 3)
     if u <= 0:
         return
     al = int(255 * u)
     fy = LC[1] + PS + lift
     fx = LC[0] + 14
-    d.text((fx, fy + 30), big, font=fnt(34, True), fill=acc_b + (al,), anchor="lm")
+    q = ease_out((t - t0 - 0.05) / 0.6)
+    shown = big
+    if name == "owl":
+        shown = str(sum(1 for n in range(len(ds)) if t >= owl_at(n)))
+    elif name == "none":
+        shown = str(int(round(len(ds) * (1 - q))))
+    else:
+        try:
+            v = float(big); dec_ = len(big.split(".")[1]) if "." in big else 0
+            shown = f"{v * q:.{dec_}f}"
+        except ValueError:
+            pass
+    pop_ = 1 + 0.25 * max(0.0, 1 - (t - t0) / 0.25) if name != "owl" else 1.0
+    d.text((fx, fy + 30), shown, font=fnt(int(34 * pop_), True), fill=acc_b + (al,), anchor="lm")
     bw_ = d.textlength(big, font=fnt(34, True))
+    if name in ("iou", "both") and q > 0.95:
+        tick(d, fx + bw_ + 8, fy + 17, 24, acc_b + (al,))
     if name in ("iou", "both"):
-        tick(d, fx + bw_ + 8, fy + 17, 24, acc_b + (al,)); bw_ += 36
+        bw_ += 36
     lx = fx + bw_ + 14
     if gauge:
         val, thr, vmax = gauge
         gx0, gx1 = LC[0] + PS - 150, LC[0] + PS - 16
-        d.text((lx, fy + 30), big_lab, font=fnt(15), fill=(200, 204, 212, al), anchor="lm") if d.textlength(big_lab, font=fnt(15)) < gx0 - lx - 10 else None
+        if d.textlength(big_lab, font=fnt(15)) < gx0 - lx - 10:
+            d.text((lx, fy + 30), big_lab, font=fnt(15), fill=(200, 204, 212, al), anchor="lm")
         gy = fy + 24
         d.rectangle([gx0, gy, gx1, gy + 10], fill=(70, 74, 82, al))
-        d.rectangle([gx0, gy, gx0 + (gx1 - gx0) * min(1, val / vmax), gy + 10], fill=acc_b + (al,))
+        fill_ = min(1.0, val / vmax) * back_out((t - t0 - 0.05) / 0.6)    # fills with a small overshoot
+        d.rectangle([gx0, gy, gx0 + (gx1 - gx0) * max(0.0, min(1.02, fill_)), gy + 10], fill=acc_b + (al,))
         tx = gx0 + (gx1 - gx0) * thr / vmax
+        crossed = fill_ >= thr / vmax
         d.line([(tx, gy - 7), (tx, gy + 17)], fill=(240, 242, 245, al), width=3)
+        if crossed and t - t0 < 1.2:                      # a ring where the bar passes the threshold
+            r_ = 6 + 14 * min(1.0, (t - t0) / 1.2)
+            d.ellipse([tx - r_, gy + 5 - r_, tx + r_, gy + 5 + r_], outline=acc_b + (int(200 * (1 - min(1.0, (t - t0) / 1.2))),), width=2)
     else:
         d.text((lx, fy + 30), big_lab, font=fnt(17), fill=(200, 204, 212, al), anchor="lm")
 
