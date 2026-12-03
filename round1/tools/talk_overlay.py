@@ -79,8 +79,8 @@ assert PAIR, "the scratch-pair rule did not fire on this picture"
 SUP_MIN = ns["LINE_PAIR_SUP"]
 
 # ---- left card: the picture ------------------------------------------------------------------------------------------
-PS = 400
-LC = (40, 70)                                             # the picture sits on the empty wall at the left
+PS = 392
+LC = (850, 76)                                            # the picture inside a macOS-style window on the right
 k = PS / max(w, h)
 photo = Image.fromarray(img).resize((PS, PS), Image.LANCZOS)
 dim = Image.blend(photo, Image.new("RGB", photo.size, (0, 0, 0)), 0.45)
@@ -126,59 +126,137 @@ def beat(t):
 
 # Each beat: (step tag, accent colour, headline, sub line, gauge or None). A gauge is (value, threshold, max, colour,
 # value label, threshold label). The lower third carries this; the picture on the left carries the view.
+# darker accents for text on the white wall; the bright ones stay for marks on the dark picture
+D_YEL, D_GRN, D_RED, D_BLU, D_ORG, D_INK, D_MUT = (196, 136, 0), (10, 140, 84), (200, 40, 40), (24, 110, 190), (210, 100, 10), (20, 24, 30), (84, 92, 104)
+
+
 def beats():
-    flip_t = ns["FLIP_TEXTURE"]
+    """Each beat: (step tag, accent, headline, sub line, big number, its label, gauge or None).
+    A gauge is (value, threshold, max): drawn under the big number with the threshold as a tick."""
+    ft = ns["FLIP_TEXTURE"]
     return {
-        "nut": ("ตัวอย่าง", YELLOW, "น็อตรอยขีด", "ชุดภาพหมุน/กลับด้าน · float16 แบบ Colab · เฉลย 2 รอย", None),
-        "iou": ("ผลลัพธ์", GREEN, f"IoU {iou_ans:.2f}", f"ส่งคืน {len(out)} กรอบ ตรงเฉลยทั้ง {len(answer)} รอย", None),
-        "owl": ("ขั้น 0", YELLOW, f"OWLv2 เสนอ {len(ds)} กรอบ", "ส่วนใหญ่ผิด งานของ my_filter คือคัดให้เหลือของจริง", None),
-        "flip": ("ขั้น 1", BLUE, "น็อตคว่ำไหม", "OpenCV วัดความหยาบของผิว ผิวเรียบกว่าเกณฑ์แปลว่าคว่ำ",
-                 (tex, flip_t, max(tex, flip_t) * 1.3, GREEN, f"{tex:.2f} ไม่คว่ำ", f"{flip_t}")),
-        "scr": ("ขั้น 3", RED, "รอยขีดไม่ถึงเกณฑ์", "กรอบรอยขีดคะแนนสูงสุดของภาพนี้",
-                (top_scr["score"], need_scr, need_scr * 1.4, RED, f"{top_scr['score']:.3f}", f"{need_scr:.3f}")),
-        "none": ("ขั้น 3", RED, f"{len(ds)} กรอบ เหลือ 0", "ไม่มีกรอบไหนถึงเกณฑ์ จึงใช้กฎพิเศษ", None),
-        "rule": ("ขั้น 7.5", YELLOW, "กฎรอยขีดคู่", f"ใช้เมื่อไม่เหลือกรอบ · กรอบแม่ {PAIR['parent']['score']:.3f} ครอบกรอบเล็ก 2 กรอบ", None),
-        "band": ("7.5 · 1", BLUE, "หาแถบเรียบ", f"รอยขีดทำให้ผิวเรียบเป็นแถบ · ในกรอบเล็กแรก {PAIR['s1']:.2f} ของแนว", None),
-        "line": ("7.5 · 2", YELLOW, "ลากแนวเส้นด้วย PCA", "จากกรอบแรก ออกไปทั้งสองทาง แล้วดูว่าชนกรอบไหน", None),
-        "sup": ("7.5 · 3", GREEN, "ชนกรอบข้างเคียง", f"แถบเรียบตามแนวเส้นในกรอบที่สอง ({PAIR['other']['score']:.3f})",
-                (PAIR["s2"], SUP_MIN, max(PAIR["s2"], SUP_MIN) * 1.6, GREEN, f"{PAIR['s2']:.2f} ผ่าน", f"{SUP_MIN:.2f}")),
-        "both": ("ผลลัพธ์", GREEN, "รับทั้ง 2 กรอบ", f"แนวเดียวกัน · รอยขีด {out[0]['score']:.3f} และ {out[1]['score']:.3f} · IoU {iou_ans:.2f}", None),
+        "nut": ("ตัวอย่าง", D_YEL, "น็อตรอยขีด", "ชุดภาพหมุน/กลับด้าน รันแบบ float16 เหมือน Colab", f"{len(answer)}", "รอยขีดในเฉลย", None),
+        "iou": ("ผลลัพธ์", D_GRN, "ตรงกับเฉลย", f"my_filter ส่งคืน {len(out)} กรอบ", f"{iou_ans:.2f}", "IoU (≥ 0.3 = ถูก)", None),
+        "owl": ("ขั้น 0", D_YEL, "OWLv2 เสนอกรอบ", "ส่วนใหญ่ผิด my_filter ต้องคัดให้เหลือของจริง", f"{len(ds)}", "กรอบ", None),
+        "flip": ("ขั้น 1", D_BLU, "น็อตคว่ำไหม", "OpenCV วัดความหยาบของผิว ผิวเรียบกว่าเกณฑ์แปลว่าคว่ำ", f"{tex:.2f}",
+                 f"ความหยาบผิว · เกณฑ์ {ft} · ไม่คว่ำ", (tex, ft, max(tex, ft) * 1.3)),
+        "scr": ("ขั้น 3", D_RED, "รอยขีดไม่ถึงเกณฑ์", "กรอบรอยขีดคะแนนสูงสุดของภาพนี้", f"{top_scr['score']:.3f}",
+                f"คะแนน · เกณฑ์ {need_scr:.3f}", (top_scr["score"], need_scr, need_scr * 1.4)),
+        "none": ("ขั้น 3", D_RED, "ไม่มีกรอบไหนผ่าน", "ไล่ครบทุกกรอบแล้ว จึงใช้กฎพิเศษ", "0", f"กรอบที่ผ่าน จาก {len(ds)}", None),
+        "rule": ("ขั้น 7.5", D_YEL, "กฎรอยขีดคู่", "ใช้เมื่อไม่เหลือกรอบ หากรอบแม่ที่ครอบกรอบรอยขีดเล็กสองกรอบ",
+                 f"{PAIR['parent']['score']:.3f}", "คะแนนกรอบแม่ (ประส้ม)", None),
+        "band": ("7.5 · หาแถบ", D_BLU, "หาแถบเรียบ", "รอยขีดทำให้ผิวน็อตเรียบเป็นแถบ (สีฟ้า)", f"{PAIR['s1']:.2f}",
+                 "แถบเรียบในกรอบเล็กแรก", None),
+        "line": ("7.5 · ลากเส้น", D_YEL, "ลากแนวเส้น", "PCA ของแถบในกรอบแรก ลากออกไปทั้งสองทาง", "PCA", "แนวของแถบเรียบ", None),
+        "sup": ("7.5 · ชนกรอบ", D_GRN, "ชนกรอบข้างเคียง", f"แนวเส้นตกกรอบรอยขีด {PAIR['other']['score']:.3f}", f"{PAIR['s2']:.2f}",
+                f"แถบเรียบในกรอบที่สอง · เกณฑ์ {SUP_MIN:.2f}", (PAIR["s2"], SUP_MIN, max(PAIR["s2"], SUP_MIN) * 1.6)),
+        "both": ("ผลลัพธ์", D_GRN, "รับทั้ง 2 กรอบ", f"แนวเดียวกัน รอยขีด {out[0]['score']:.3f} และ {out[1]['score']:.3f}", f"{iou_ans:.2f}",
+                 "IoU กับเฉลย", None),
     }
 
 
 BEATS = beats()
-BAND_Y, BAND_H = 588, 104                                 # the lower third
+SUBS = []
+for blk in open(ROOT / "docs" / "talk_nut_subtitles.srt", encoding="utf-8").read().strip().split("\n\n"):
+    ln_ = blk.strip().split("\n")
+    ts = lambda x: int(x[:2]) * 3600 + int(x[3:5]) * 60 + int(x[6:8]) + int(x[9:12]) / 1000
+    a_, b_ = ln_[1].split(" --> ")
+    SUBS.append((ts(a_), ts(b_), " ".join(ln_[2:])))
 SHADOW = None
+WIN = (LC[0], LC[1] - 36, LC[0] + PS, LC[1] + PS + 60)  # window: 36 px title bar, the picture, a 60 px footer
+BRIGHT = {D_YEL: YELLOW, D_GRN: GREEN, D_RED: RED, D_BLU: BLUE, D_ORG: ORANGE}
 
 
-def frame_pic(view):
-    """The picture with a thin white frame and a soft shadow, as one RGBA tile."""
-    global SHADOW
-    pad = 14
-    tile = Image.new("RGBA", (PS + 2 * pad, PS + 2 * pad), (0, 0, 0, 0))
-    if SHADOW is None:
-        from PIL import ImageFilter
-        sh = Image.new("RGBA", tile.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rectangle([pad + 6, pad + 10, pad + PS + 6, pad + PS + 10], fill=(0, 0, 0, 120))
-        SHADOW = sh.filter(ImageFilter.GaussianBlur(8))
-    tile.alpha_composite(SHADOW)
-    ImageDraw.Draw(tile).rectangle([pad - 3, pad - 3, pad + PS + 2, pad + PS + 2], fill=(255, 255, 255, 255))
-    tile.alpha_composite(view.convert("RGBA"), (pad, pad))
+def wrap(text, font, width, d):
+    lines, cur = [], ""
+    for wd in text.split(" "):
+        t_ = (cur + " " + wd).strip()
+        if d.textlength(t_, font=font) <= width:
+            cur = t_; continue
+        if cur:
+            lines.append(cur); cur = ""
+        for ch in wd:
+            mk = 0x0E31 == ord(ch) or 0x0E34 <= ord(ch) <= 0x0E3A or 0x0E47 <= ord(ch) <= 0x0E4E
+            if d.textlength(cur + ch, font=font) > width and cur and not mk:
+                lines.append(cur); cur = ""
+            cur += ch
+    return lines + [cur]
+
+
+def window_chrome():
+    """Shadow, body and title bar of the window (dark macOS look), drawn once and reused."""
+    from PIL import ImageFilter
+    x0, y0, x1, y1 = WIN
+    pad = 24
+    tile = Image.new("RGBA", (x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("RGBA", tile.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 8, pad + x1 - x0, pad + y1 - y0 + 8], 14, fill=(0, 0, 0, 140))
+    tile.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    td = ImageDraw.Draw(tile)
+    td.rounded_rectangle([pad, pad, pad + x1 - x0, pad + y1 - y0], 12, fill=(30, 32, 36, 255), outline=(70, 72, 78, 255), width=1)
+    td.rounded_rectangle([pad, pad, pad + x1 - x0, pad + 36], 12, fill=(48, 50, 55, 255))
+    td.rectangle([pad, pad + 24, pad + x1 - x0, pad + 36], fill=(48, 50, 55, 255))
+    td.line([(pad, pad + 36), (pad + x1 - x0, pad + 36)], fill=(20, 21, 24, 255), width=1)
+    for n, col_ in enumerate(((255, 95, 87), (254, 188, 46), (40, 200, 64))):   # close, minimise, zoom
+        cx_ = pad + 20 + n * 22
+        td.ellipse([cx_ - 7, pad + 11, cx_ + 7, pad + 25], fill=col_ + (255,))
     return tile, pad
+
+
+CHROME = None
+
+
+def subtitle(lay, t):
+    cur = next((x for a, b, x in SUBS if a <= t < b), None)
+    if not cur:
+        return
+    d = ImageDraw.Draw(lay, "RGBA")
+    f = fnt(30, True)
+    lines = wrap(cur, f, 1080, d)
+    y = H - 30 - 44 * len(lines)
+    for ln in lines:
+        tw = d.textlength(ln, font=f)
+        d.rectangle([W / 2 - tw / 2 - 14, y - 4, W / 2 + tw / 2 + 14, y + 42], fill=(0, 0, 0, 170))
+        d.text((W / 2, y + 19), ln, font=f, fill=WHITE, anchor="mm")
+        y += 44
 
 
 def overlay(t):
     """The graphics layer at time t, RGBA, transparent where nothing is drawn."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     b = beat(t)
-    if b is None or b[0] == "end":
-        return lay
-    name, t0 = b
-    tag, acc, head, sub, gauge = BEATS[name]
-    # ---- the picture on the wall: slides in once, then the view cuts with each beat
+    if b is not None and b[0] != "end":
+        name, t0 = b
+        draw_beat(lay, t, name, t0)
+    subtitle(lay, t)
+    return lay
+
+
+def draw_beat(lay, t, name, t0):
+    global CHROME
+    tag, acc, head, sub, big, big_lab, gauge = BEATS[name]
+    acc_b = BRIGHT.get(acc, acc)
+    if CHROME is None:
+        CHROME = window_chrome()
+    tile, pad = CHROME
+    win_u = min(1.0, (t - B["nut"]) * FPS / 4)               # the window pops in over 4 frames, then stays
+    lift = int(16 * (1 - win_u))
+    if win_u < 1:
+        tile = tile.copy(); tile.putalpha(tile.getchannel("A").point(lambda v: int(v * win_u)))
+    lay.alpha_composite(tile, (WIN[0] - pad, WIN[1] - pad + lift))
+    d = ImageDraw.Draw(lay, "RGBA")
+    # title: the step, centred in the title bar
+    title = f"{tag} · {head}"
+    tf = fnt(18, True)
+    while d.textlength(title, font=tf) > PS - 110 and tf.size > 13:
+        tf = fnt(tf.size - 1, True)
+    d.text(((WIN[0] + WIN[2]) / 2 + 30, WIN[1] + 18 + lift), title, font=tf, fill=(225, 228, 233, int(255 * win_u)), anchor="mm")
+    # ---- the picture, in the view this beat needs
     view = hp_im if name == "flip" else (dim if name in ("rule", "band", "line", "sup", "both") else photo)
-    tile, pad = frame_pic(view)
-    slide = min(1.0, (t - B["nut"]) / 0.2)
-    lay.alpha_composite(tile, (int(LC[0] - pad - 60 * (1 - slide)), int(LC[1] - pad)))
+    pic = view.convert("RGBA")
+    if win_u < 1:
+        pic.putalpha(int(255 * win_u))
+    lay.alpha_composite(pic, (LC[0], LC[1] + lift))
     d = ImageDraw.Draw(lay, "RGBA")
     if name in ("iou", "both"):
         for a in answer:
@@ -191,10 +269,9 @@ def overlay(t):
                 d.rectangle(sx(dd["box"]), outline=(255, 255, 255, 190), width=1)
     if name == "scr":
         d.rectangle(sx(top_scr["box"]), outline=RED, width=4)
-    if name == "none":
+    if name == "none" and t - t0 < 1.0:
         for dd in scr:
-            if t - t0 < 1.0:
-                d.rectangle(sx(dd["box"]), outline=RED + (150,), width=2)
+            d.rectangle(sx(dd["box"]), outline=RED + (150,), width=2)
     if name in ("rule", "band", "line", "sup", "both"):
         dashed(d, sx(PAIR["parent"]["box"]), ORANGE, 3)
         if name != "both":
@@ -219,32 +296,29 @@ def overlay(t):
         if (name == "line" and t - t0 > 1.0) or name in ("sup", "both"):
             for kd in (PAIR["seed"], PAIR["other"]):
                 d.rectangle(sx(kd["box"]), outline=GREEN, width=4)
-    # step tag on the picture's top edge
-    tw_ = d.textlength(tag, font=fnt(22, True)) + 28
-    d.rectangle([LC[0] - 3, LC[1] - 44, LC[0] - 3 + tw_, LC[1] - 10], fill=acc)
-    d.text((LC[0] + 11, LC[1] - 27), tag, font=fnt(22, True), fill=(14, 17, 22), anchor="lm")
-    # ---- the lower third: wipes in over 4 frames, the words 3 frames later
-    wipe = min(1.0, (t - t0) * FPS / 4)
-    x0, x1 = 40, W - 40
-    xe = x0 + (x1 - x0) * wipe
-    d.rectangle([x0, BAND_Y, xe, BAND_Y + BAND_H], fill=(14, 17, 22, 236))
-    d.rectangle([x0, BAND_Y, min(xe, x0 + 12), BAND_Y + BAND_H], fill=acc)
-    if (t - t0) * FPS >= 3:
-        hx = x0 + 36
-        d.text((hx, BAND_Y + 14), head, font=fnt(40, True), fill=acc if name in ("iou", "both") else WHITE)
-        d.text((hx, BAND_Y + 66), sub, font=fnt(22), fill=(190, 198, 208))
-        if name in ("iou", "both"):
-            tick(d, hx + d.textlength(head, font=fnt(40, True)) + 16, BAND_Y + 20, 34, GREEN)
-        if gauge:                                             # value against its threshold, at the right of the band
-            val, thr, vmax, col_, vlab, tlab = gauge
-            gx0, gx1, gy = 860, x1 - 36, BAND_Y + 56
-            d.rectangle([gx0, gy, gx1, gy + 14], fill=(58, 64, 74))
-            d.rectangle([gx0, gy, gx0 + (gx1 - gx0) * min(1, val / vmax), gy + 14], fill=col_)
-            tx = gx0 + (gx1 - gx0) * thr / vmax
-            d.line([(tx, gy - 10), (tx, gy + 24)], fill=WHITE, width=4)
-            d.text((gx0, gy - 40), vlab, font=fnt(28, True), fill=col_)
-            d.text((tx, gy + 26), f"เกณฑ์ {tlab}", font=fnt(17), fill=(170, 178, 190), anchor="ma")
-    return lay
+    # ---- footer: the key number, its label and, when there is one, the gauge against the threshold
+    u = min(1.0, (t - t0) * FPS / 3)
+    if u <= 0:
+        return
+    al = int(255 * u)
+    fy = LC[1] + PS + lift
+    fx = LC[0] + 14
+    d.text((fx, fy + 30), big, font=fnt(34, True), fill=acc_b + (al,), anchor="lm")
+    bw_ = d.textlength(big, font=fnt(34, True))
+    if name in ("iou", "both"):
+        tick(d, fx + bw_ + 8, fy + 17, 24, acc_b + (al,)); bw_ += 36
+    lx = fx + bw_ + 14
+    if gauge:
+        val, thr, vmax = gauge
+        gx0, gx1 = LC[0] + PS - 150, LC[0] + PS - 16
+        d.text((lx, fy + 30), big_lab, font=fnt(15), fill=(200, 204, 212, al), anchor="lm") if d.textlength(big_lab, font=fnt(15)) < gx0 - lx - 10 else None
+        gy = fy + 24
+        d.rectangle([gx0, gy, gx1, gy + 10], fill=(70, 74, 82, al))
+        d.rectangle([gx0, gy, gx0 + (gx1 - gx0) * min(1, val / vmax), gy + 10], fill=acc_b + (al,))
+        tx = gx0 + (gx1 - gx0) * thr / vmax
+        d.line([(tx, gy - 7), (tx, gy + 17)], fill=(240, 242, 245, al), width=3)
+    else:
+        d.text((lx, fy + 30), big_lab, font=fnt(17), fill=(200, 204, 212, al), anchor="lm")
 
 
 # ---- render -------------------------------------------------------------------------------------------------------------
