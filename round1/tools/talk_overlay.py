@@ -237,7 +237,7 @@ def subtitle(lay, t):
     y = H - 72 - 46 * len(lines)                            # twice as high off the bottom as before
     for ln in lines:
         tw = d.textlength(ln, font=f)
-        d.text((W / 2, y + 20), ln, font=f, fill=WHITE, anchor="mm", stroke_width=3, stroke_fill=(0, 0, 0))   # no box, an outline
+        d.text((W / 2, y + 20), ln, font=f, fill=WHITE, anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0))   # no box, a thin outline
         y += 46
 
 
