@@ -79,8 +79,8 @@ assert PAIR, "the scratch-pair rule did not fire on this picture"
 SUP_MIN = ns["LINE_PAIR_SUP"]
 
 # ---- left card: the picture ------------------------------------------------------------------------------------------
-PS = 360
-LC = (28, 40)                                             # top-left of the picture inside the left card
+PS = 400
+LC = (40, 70)                                             # the picture sits on the empty wall at the left
 k = PS / max(w, h)
 photo = Image.fromarray(img).resize((PS, PS), Image.LANCZOS)
 dim = Image.blend(photo, Image.new("RGB", photo.size, (0, 0, 0)), 0.45)
@@ -124,6 +124,48 @@ def beat(t):
     return cur
 
 
+# Each beat: (step tag, accent colour, headline, sub line, gauge or None). A gauge is (value, threshold, max, colour,
+# value label, threshold label). The lower third carries this; the picture on the left carries the view.
+def beats():
+    flip_t = ns["FLIP_TEXTURE"]
+    return {
+        "nut": ("ตัวอย่าง", YELLOW, "น็อตรอยขีด", "ชุดภาพหมุน/กลับด้าน · float16 แบบ Colab · เฉลย 2 รอย", None),
+        "iou": ("ผลลัพธ์", GREEN, f"IoU {iou_ans:.2f}", f"ส่งคืน {len(out)} กรอบ ตรงเฉลยทั้ง {len(answer)} รอย", None),
+        "owl": ("ขั้น 0", YELLOW, f"OWLv2 เสนอ {len(ds)} กรอบ", "ส่วนใหญ่ผิด งานของ my_filter คือคัดให้เหลือของจริง", None),
+        "flip": ("ขั้น 1", BLUE, "น็อตคว่ำไหม", "OpenCV วัดความหยาบของผิว ผิวเรียบกว่าเกณฑ์แปลว่าคว่ำ",
+                 (tex, flip_t, max(tex, flip_t) * 1.3, GREEN, f"{tex:.2f} ไม่คว่ำ", f"{flip_t}")),
+        "scr": ("ขั้น 3", RED, "รอยขีดไม่ถึงเกณฑ์", "กรอบรอยขีดคะแนนสูงสุดของภาพนี้",
+                (top_scr["score"], need_scr, need_scr * 1.4, RED, f"{top_scr['score']:.3f}", f"{need_scr:.3f}")),
+        "none": ("ขั้น 3", RED, f"{len(ds)} กรอบ เหลือ 0", "ไม่มีกรอบไหนถึงเกณฑ์ จึงใช้กฎพิเศษ", None),
+        "rule": ("ขั้น 7.5", YELLOW, "กฎรอยขีดคู่", f"ใช้เมื่อไม่เหลือกรอบ · กรอบแม่ {PAIR['parent']['score']:.3f} ครอบกรอบเล็ก 2 กรอบ", None),
+        "band": ("7.5 · 1", BLUE, "หาแถบเรียบ", f"รอยขีดทำให้ผิวเรียบเป็นแถบ · ในกรอบเล็กแรก {PAIR['s1']:.2f} ของแนว", None),
+        "line": ("7.5 · 2", YELLOW, "ลากแนวเส้นด้วย PCA", "จากกรอบแรก ออกไปทั้งสองทาง แล้วดูว่าชนกรอบไหน", None),
+        "sup": ("7.5 · 3", GREEN, "ชนกรอบข้างเคียง", f"แถบเรียบตามแนวเส้นในกรอบที่สอง ({PAIR['other']['score']:.3f})",
+                (PAIR["s2"], SUP_MIN, max(PAIR["s2"], SUP_MIN) * 1.6, GREEN, f"{PAIR['s2']:.2f} ผ่าน", f"{SUP_MIN:.2f}")),
+        "both": ("ผลลัพธ์", GREEN, "รับทั้ง 2 กรอบ", f"แนวเดียวกัน · รอยขีด {out[0]['score']:.3f} และ {out[1]['score']:.3f} · IoU {iou_ans:.2f}", None),
+    }
+
+
+BEATS = beats()
+BAND_Y, BAND_H = 588, 104                                 # the lower third
+SHADOW = None
+
+
+def frame_pic(view):
+    """The picture with a thin white frame and a soft shadow, as one RGBA tile."""
+    global SHADOW
+    pad = 14
+    tile = Image.new("RGBA", (PS + 2 * pad, PS + 2 * pad), (0, 0, 0, 0))
+    if SHADOW is None:
+        from PIL import ImageFilter
+        sh = Image.new("RGBA", tile.size, (0, 0, 0, 0)); ImageDraw.Draw(sh).rectangle([pad + 6, pad + 10, pad + PS + 6, pad + PS + 10], fill=(0, 0, 0, 120))
+        SHADOW = sh.filter(ImageFilter.GaussianBlur(8))
+    tile.alpha_composite(SHADOW)
+    ImageDraw.Draw(tile).rectangle([pad - 3, pad - 3, pad + PS + 2, pad + PS + 2], fill=(255, 255, 255, 255))
+    tile.alpha_composite(view.convert("RGBA"), (pad, pad))
+    return tile, pad
+
+
 def overlay(t):
     """The graphics layer at time t, RGBA, transparent where nothing is drawn."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -131,42 +173,35 @@ def overlay(t):
     if b is None or b[0] == "end":
         return lay
     name, t0 = b
-    d = ImageDraw.Draw(lay, "RGBA")
-    u = pop(t, t0)
-    # left card: the picture, in the view this beat needs
-    lc_u = pop(t, B["nut"])
-    d.rounded_rectangle([LC[0] - 12, LC[1] - 12, LC[0] + PS + 12, LC[1] + PS + 46], 14, fill=CARD[:3] + (int(CARD[3] * lc_u),))
+    tag, acc, head, sub, gauge = BEATS[name]
+    # ---- the picture on the wall: slides in once, then the view cuts with each beat
     view = hp_im if name == "flip" else (dim if name in ("rule", "band", "line", "sup", "both") else photo)
-    pic = view.convert("RGBA"); pic.putalpha(int(255 * lc_u))
-    lay.alpha_composite(pic, (int(LC[0]), int(LC[1])))
+    tile, pad = frame_pic(view)
+    slide = min(1.0, (t - B["nut"]) / 0.2)
+    lay.alpha_composite(tile, (int(LC[0] - pad - 60 * (1 - slide)), int(LC[1] - pad)))
     d = ImageDraw.Draw(lay, "RGBA")
-    cap = {"nut": f"{FILE} · ภาพหมุน/กลับด้าน · float16", "iou": "ส้ม = กรอบที่ส่งคืน · เส้นประเขียว = เฉลย", "owl": "กรอบที่ OWLv2 เสนอ",
-           "flip": "|ภาพ − ภาพเบลอ| = ความหยาบของผิว", "scr": "กรอบรอยขีดคะแนนสูงสุด", "none": "ไล่ครบทุกกรอบ",
-           "rule": "กรอบแม่ (ประส้ม) และกรอบย่อย", "band": "แถบเรียบ = รอยขีด (ฟ้า)", "line": "แนวเส้นจากกรอบย่อยแรก",
-           "sup": "แถบเรียบตามแนวเส้นในกรอบที่สอง", "both": "รับทั้งสองกรอบ"}[name]
-    d.text((LC[0], LC[1] + PS + 10), cap, font=fnt(18), fill=MUTED + (int(255 * lc_u),))
-    if name == "iou" or name == "both":
+    if name in ("iou", "both"):
         for a in answer:
-            dashed(d, sx(a["box"]), GREEN + (int(255 * u),), 3)
+            dashed(d, sx(a["box"]), GREEN, 3)
         for o in out:
-            d.rectangle(sx(o["box"]), outline=(ORANGE if name == "iou" else GREEN) + (int(255 * u),), width=4)
+            d.rectangle(sx(o["box"]), outline=ORANGE if name == "iou" else GREEN, width=4)
     if name == "owl":                                         # the 40 boxes, all in within 0.6 s
         for n, dd in enumerate(sorted(ds, key=lambda d: -d["score"])):
-            a = pop(t, t0 + n * 0.015)
-            if a > 0:
-                d.rectangle(sx(dd["box"]), outline=(255, 255, 255, int(170 * a)), width=1)
+            if t >= t0 + n * 0.015:
+                d.rectangle(sx(dd["box"]), outline=(255, 255, 255, 190), width=1)
     if name == "scr":
-        d.rectangle(sx(top_scr["box"]), outline=RED + (int(255 * u),), width=4)
+        d.rectangle(sx(top_scr["box"]), outline=RED, width=4)
     if name == "none":
         for dd in scr:
-            d.rectangle(sx(dd["box"]), outline=RED + (int(110 * (1 - pop(t, t0 + 1.2))),), width=2)
+            if t - t0 < 1.0:
+                d.rectangle(sx(dd["box"]), outline=RED + (150,), width=2)
     if name in ("rule", "band", "line", "sup", "both"):
-        dashed(d, sx(PAIR["parent"]["box"]), ORANGE + (220,), 3)
-        for kd in (PAIR["seed"], PAIR["other"]):
-            if name != "both":
-                d.rectangle(sx(kd["box"]), outline=(220, 225, 232, 220), width=2)
+        dashed(d, sx(PAIR["parent"]["box"]), ORANGE, 3)
+        if name != "both":
+            for kd in (PAIR["seed"], PAIR["other"]):
+                d.rectangle(sx(kd["box"]), outline=(235, 238, 242), width=2)
     if name in ("band", "line", "sup"):
-        bl = Image.new("RGBA", (PS, PS), BLUE + (0,)); bl.putalpha(band_im.point(lambda v: int(v * 0.6 * u)))
+        bl = Image.new("RGBA", (PS, PS), BLUE + (0,)); bl.putalpha(band_im.point(lambda v: int(v * 0.65)))
         lay.alpha_composite(bl, (LC[0], LC[1]))
         d = ImageDraw.Draw(lay, "RGBA")
         d.rectangle(sx(PAIR["seed"]["box"]), outline=GREEN, width=4)
@@ -175,93 +210,40 @@ def overlay(t):
         dv = np.array([-nv[1], nv[0]]); c0 = np.array(mu, float)
         grow = 700 * (min(1.0, (t - t0) / 1.0) if name == "line" else 1.0)
         a_, b_ = c0 - grow * dv, c0 + grow * dv
-        to = lambda q: (LC[0] + q[0] / bs * k, LC[1] + q[1] / bs * k)
         strip = Image.new("RGBA", (PS, PS), (0, 0, 0, 0)); sd = ImageDraw.Draw(strip)
         corners = [a_ - wd / 2 * nv, b_ - wd / 2 * nv, b_ + wd / 2 * nv, a_ + wd / 2 * nv]
         sd.polygon([(q[0] / bs * k, q[1] / bs * k) for q in corners], fill=YELLOW + (70,), outline=YELLOW)
         sd.line([(a_[0] / bs * k, a_[1] / bs * k), (b_[0] / bs * k, b_[1] / bs * k)], fill=YELLOW, width=3)
         lay.alpha_composite(strip, (LC[0], LC[1]))
         d = ImageDraw.Draw(lay, "RGBA")
-        if name == "line" and t - t0 > 1.0 or name in ("sup",):
-            d.rectangle(sx(PAIR["other"]["box"]), outline=GREEN, width=4)
-            d.rectangle(sx(PAIR["seed"]["box"]), outline=GREEN, width=4)
-    # right card: the numbers
-    RX, RY, RW = 880, 40, 372
-    lines = []
-    d.rounded_rectangle([RX, RY, RX + RW, RY + 330], 14, fill=CARD[:3] + (int(CARD[3] * u),))
-    x0, y = RX + 20 + int(24 * (1 - u)), RY + 18
-    a_ = int(255 * u)
-    if name == "nut":
-        d.text((x0, y), "ตัวอย่าง: น็อตรอยขีด", font=fnt(30, True), fill=WHITE + (a_,)); y += 50
-        for ln in ("ชุดภาพหมุน/กลับด้าน", "รันแบบ float16 เหมือน Colab", f"เฉลย: รอยขีด {len(answer)} รอย"):
-            d.text((x0, y), ln, font=fnt(24), fill=INK + (a_,)); y += 36
-    elif name == "iou":
-        d.text((x0, y), "ผลของ my_filter", font=fnt(24), fill=MUTED + (a_,)); y += 40
-        d.text((x0, y), f"IoU {iou_ans:.2f}", font=fnt(64, True), fill=GREEN + (a_,)); tick(d, x0 + 270, y + 18, 50, GREEN + (a_,)); y += 96
-        d.text((x0, y), f"ส่งคืน {len(out)} กรอบ ตรงเฉลยทั้ง {len(answer)} รอย", font=fnt(22), fill=INK + (a_,)); y += 32
-        d.text((x0, y), "≥ 0.3 = นับว่าถูก", font=fnt(20), fill=MUTED + (a_,))
-    elif name == "owl":
-        n_in = min(len(ds), int((t - t0) / 0.015) + 1)
-        d.text((x0, y), "OWLv2 เสนอ", font=fnt(26), fill=INK + (a_,)); y += 40
-        d.text((x0, y), f"{n_in}", font=fnt(96, True), fill=YELLOW + (a_,)); y += 120
-        d.text((x0, y), "กรอบ ส่วนใหญ่ผิด", font=fnt(26), fill=INK + (a_,))
-    elif name == "flip":
-        d.text((x0, y), "ขั้น 1  น็อตคว่ำไหม", font=fnt(28, True), fill=WHITE + (a_,)); y += 50
-        d.text((x0, y), "OpenCV วัดความหยาบของผิว", font=fnt(22), fill=INK + (a_,)); y += 40
-        vmax = max(tex, ns["FLIP_TEXTURE"]) * 1.3; bw = RW - 40
-        d.rounded_rectangle([x0, y + 40, x0 + bw, y + 62], 11, fill=(60, 68, 80, a_))
-        d.rounded_rectangle([x0, y + 40, x0 + bw * tex / vmax, y + 62], 11, fill=GREEN + (a_,))
-        tx = x0 + bw * ns["FLIP_TEXTURE"] / vmax
-        d.line([(tx, y + 30), (tx, y + 72)], fill=WHITE + (a_,), width=4)
-        d.text((x0, y), f"ภาพนี้ {tex:.2f}", font=fnt(26, True), fill=GREEN + (a_,))
-        d.text((tx, y + 78), f"เกณฑ์ {ns['FLIP_TEXTURE']}", font=fnt(18), fill=MUTED + (a_,), anchor="ma"); y += 130
-        d.text((x0, y), f"{tex:.2f} > {ns['FLIP_TEXTURE']} ไม่คว่ำ", font=fnt(30, True), fill=GREEN + (a_,))
-    elif name == "scr":
-        d.text((x0, y), "รอยขีดคะแนนสูงสุด", font=fnt(26, True), fill=WHITE + (a_,)); y += 56
-        vmax = need_scr * 1.4; bw = RW - 40
-        d.rounded_rectangle([x0, y + 40, x0 + bw, y + 62], 11, fill=(60, 68, 80, a_))
-        d.rounded_rectangle([x0, y + 40, x0 + bw * top_scr["score"] / vmax, y + 62], 11, fill=RED + (a_,))
-        tx = x0 + bw * need_scr / vmax
-        d.line([(tx, y + 30), (tx, y + 72)], fill=WHITE + (a_,), width=4)
-        d.text((x0, y), f"คะแนน {top_scr['score']:.3f}", font=fnt(26, True), fill=RED + (a_,))
-        d.text((tx, y + 78), f"เกณฑ์ {need_scr:.3f}", font=fnt(18), fill=MUTED + (a_,), anchor="ma"); y += 130
-        d.text((x0, y), "ไม่ถึงเกณฑ์ ตัดทิ้ง", font=fnt(30, True), fill=RED + (a_,))
-    elif name == "none":
-        cnt = len(ds) if t - t0 < 0.3 else max(0, int(len(ds) * (1 - min(1, (t - t0 - 0.3) / 0.8))))
-        d.text((x0, y), "ไล่ครบทุกกรอบ", font=fnt(26), fill=INK + (a_,)); y += 40
-        d.text((x0, y), f"{len(ds)} เหลือ {cnt}", font=fnt(72, True), fill=(RED if cnt == 0 else YELLOW) + (a_,)); y += 110
-        if t - t0 > 1.4:
-            d.text((x0, y), "ไม่มีกรอบไหนถึงเกณฑ์", font=fnt(24), fill=INK); y += 38
-            d.text((x0, y), "จึงใช้กฎพิเศษ ขั้น 7.5", font=fnt(28, True), fill=YELLOW)
-    elif name == "rule":
-        d.text((x0, y), "กฎพิเศษ ขั้น 7.5", font=fnt(30, True), fill=YELLOW + (a_,)); y += 54
-        for ln in ("ใช้เมื่อหลังขั้น 3 ไม่เหลือกรอบ", f"กรอบแม่ คะแนน {PAIR['parent']['score']:.3f}", "ครอบกรอบรอยขีดเล็ก 2 กรอบ"):
-            d.text((x0, y), ln, font=fnt(24), fill=INK + (a_,)); y += 38
-    elif name == "band":
-        d.text((x0, y), "หาแถบเรียบ", font=fnt(30, True), fill=BLUE + (a_,)); y += 54
-        for ln in ("รอยขีดทำให้ผิวน็อตเรียบเป็นแถบ", f"ในกรอบย่อยแรก ({PAIR['seed']['score']:.3f})", f"แถบเรียบ {PAIR['s1']:.2f} ของแนว"):
-            d.text((x0, y), ln, font=fnt(24), fill=INK + (a_,)); y += 38
-    elif name == "line":
-        d.text((x0, y), "ลากแนวเส้น", font=fnt(30, True), fill=YELLOW + (a_,)); y += 54
-        d.text((x0, y), "PCA ของแถบในกรอบแรก", font=fnt(24), fill=INK + (a_,)); y += 38
-        d.text((x0, y), "ลากออกไปทั้งสองทาง", font=fnt(24), fill=INK + (a_,)); y += 38
-        if t - t0 > 1.0:
-            d.text((x0, y + 10), f"ชนกรอบข้างเคียง ({PAIR['other']['score']:.3f})", font=fnt(26, True), fill=GREEN)
-    elif name == "sup":
-        d.text((x0, y), "แถบเรียบในกรอบที่สอง", font=fnt(26, True), fill=WHITE + (a_,)); y += 56
-        vmax = max(PAIR["s2"], SUP_MIN) * 1.6; bw = RW - 40
-        d.rounded_rectangle([x0, y + 40, x0 + bw, y + 62], 11, fill=(60, 68, 80, a_))
-        d.rounded_rectangle([x0, y + 40, x0 + bw * PAIR["s2"] / vmax, y + 62], 11, fill=GREEN + (a_,))
-        tx = x0 + bw * SUP_MIN / vmax
-        d.line([(tx, y + 30), (tx, y + 72)], fill=WHITE + (a_,), width=4)
-        d.text((x0, y), f"{PAIR['s2']:.2f}", font=fnt(30, True), fill=GREEN + (a_,))
-        d.text((tx, y + 78), f"เกณฑ์ {SUP_MIN:.2f}", font=fnt(18), fill=MUTED + (a_,), anchor="ma"); y += 130
-        d.text((x0, y), f"{PAIR['s2']:.2f} ≥ {SUP_MIN:.2f} ผ่าน", font=fnt(30, True), fill=GREEN + (a_,))
-    elif name == "both":
-        d.text((x0, y), "แนวเดียวกัน", font=fnt(30, True), fill=GREEN + (a_,)); y += 54
-        d.text((x0, y), "รับทั้ง 2 กรอบเป็นตำหนิ", font=fnt(26, True), fill=WHITE + (a_,)); y += 50
-        d.text((x0, y), f"รอยขีด {out[0]['score']:.3f} และ {out[1]['score']:.3f}", font=fnt(22), fill=INK + (a_,)); y += 50
-        d.text((x0, y), f"IoU {iou_ans:.2f}", font=fnt(48, True), fill=GREEN + (a_,)); tick(d, x0 + 200, y + 12, 40, GREEN + (a_,))
+        if (name == "line" and t - t0 > 1.0) or name in ("sup", "both"):
+            for kd in (PAIR["seed"], PAIR["other"]):
+                d.rectangle(sx(kd["box"]), outline=GREEN, width=4)
+    # step tag on the picture's top edge
+    tw_ = d.textlength(tag, font=fnt(22, True)) + 28
+    d.rectangle([LC[0] - 3, LC[1] - 44, LC[0] - 3 + tw_, LC[1] - 10], fill=acc)
+    d.text((LC[0] + 11, LC[1] - 27), tag, font=fnt(22, True), fill=(14, 17, 22), anchor="lm")
+    # ---- the lower third: wipes in over 4 frames, the words 3 frames later
+    wipe = min(1.0, (t - t0) * FPS / 4)
+    x0, x1 = 40, W - 40
+    xe = x0 + (x1 - x0) * wipe
+    d.rectangle([x0, BAND_Y, xe, BAND_Y + BAND_H], fill=(14, 17, 22, 236))
+    d.rectangle([x0, BAND_Y, min(xe, x0 + 12), BAND_Y + BAND_H], fill=acc)
+    if (t - t0) * FPS >= 3:
+        hx = x0 + 36
+        d.text((hx, BAND_Y + 14), head, font=fnt(40, True), fill=acc if name in ("iou", "both") else WHITE)
+        d.text((hx, BAND_Y + 66), sub, font=fnt(22), fill=(190, 198, 208))
+        if name in ("iou", "both"):
+            tick(d, hx + d.textlength(head, font=fnt(40, True)) + 16, BAND_Y + 20, 34, GREEN)
+        if gauge:                                             # value against its threshold, at the right of the band
+            val, thr, vmax, col_, vlab, tlab = gauge
+            gx0, gx1, gy = 860, x1 - 36, BAND_Y + 56
+            d.rectangle([gx0, gy, gx1, gy + 14], fill=(58, 64, 74))
+            d.rectangle([gx0, gy, gx0 + (gx1 - gx0) * min(1, val / vmax), gy + 14], fill=col_)
+            tx = gx0 + (gx1 - gx0) * thr / vmax
+            d.line([(tx, gy - 10), (tx, gy + 24)], fill=WHITE, width=4)
+            d.text((gx0, gy - 40), vlab, font=fnt(28, True), fill=col_)
+            d.text((tx, gy + 26), f"เกณฑ์ {tlab}", font=fnt(17), fill=(170, 178, 190), anchor="ma")
     return lay
 
 
