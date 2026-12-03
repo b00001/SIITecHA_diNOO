@@ -89,8 +89,8 @@ LC = (850, 76)
 WIN = (LC[0], LC[1] - 36, LC[0] + PS, LC[1] + PS + 60)
 
 
-def window_chrome():
-    x0, y0, x1, y1 = WIN
+def window_chrome(rect):
+    x0, y0, x1, y1 = rect
     pad = 24
     tile = Image.new("RGBA", (x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), (0, 0, 0, 0))
     sh = Image.new("RGBA", tile.size, (0, 0, 0, 0))
@@ -107,7 +107,7 @@ def window_chrome():
     return tile, pad
 
 
-CHROME = window_chrome()
+CHROME = window_chrome(WIN)
 
 
 def ease_out(x):
@@ -504,10 +504,208 @@ def footer(d, t, name, t0, lift, acc_b, big, big_lab, gauge):
         d.text((lx, fy + 30), big_lab, font=f, fill=(200, 204, 212, al), anchor="lm")
 
 
+# ---- left side: each set's prompts.txt and what OWLv2 finds with the old and the new word --------------------------------
+def read_prompts(path):
+    out, cur = {}, None
+    for ln in open(ROOT / path, encoding="utf-8"):
+        s_ = ln.split("#", 1)[0].strip()
+        if s_.startswith("["):
+            cur = s_[1:s_.index("]")]; out[cur] = []
+        elif s_ and cur:
+            out[cur].append(s_)
+    return out
+
+
+PSETS = {"A": read_prompts("round1/v2/prompts.txt"), "B": read_prompts("round1/v3/prompts.txt"),
+         "C": read_prompts("round1/v6/prompts.txt"), "ship": read_prompts("round1/dino_viii/prompts.txt")}
+assert PSETS["ship"] == PSETS["B"] and PSETS["A"] == read_prompts("round1/prompts.txt")
+CLASSES = list(PSETS["B"])
+CMP = json.load(open(ROOT / "round1" / "data" / "prompts" / "compare_boxes.json", encoding="utf-8"))   # from prompt_compare.py
+B_CHANGED = [c for c in CLASSES if PSETS["A"][c] != PSETS["B"][c]]
+assert B_CHANGED == ["hazelnut_crack", "metal_nut_bent", "metal_nut_scratch"]
+assert [c for c in CLASSES if PSETS["B"][c] != PSETS["C"][c]] == ["metal_nut_bent"]
+TH_NAME = {"hazelnut_cut": "รอยบาก", "hazelnut_hole": "รูเจาะ", "metal_nut_scratch": "รอยขีด", "metal_nut_color": "สีเปื้อน",
+           "hazelnut_crack": "รอยแตก", "metal_nut_bent": "ขางอ"}
+# per beat: (prompt set, window title, {class: old word} shown struck out, what the OWLv2 window shows)
+LEFT = {}
+for n_ in ("intro", "filter", "top"):
+    LEFT[n_] = ("ship", "ตัวส่ง (ชุด B)", {}, "gallery")
+for n_ in ("setA", "delta", "a_f1"):
+    LEFT[n_] = ("A", "ชุด A", {"hazelnut_cut": CMP["pairs"]["cut"]["old"]}, "cut")
+for n_ in ("setB", "hole", "rotpic", "b_f1"):
+    LEFT[n_] = ("B", "ชุด B", {c: PSETS["A"][c][0] for c in B_CHANGED}, "crack")
+for n_ in ("setC", "c_f1"):
+    LEFT[n_] = ("C", "ชุด C", {"metal_nut_bent": PSETS["B"]["metal_nut_bent"][0]}, "bent")
+for n_ in ("back", "final"):
+    LEFT[n_] = ("ship", "กลับไปชุด B (ตัวส่ง)", {"metal_nut_bent": PSETS["C"]["metal_nut_bent"][0]}, "gallery")
+GROUP_T0 = {}
+for n_, t_ in SEQ:
+    if n_ in LEFT:
+        prev = [m for m, _ in SEQ[:[x for x, _ in SEQ].index(n_)] if m in LEFT]
+        GROUP_T0[n_] = GROUP_T0[prev[-1]] if prev and LEFT[prev[-1]] == LEFT[n_] else t_
+WP = (24, 26, 452, 290)                                   # prompts.txt window
+WD = (40, 302, 468, 590)                                  # OWLv2 window, cascaded below it
+CHROME_P, CHROME_D = window_chrome(WP), window_chrome(WD)
+DW, DH = WD[2] - WD[0], WD[3] - WD[1] - 36
+_PIC = {}
+
+
+def pic(set_, file, size):
+    k_ = (set_, file, size)
+    if k_ not in _PIC:
+        im_ = cv2.cvtColor(cv2.imread(f"{WORK}/{set_}/images/{file}"), cv2.COLOR_BGR2RGB)
+        _PIC[k_] = fit(im_, size)
+    return _PIC[k_]
+
+
+def left_prompts(lay, t, name, u_win):
+    key, title, changes, _ = LEFT[name]
+    g0 = GROUP_T0[name]
+    col = SET_COL["B" if key == "ship" else key]
+    d = ImageDraw.Draw(lay, "RGBA")
+    al = 255 * u_win
+    d.text(((WP[0] + WP[2]) / 2 + 30, WP[1] + 18), f"prompts.txt · {title}", font=fnt(17, True), fill=a_((225, 228, 233), al), anchor="mm")
+    fm = mono(11)
+    x0, y0 = WP[0] + 12, WP[1] + 36 + 18
+    for n, c in enumerate(CLASSES):
+        y = y0 + n * 19
+        ps = PSETS[key][c]
+        word = ps[0] + (f" +{len(ps) - 1}" if len(ps) > 1 else "")
+        ch = c in changes
+        cname = c.replace("metal_nut_", "nut_")
+        if ch:
+            u = ease_out((t - g0 - 0.2) / 0.3)
+            if u > 0:
+                mix = tuple(int(WIN_BG[i] + (col[i] - WIN_BG[i]) * 0.2) for i in range(3))
+                d.rounded_rectangle([WP[0] + 6, y - 9, WP[0] + 6 + (WP[2] - WP[0] - 12) * u, y + 9], 4, fill=a_(mix, 255 * u_win))
+        d.text((x0, y), cname, font=mono(10), fill=a_((205, 209, 216) if ch else MUTED, al), anchor="lm")
+        px = x0 + 118
+        if not ch:
+            d.text((px, y), word, font=fm, fill=a_(INK, al), anchor="lm")
+            continue
+        old = changes[c]
+        ow = d.textlength(old, font=fm)
+        d.text((px, y), old, font=fm, fill=a_((130, 136, 146), al), anchor="lm")
+        s_ = ease_out((t - g0 - 0.5) / 0.3)
+        if s_ > 0:
+            d.line([(px, y + 1), (px + ow * s_, y + 1)], fill=a_(RED, al), width=2)
+        k_ = int(round(len(word) * max(0.0, min(1.0, (t - g0 - 0.8) / 0.5))))
+        if k_ > 0:
+            d.text((px + ow + 8, y), "→ " + word[:k_], font=fm, fill=a_(col, al), anchor="lm")
+
+
+def det_title(kind):
+    if kind == "gallery":
+        return "OWLv2 · กรอบดีสุดจากคำค้นตัวส่ง"
+    if kind == "bent":
+        return "OWLv2 · ขางอ · ภาพหมุน · กรอบเดียวกัน"
+    pr = CMP["pairs"][kind]
+    return f"OWLv2 · {TH_NAME[pr['defect']]} · ตรงเฉลย {pr['old_hits']}/{pr['pictures']} เป็น {pr['new_hits']}/{pr['pictures']} ภาพ"
+
+
+def det_view(kind, t, g0):
+    """The OWLv2 window's content: the shipped prompts on four defects, or one picture with the old and the new word."""
+    im = Image.new("RGBA", (DW, DH), WIN_BG + (255,))
+    d = ImageDraw.Draw(im, "RGBA")
+    if kind == "gallery":
+        gal = {g["defect"]: g for g in CMP["gallery"]}
+        for n, c in enumerate(("hazelnut_cut", "hazelnut_hole", "metal_nut_scratch", "metal_nut_color")):
+            g = gal[c]
+            u = (t - g0 - 0.3 - n * 0.15) / 0.3
+            if u <= 0:
+                continue
+            p_, s = pic("siitec_round1_train", g["file"], 96)
+            x0, y0 = 12 + n * 104, 52 + int(14 * (1 - ease_out(u)))
+            tile = p_.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
+            im.alpha_composite(tile, (x0, y0)); d = ImageDraw.Draw(im, "RGBA")
+            if u > 1:
+                b = g["box"]; d.rectangle([x0 + b[0] * s, y0 + b[1] * s, x0 + b[2] * s, y0 + b[3] * s], outline=GREEN, width=2)
+            d.text((x0 + 48, y0 + 114), TH_NAME[c], font=fnt(16, True), fill=INK, anchor="mm")
+            fw = mono(10); words = g["prompt"].split(" "); lines, cur = [], ""
+            for w_ in words:
+                if d.textlength((cur + " " + w_).strip(), font=fw) > 98 and cur:
+                    lines.append(cur); cur = w_
+                else:
+                    cur = (cur + " " + w_).strip()
+            for k_, ln in enumerate(lines + [cur]):
+                d.text((x0 + 48, y0 + 136 + k_ * 14), ln, font=fw, fill=GREEN, anchor="mm")
+        d.text((DW / 2, 22), "คำค้นเดียวกันทั้งชุด ใช้กับทุกภาพ", font=fnt(16), fill=MUTED, anchor="mm")
+        return im
+    if kind == "bent":
+        row = next(x for x in CMP["bent_rot"]["rows"] if x["file"] == "train_0060.jpg")
+        halves = [(PSETS["B"]["metal_nut_bent"][0], row["deformed"]["rot"], "ชุด B", GREEN),
+                  (PSETS["C"]["metal_nut_bent"][0], row["crooked"]["rot"], "ชุด C", RED)]
+        set_, file, ans = "siitec_round1_rot", row["file"], row["answer_rot"]
+    else:
+        pr = CMP["pairs"][kind]
+        x = pr["clear"][0]
+        halves = [(pr["old"], x["old"], "คำเดิม", MUTED), (pr["new"], x["new"], "คำใหม่", GREEN)]
+        set_, file, ans = x["set"], x["file"], x["answer"]
+    sz = 186
+    for n, (word, r_, lab, pcol) in enumerate(halves):
+        u = (t - g0 - 0.25 - n * 0.6) / 0.3
+        if u <= 0:
+            continue
+        hx = n * DW / 2
+        p_, s = pic(set_, file, sz)
+        x0, y0 = hx + (DW / 2 - sz) / 2, 34
+        tile = p_.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
+        im.alpha_composite(tile, (int(x0), y0)); d = ImageDraw.Draw(im, "RGBA")
+        pill(d, hx + DW / 4, 16, word, pcol if pcol != MUTED else (205, 209, 216), 12, anchor="m", al=255 * min(1.0, u))
+        for a in ans:
+            dashed(d, [x0 + a[0] * s, y0 + a[1] * s, x0 + a[2] * s, y0 + a[3] * s], (255, 255, 255, 220), 2, 6)
+        if u > 1.2:                                       # the best box pops in
+            hit = r_["iou"] >= 0.3
+            bc = GREEN if hit else RED
+            b = r_["box"]; cx_, cy_ = x0 + (b[0] + b[2]) / 2 * s, y0 + (b[1] + b[3]) / 2 * s
+            sc = 0.3 + 0.7 * back_out((u - 1.2) / 0.8)
+            hw, hh = (b[2] - b[0]) / 2 * s * sc, (b[3] - b[1]) / 2 * s * sc
+            d.rectangle([cx_ - hw, cy_ - hh, cx_ + hw, cy_ + hh], outline=bc, width=3)
+            cap = f"{lab} · คะแนน {r_['score']:.3f} · IoU {r_['iou']:.2f}"
+            d.text((hx + DW / 4, y0 + sz + 14), cap, font=fnt(15, True), fill=bc, anchor="mm")
+    return im
+
+
+def left(lay, t, name):
+    names = [n_ for n_, _ in SEQ]
+    for k_, (chrome, rect, t_in) in enumerate(((CHROME_P, WP, B["intro"] + 0.25), (CHROME_D, WD, B["intro"] + 0.5))):
+        u_ = min(1.0, max(0.0, (t - t_in) * FPS / 4))
+        if u_ <= 0:
+            return
+        tile, pad = chrome
+        lift = int(16 * (1 - u_))
+        if u_ < 1:
+            tile = tile.copy(); tile.putalpha(tile.getchannel("A").point(lambda v: int(v * u_)))
+        lay.alpha_composite(tile, (rect[0] - pad, rect[1] - pad + lift))
+        if k_ == 0:
+            left_prompts(lay, t, name, u_)
+            continue
+        kind, g0 = LEFT[name][3], GROUP_T0[name]
+        d = ImageDraw.Draw(lay, "RGBA")
+        ttl, ts_ = det_title(kind), 17                  # shrink the requested size (fnt scales it, so not tf.size)
+        tf = fnt(ts_, True)
+        while d.textlength(ttl, font=tf) > DW - 100 and ts_ > 12:
+            ts_ -= 1; tf = fnt(ts_, True)
+        d.text(((WD[0] + WD[2]) / 2 + 30, WD[1] + 18 + lift), ttl, font=tf, fill=a_((225, 228, 233), 255 * u_), anchor="mm")
+        view = det_view(kind, t, g0)
+        i_ = names.index(name)
+        prev = names[i_ - 1] if i_ > 0 else None
+        if prev in LEFT and LEFT[prev][3] != kind and t - g0 < SLIDE:
+            old = det_view(LEFT[prev][3], g0, GROUP_T0[prev])
+            e = ease_out((t - g0) / SLIDE)
+            both = Image.new("RGBA", (DW, DH), WIN_BG + (255,))
+            both.paste(old, (int(-DW * e), 0)); both.paste(view, (int(DW * (1 - e)), 0))
+            view = both
+        if u_ < 1:
+            view = view.copy(); view.putalpha(int(255 * u_))
+        lay.alpha_composite(view, (WD[0], WD[1] + 36 + lift))
+
+
 def overlay(t):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     b = beat(t)
     if b is not None and b[0] != "end":
+        left(lay, t, b[0])
         draw_beat(lay, t, *b)
     subtitle(lay, t)
     return lay
