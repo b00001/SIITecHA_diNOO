@@ -875,54 +875,286 @@ def gauge(d, t, t0, val, thr, vmax, lab, col, fmt="{:.2f}"):
     d.text((gx0, gy + 42), fmt.format(val * min(1.0, max(0.0, q))), font=fnt(20, True), fill=col, anchor="lm")
 
 
-def strip_chart(d, t, t0):
-    """every nut in the training set on one roughness axis; the threshold splits flipped from upright"""
-    x0, x1, y = 24, AW - 24, 120
+def strip_chart(d, t, t0, w=None, h=None, k=1.0):
+    """every nut in the training set on one roughness axis; the threshold splits flipped from upright (w x h, fonts x k)"""
+    w, h = w or AW, h or AH
+    x0, x1, y = 24 * k, w - 24 * k, h * 0.53
     lo, hi = 1.5, 7.5
     X = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
     d.line([(x0, y), (x1, y)], fill=(90, 94, 102), width=2)
     for v in (2, 3, 4, 5, 6, 7):
-        d.text((X(v), y + 50), str(v), font=fnt(13), fill=MUTED, anchor="mm")
+        d.text((X(v), y + h * 0.22), str(v), font=fnt(int(13 * k)), fill=MUTED, anchor="mm")
     rng = np.random.default_rng(3)
-    jit = rng.uniform(-28, 28, len(TEX))
+    jit = rng.uniform(-h * 0.12, h * 0.12, len(TEX))
+    r = 4 * k
     for n, ((v, fl), j) in enumerate(zip(TEX, jit)):
         if t - t0 < 0.1 + n * 0.012:
             continue
         col = BLUE if fl else (200, 204, 212)
-        d.ellipse([X(v) - 4, y + j - 4, X(v) + 4, y + j + 4], fill=col)
+        d.ellipse([X(v) - r, y + j - r, X(v) + r, y + j + r], fill=col)
     tx = X(FT)
-    d.line([(tx, y - 40), (tx, y + 38)], fill=WHITE, width=3)
-    d.text((tx, y - 52), f"เกณฑ์ {FT}", font=fnt(14, True), fill=WHITE, anchor="mm")
-    d.text((X(2.6), 22), f"คว่ำ {N_FLIP} ตัว", font=fnt(16, True), fill=BLUE, anchor="mm")
-    d.text((X(5.7), 22), f"ปกติ {N_NUT - N_FLIP} ตัว", font=fnt(16, True), fill=INK, anchor="mm")
+    d.line([(tx, y - h * 0.18), (tx, y + h * 0.17)], fill=WHITE, width=3)
+    d.text((tx, y - h * 0.23), f"เกณฑ์ {FT}", font=fnt(int(14 * k), True), fill=WHITE, anchor="mm")
+    d.text((X(2.6), h * 0.1), f"คว่ำ {N_FLIP} ตัว", font=fnt(int(16 * k), True), fill=BLUE, anchor="mm")
+    d.text((X(5.7), h * 0.1), f"ปกติ {N_NUT - N_FLIP} ตัว", font=fnt(int(16 * k), True), fill=INK, anchor="mm")
     if t - t0 > 1.0:
         xv = X(TEX_F)
-        d.ellipse([xv - 9, y - 9, xv + 9, y + 9], outline=YELLOW, width=3)
-        d.text((AW / 2, AH - 22), "แยกขาดจากกัน · OpenCV ได้ F1 1.00 (12/12)", font=fnt(15, True), fill=GREEN, anchor="mm")
+        d.ellipse([xv - 2.2 * r, y - 2.2 * r, xv + 2.2 * r, y + 2.2 * r], outline=YELLOW, width=3)
+        d.text((w / 2, h - 22 * k), "แยกขาดจากกัน · OpenCV ได้ F1 1.00 (12/12)", font=fnt(int(15 * k), True), fill=GREEN, anchor="mm")
 
 
-def curve_chart(d, t, t0):
-    """G_theta z-score round the lip: one peak where the chip is"""
-    x0, x1, y0, y1 = 36, AW - 14, 18, AH - 40
+def curve_chart(d, t, t0, w=None, h=None, k=1.0):
+    """G_theta z-score round the lip: one peak where the chip is (w x h, fonts x k)"""
+    w, h = w or AW, h or AH
+    x0, x1, y0, y1 = 36 * k, w - 14, 18 * k, h - 40 * k
     zmax = max(float(EZC.max()) * 1.1, 14)
     X = lambda i: x0 + i / 720 * (x1 - x0)
     Y = lambda z: y1 - (max(z, -2) + 2) / (zmax + 2) * (y1 - y0)
     for z in (0, 5, 10):
         d.line([(x0, Y(z)), (x1, Y(z))], fill=(55, 58, 64), width=1)
-        d.text((x0 - 6, Y(z)), str(z), font=fnt(12), fill=MUTED, anchor="rm")
+        d.text((x0 - 6, Y(z)), str(z), font=fnt(int(12 * k)), fill=MUTED, anchor="rm")
     u = ease_out((t - t0) / 1.0)
     n = int(720 * u)
     pts = [(X(i), Y(float(EZC[i]))) for i in range(0, max(2, n), 2)]
     if len(pts) > 1:
-        d.line(pts, fill=ORANGE, width=2)
+        d.line(pts, fill=ORANGE, width=2 if k < 1.3 else 3)
     thr = ns["LIP_EDGE_STRONG"]
     d.line([(x0, Y(thr)), (x1, Y(thr))], fill=WHITE, width=2)
-    d.text((x1, Y(thr) - 10), f"เกณฑ์ {thr}", font=fnt(13, True), fill=WHITE, anchor="rm")
+    d.text((x0 + 6, Y(thr) - 10 * k), f"เกณฑ์ {thr}", font=fnt(int(13 * k), True), fill=WHITE, anchor="lm")
     if u >= 1:
-        k = int(np.argmax(EZC))
-        d.ellipse([X(k) - 7, Y(EZ) - 7, X(k) + 7, Y(EZ) + 7], outline=RED, width=3)
-        d.text((X(k) + (12 if k < 500 else -12), Y(EZ)), f"{EZ:.1f}", font=fnt(16, True), fill=RED, anchor="lm" if k < 500 else "rm")
-    d.text(((x0 + x1) / 2, AH - 14), "มุมรอบปากขวด 0–360°", font=fnt(13), fill=MUTED, anchor="mm")
+        kk = int(np.argmax(EZC))
+        d.ellipse([X(kk) - 7 * k, Y(EZ) - 7 * k, X(kk) + 7 * k, Y(EZ) + 7 * k], outline=RED, width=3)
+        d.text((X(kk) + (12 if kk < 500 else -12) * k, Y(EZ)), f"{EZ:.1f}", font=fnt(int(16 * k), True), fill=RED, anchor="lm" if kk < 500 else "rm")
+    d.text(((x0 + x1) / 2, h - 14 * k), "มุมรอบปากขวด 0–360°", font=fnt(int(13 * k)), fill=MUTED, anchor="mm")
+
+
+# ---- full screen: the beats with the most to see cover the speaker ------------------------------------------------------------
+FULL = {"tex", "flipyes", "col", "anom", "rough", "check", "okscore", "best", "polar", "chip"}
+FBG = (17, 19, 23)
+FADE = 0.3
+
+
+def panel(lay, x0, y0, x1, y1, title=None, col=None):
+    """a dark card with an optional title strip, drawn straight on the full-screen layer"""
+    d = ImageDraw.Draw(lay, "RGBA")
+    d.rounded_rectangle([x0, y0, x1, y1], 12, fill=WIN_BG + (255,), outline=(col or (62, 65, 72)) + (255,), width=2 if col else 1)
+    if title:
+        d.text((x0 + 16, y0 + 22), title, font=fnt(18, True), fill=col or INK, anchor="lm")
+    return d
+
+
+def full_header(lay, name):
+    d = ImageDraw.Draw(lay, "RGBA")
+    cur = STEP_OF[name]
+    x = 34
+    for i, s_ in enumerate(STEPS):
+        lab = f"{i + 1} {s_}"
+        f = fnt(15, i == cur)
+        wd = d.textlength(lab, font=f) + 24
+        col = STEP_COL[i]
+        if i == cur:
+            d.rounded_rectangle([x, 16, x + wd, 44], 14, fill=col + (255,))
+            d.text((x + 12, 30), lab, font=f, fill=DARK, anchor="lm")
+        else:
+            d.rounded_rectangle([x, 16, x + wd, 44], 14, outline=(mix(WIN_BG, col, 0.6) if i < cur else (70, 74, 82)) + (255,), width=1)
+            d.text((x + 12, 30), lab, font=f, fill=(190, 194, 202) if i < cur else (110, 116, 126), anchor="lm")
+        x += wd + 8
+    d.text((34, 76), LEFT_TXT[name][0], font=fnt(26, True), fill=INK, anchor="lm")
+
+
+def paste_photo(lay, img, x, y, alpha=1.0):
+    p_ = img.convert("RGBA")
+    if alpha < 1:
+        p_.putalpha(int(255 * alpha))
+    lay.alpha_composite(p_, (int(x), int(y)))
+
+
+def full(name, t, t0):
+    """the full-screen picture for a beat (opaque)"""
+    lay = Image.new("RGBA", (W, H), FBG + (255,))
+    full_header(lay, name)
+    if name in ("tex", "flipyes"):
+        for n, (ex, v, lab, col) in enumerate(((NORMAL, TEX_N, "ปกติ", INK), (FLIP, TEX_F, "คว่ำ", BLUE))):
+            x = 34 + n * 330
+            panel(lay, x, 100, x + 314, 470)
+            ph = once(("photo300", ex.file), lambda: ex.photo(290))
+            tm = once(("tm290", ex.file), lambda: texture_map(ex, 290))
+            u = ease_out((t - B["tex"] - 0.2 - n * 0.3) / 0.8)
+            paste_photo(lay, ph, x + 12, 112)
+            if u > 0:
+                paste_photo(lay, tm.crop((0, 0, max(1, int(290 * u)), 290)), x + 12, 112)
+            d = ImageDraw.Draw(lay, "RGBA")
+            d.text((x + 157, 432), f"{lab}  {v:.2f}" if u >= 1 else lab, font=fnt(28, True), fill=col, anchor="mm")
+            if name == "flipyes" and n == 1:
+                stamp(d, x + 157, 257, "คว่ำ", BLUE, t, t0 + 0.3)
+        d = ImageDraw.Draw(lay, "RGBA")
+        d.text((34, 500), "สว่าง = ภาพต่างจากภาพเบลอมาก = ผิวหยาบ  ·  ด้านหลังของน็อตเรียบกว่า", font=fnt(18), fill=MUTED, anchor="lm")
+        x0 = 700
+        if name == "tex":
+            panel(lay, x0, 100, 1246, 470, "วัดอย่างไร", YELLOW)
+            for n, (txt, col) in enumerate((("ปรับขนาดน็อตให้กว้าง 600 px ก่อน", INK), ("ลบภาพเบลอออก เหลือแต่รายละเอียดผิว", INK),
+                                             ("เฉลี่ยเฉพาะในตัวน็อต (หดขอบ 25 px)", INK), (f"น้อยกว่า {FT} = คว่ำ", BLUE))):
+                if t - t0 > 0.3 + n * 0.4:
+                    d.text((x0 + 24, 160 + n * 64), txt, font=fnt(22, n == 3), fill=col, anchor="lm")
+        else:
+            panel(lay, x0, 100, 1246, 470, "น็อตทุกตัวในชุดฝึก", YELLOW)
+            img = Image.new("RGBA", (530, 320), WIN_BG + (255,))
+            strip_chart(ImageDraw.Draw(img, "RGBA"), t, t0, 530, 320, 1.5)
+            lay.alpha_composite(img, (x0 + 8, 140))
+    elif name in ("col", "anom", "rough"):
+        order = ["col", "anom", "rough"]
+        tiles = [("ภาพจริง", None, INK, "ev", once(("photo228", STAIN.file), lambda: STAIN.photo(228)), ""),
+                 ("สีของพิกเซล", "col", PINK, "col", once("f_col", lambda: tint(STAIN.photo(228), COLOUR, PINK, 0.9)), f"S เกิน 90 = มีสี · ตัวนี้แค่ {int((COLOUR > 0).sum()):,} px"),
+                 ("คราบหมึกเข้ม", "col", ORANGE, "col", once("f_ink", lambda: tint(STAIN.photo(228), INKM > 0, ORANGE, 1.0)),
+                  f"มืดกว่าขาอื่นทุกมุม · {int(INKM.sum()):,} px"),
+                 ("ความไม่สมมาตร", "anom", YELLOW, "anom", once("f_an", lambda: heat(STAIN.photo(228), ANOM, float(np.percentile(ANOM[ANOM > 0], 99.5)))),
+                  "หมุน 90° แล้วต่างจากตัวเอง"),
+                 ("ความหยาบผิว", "rough", BLUE, "rough", once("f_ro", lambda: texture_map(STAIN, 228)), "ต่างจากภาพเบลอมาก")]
+        for n, (lab, when, col, _, im_, note) in enumerate(tiles):
+            x = 34 + n * 244
+            lit = when is None or order.index(name) >= order.index(when)
+            now = when == name
+            q = 1.0 if when is None or not now else ease_out((t - t0 - 0.1) / 0.4)
+            panel(lay, x, 110, x + 236, 470, None, col if now else None)
+            if lit:
+                paste_photo(lay, im_, x + 4, 114, q if now else 1.0)
+            d = ImageDraw.Draw(lay, "RGBA")
+            if not lit:
+                d.rectangle([x + 4, 114, x + 232, 342], fill=(38, 40, 46))
+            d.text((x + 118, 380), lab, font=fnt(22, True), fill=col if lit else (110, 116, 126), anchor="mm")
+            if lit and note:
+                d.text((x + 118, 418), note, font=fnt(15), fill=MUTED, anchor="mm")
+        d = ImageDraw.Draw(lay, "RGBA")
+        d.text((34, 510), "OpenCV คำนวณแผนที่เหล่านี้ไว้ก่อน แล้วขั้นต่อๆ ไปใช้ตัดสินกรอบของ OWLv2", font=fnt(18), fill=MUTED, anchor="lm")
+    elif name == "check":
+        panel(lay, 34, 100, 514, 580)
+        big = once(("dim470", SORT.file), lambda: Image.blend(SORT.photo(466), Image.new("RGB", (466, 466), (0, 0, 0)), 0.3))
+        paste_photo(lay, big, 41, 107)
+        d = ImageDraw.Draw(lay, "RGBA")
+        cur = int((t - t0 - 0.1) / 0.45)
+        rows = VERDICT[:7]
+        kk = 466 / SORT.w
+        for n, (g, need, v) in enumerate(rows):
+            b = [41 + g["box"][0] * kk, 107 + g["box"][1] * kk, 41 + g["box"][2] * kk, 107 + g["box"][3] * kk]
+            if n < cur and v == "keep":
+                d.rectangle(b, outline=GREEN, width=4)
+            elif n == cur:
+                d.rectangle(b, outline=YELLOW, width=4)
+        panel(lay, 534, 100, 1246, 580, "เรียงจากคะแนนมากไปน้อย แล้วตรวจทีละกรอบ", YELLOW)
+        for n, (g, need, v) in enumerate(rows):
+            y = 160 + n * 56
+            if n == cur:
+                d.rounded_rectangle([544, y - 22, 1236, y + 22], 8, fill=mix(WIN_BG, YELLOW, 0.2) + (255,))
+            d.text((560, y), f"{n + 1}", font=fnt(20, True), fill=MUTED, anchor="lm")
+            d.text((596, y), SHORT(g["label"]), font=mono(20), fill=INK, anchor="lm")
+            bx0, bx1 = 760, 980
+            d.rectangle([bx0, y - 7, bx1, y + 7], fill=(52, 55, 61))
+            d.rectangle([bx0, y - 7, bx0 + (bx1 - bx0) * min(1.0, g["score"] / 0.6), y + 7], fill=(200, 204, 212))
+            if need:
+                tx = bx0 + (bx1 - bx0) * need / 0.6
+                d.line([(tx, y - 14), (tx, y + 14)], fill=WHITE, width=3)
+            d.text((bx1 + 12, y), f"{g['score']:.3f}", font=fnt(20, True), fill=INK, anchor="lm")
+            if n < cur:
+                tv, tc = V_TXT[v]
+                d.text((1226, y), tv, font=fnt(20, True), fill=tc, anchor="rm")
+                if v == "keep":
+                    tick(d, 1226 - d.textlength(tv, font=fnt(20, True)) - 34, y - 13, 24, GREEN)
+        d.text((560, 560), f"เส้นขาว = เกณฑ์ของแบบนั้น · อีก {len(VERDICT) - len(rows)} กรอบต่ำกว่าเกณฑ์", font=fnt(16), fill=MUTED, anchor="lm")
+    elif name in ("okscore", "best"):
+        panel(lay, 34, 100, 514, 580)
+        ph = once(("dim466", STAIN.file), lambda: Image.blend(STAIN.photo(466), Image.new("RGB", (466, 466), (0, 0, 0)), 0.35))
+        paste_photo(lay, ph, 41, 107)
+        d = ImageDraw.Draw(lay, "RGBA")
+        kk = 466 / STAIN.w
+        S_ = lambda b: [41 + b[0] * kk, 107 + b[1] * kk, 41 + b[2] * kk, 107 + b[3] * kk]
+        dashed(d, S_(SB), PINK, 3)
+        tb = t - B["okscore"]
+        for n, g in enumerate(sorted(STAIN.ds, key=lambda g: -g["score"])):
+            ok = g["score"] >= SMS
+            if tb > 0.1 + n * 0.02 and (name == "okscore" or ok):
+                cut = tb > 0.7 and not ok                  # once the second bar is up, the boxes under the threshold go dim
+                d.rectangle(S_(g["box"]), outline=(70, 72, 80) if cut else (225, 228, 233), width=1)
+        if name == "best":
+            pop_box(d, S_(PICK_S["box"]), t, t0 + 0.2, GREEN, 5)
+        panel(lay, 534, 100, 1246, 580, "คัดก่อน แล้วค่อยเลือก", CYAN)
+        tot, ok = len(STAIN.ds), len(OK_S)
+        rows = [(f"OWLv2 เสนอ {tot} กรอบ", tot, (120, 126, 136), "okscore"), (f"คะแนนถึง {SMS}: เหลือ {ok} กรอบ", ok, WHITE, "okscore"),
+                (f"ทับก้อนคราบมากสุด: 1 กรอบ · IoU {IOU_SB:.2f}", 1, GREEN, "best")]
+        for n, (txt, v, col, when) in enumerate(rows):
+            if when == "best" and name != "best":
+                continue
+            st = B[when] + (0.2 + n * 0.5 if when == "okscore" else 0.2)
+            q = ease_out((t - st) / 0.5)
+            if q <= 0:
+                continue
+            y = 170 + n * 110
+            d.text((556, y), txt, font=fnt(24, True), fill=col, anchor="lm")
+            wbar = (1246 - 20 - 556) * v / tot
+            d.rounded_rectangle([556, y + 26, 556 + max(10, wbar * q), y + 52], 6, fill=col)
+        if name == "best":
+            d.text((556, 520), f"เกณฑ์ IoU {ns['STAIN_PICK_IOU']} · ติดป้ายสีเปื้อน พิกัดเป็นของ OWLv2", font=fnt(18), fill=MUTED, anchor="lm")
+        else:
+            d.text((556, 520), "เส้นประชมพู = ก้อนคราบจาก OpenCV · กรอบจาง = คะแนนไม่ถึง", font=fnt(18), fill=PINK, anchor="lm")
+    elif name in ("polar", "chip"):
+        panel(lay, 34, 100, 414, 480)
+        ph = 364
+        small = once(("photo364", CHIP.file), lambda: CHIP.photo(ph))
+        paste_photo(lay, small, 42, 108)
+        d = ImageDraw.Draw(lay, "RGBA")
+        k = ph / CHIP.w / s_c
+        cxp, cyp = 42 + C_C[0] * k, 108 + C_C[1] * k
+        rr = R_C * k
+        u = ease_out((t - B["polar"] - 0.2) / 2.4)
+        for r_ in ns["LIP_R_BAND"]:
+            q_ = r_ * 2 * R_C * k
+            d.ellipse([cxp - q_, cyp - q_, cxp + q_, cyp + q_], outline=(255, 255, 255, 150), width=2)
+        if name == "polar":
+            ang = 2 * math.pi * u
+            d.line([(cxp, cyp), (cxp + rr * math.cos(ang), cyp + rr * math.sin(ang))], fill=YELLOW, width=4)
+        sw, shh = 812, 240
+        panel(lay, 434, 100, 1246, 360)
+        strip = once("strip_big", lambda: Image.fromarray(np.ascontiguousarray(np.transpose(POLAR_RGB, (1, 0, 2)))).resize((sw - 20, shh - 20), Image.LANCZOS))
+        uu = u if name == "polar" else 1.0
+        paste_photo(lay, strip.crop((0, 0, max(1, int((sw - 20) * uu)), shh - 20)), 444, 110)
+        d = ImageDraw.Draw(lay, "RGBA")
+        ky = (shh - 20) / R_C
+        for r_ in ns["LIP_R_BAND"]:
+            y = 110 + r_ * 2 * R_C * ky
+            d.line([(444, y), (444 + (sw - 20) * uu, y)], fill=(255, 255, 255, 150), width=1)
+        d.text((444, 350), "0°", font=fnt(15), fill=MUTED, anchor="lm")
+        d.text((1236, 350), "360°", font=fnt(15), fill=MUTED, anchor="rm")
+        d.text((840, 350), "มุมรอบขวด (แต่ละมุม = หนึ่งคอลัมน์ · ขอบปากกลายเป็นเส้นตรง)", font=fnt(15), fill=MUTED, anchor="mm")
+        if name == "chip":
+            a0, a1 = SEC_SPAN
+            if a1 < a0:
+                a1 += 360
+            q = ease_out((t - t0 - 0.1) / 0.4)
+            X = lambda a: 444 + (a % 360) / 360 * (sw - 20)
+            if a1 <= 360:
+                d.rectangle([X(a0), 110, X(a1), 110 + shh - 20], outline=a_(RED, 255 * q), width=4)
+            else:
+                d.rectangle([X(a0), 110, 1236, 110 + shh - 20], outline=a_(RED, 255 * q), width=4)
+                d.rectangle([444, 110, X(a1 - 360), 110 + shh - 20], outline=a_(RED, 255 * q), width=4)
+            th0, th1 = math.radians(a0), math.radians(a1)
+            pts = [(cxp, cyp)] + [(cxp + rr * 0.62 * math.cos(th0 + (th1 - th0) * i / 20), cyp + rr * 0.62 * math.sin(th0 + (th1 - th0) * i / 20)) for i in range(21)]
+            sec = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(sec).polygon(pts, fill=a_(RED, 90 * q), outline=a_(RED, 255 * q))
+            lay.alpha_composite(sec)
+            d = ImageDraw.Draw(lay, "RGBA")
+            if t - t0 > 0.7:
+                kk = ph / CHIP.w; b = CHIP.out[0]["box"]
+                d.rectangle([42 + b[0] * kk, 108 + b[1] * kk, 42 + b[2] * kk, 108 + b[3] * kk], outline=GREEN, width=4)
+            panel(lay, 434, 372, 1246, 580)
+            img = Image.new("RGBA", (800, 200), WIN_BG + (255,))
+            curve_chart(ImageDraw.Draw(img, "RGBA"), t, t0, 800, 200, 1.3)
+            lay.alpha_composite(img, (440, 376))
+        else:
+            for n, txt in enumerate(("หมุนเส้นรอบขวด 360°", "วงกลมกลายเป็นเส้นตรง เทียบได้ทุกมุม")):
+                if t - t0 > 0.4 + n * 0.8:
+                    d.text((444 + 10, 410 + n * 44), txt, font=fnt(24, n == 1), fill=YELLOW if n else INK, anchor="lm")
+        d.text((34, 510), f"ขอบปากขวดดีเหมือนกันทุกมุม · มุมที่ต่างชัด = รอยบิ่น", font=fnt(18), fill=MUTED, anchor="lm")
+    lay.putalpha(255)                                      # translucent marks were blended in place; keep the screen opaque
+    return lay
 
 
 # ---- frame ---------------------------------------------------------------------------------------------------------------------
@@ -1036,8 +1268,23 @@ def footer(lay, t, name, t0, lift, col):
 def overlay(t):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     b = beat(t)
-    if b is not None and b[0] != "end":
+    fl = None                                              # (full-screen layer, how opaque) drawn over the windows
+    if b is not None:
         name, t0 = b
+        names = [n_ for n_, _ in SEQ]
+        prev = SEQ[names.index(name) - 1] if names.index(name) > 0 else None
+        if name in FULL:
+            u = 1.0 if (prev and prev[0] in FULL) else ease_out((t - t0) / FADE)
+            fl = (full(name, t, t0), u)
+            if u >= 1:
+                lay.alpha_composite(fl[0]); subtitle(lay, t)
+                return lay
+        elif prev and prev[0] in FULL and t - t0 < FADE:
+            fl = (full(prev[0], t0, prev[1]), 1 - ease_out((t - t0) / FADE))
+    if b is not None and b[0] != "end" and (b[0] not in FULL or (fl and prev)):
+        name, t0 = b
+        if name in FULL:                                   # windows under the fade-in show the last windowed beat
+            name, t0 = prev[0], prev[1]
         col = STEP_COL[STEP_OF[name]]
         u1 = min(1.0, max(0.0, (t - 0.05) * FPS / 4))
         u2 = min(1.0, max(0.0, (t - 0.2) * FPS / 4))
@@ -1075,6 +1322,10 @@ def overlay(t):
             if u3 < 1:
                 view = view.copy(); view.putalpha(int(255 * u3))
             lay.alpha_composite(view, (WA[0], WA[1] + 36 + lift))
+    if fl:
+        f_, u = fl
+        f_ = f_.copy(); f_.putalpha(int(255 * u))
+        lay.alpha_composite(f_)
     subtitle(lay, t)
     return lay
 
