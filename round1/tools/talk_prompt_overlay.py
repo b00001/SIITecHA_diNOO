@@ -543,8 +543,8 @@ for n_, t_ in SEQ:
     if n_ in LEFT:
         prev = [m for m, _ in SEQ[:[x for x, _ in SEQ].index(n_)] if m in LEFT]
         GROUP_T0[n_] = GROUP_T0[prev[-1]] if prev and LEFT[prev[-1]] == LEFT[n_] else t_
-WP = (24, 26, 452, 290)                                   # prompts.txt window
-WD = (40, 302, 468, 590)                                  # OWLv2 window, cascaded below it
+WP = (24, 100, 452, 344)                                   # prompts.txt window
+WD = (40, 354, 468, 598)                                  # OWLv2 window, cascaded below it
 CHROME_P, CHROME_D = window_chrome(WP), window_chrome(WD)
 DW, DH = WD[2] - WD[0], WD[3] - WD[1] - 36
 _PIC = {}
@@ -568,7 +568,7 @@ def left_prompts(lay, t, name, u_win):
     fm = mono(11)
     x0, y0 = WP[0] + 12, WP[1] + 36 + 18
     for n, c in enumerate(CLASSES):
-        y = y0 + n * 19
+        y = y0 + n * 18
         ps = PSETS[key][c]
         word = ps[0] + (f" +{len(ps) - 1}" if len(ps) > 1 else "")
         ch = c in changes
@@ -615,12 +615,12 @@ def det_view(kind, t, g0):
             if u <= 0:
                 continue
             p_, s = pic("siitec_round1_train", g["file"], 96)
-            x0, y0 = 12 + n * 104, 52 + int(14 * (1 - ease_out(u)))
+            x0, y0 = 12 + n * 104, 40 + int(14 * (1 - ease_out(u)))
             tile = p_.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
             im.alpha_composite(tile, (x0, y0)); d = ImageDraw.Draw(im, "RGBA")
             if u > 1:
                 b = g["box"]; d.rectangle([x0 + b[0] * s, y0 + b[1] * s, x0 + b[2] * s, y0 + b[3] * s], outline=GREEN, width=2)
-            d.text((x0 + 48, y0 + 114), TH_NAME[c], font=fnt(16, True), fill=INK, anchor="mm")
+            d.text((x0 + 48, y0 + 106), TH_NAME[c], font=fnt(16, True), fill=INK, anchor="mm")
             fw = mono(10); words = g["prompt"].split(" "); lines, cur = [], ""
             for w_ in words:
                 if d.textlength((cur + " " + w_).strip(), font=fw) > 98 and cur:
@@ -628,7 +628,7 @@ def det_view(kind, t, g0):
                 else:
                     cur = (cur + " " + w_).strip()
             for k_, ln in enumerate(lines + [cur]):
-                d.text((x0 + 48, y0 + 136 + k_ * 14), ln, font=fw, fill=GREEN, anchor="mm")
+                d.text((x0 + 48, y0 + 126 + k_ * 14), ln, font=fw, fill=GREEN, anchor="mm")
         d.text((DW / 2, 22), "คำค้นเดียวกันทั้งชุด ใช้กับทุกภาพ", font=fnt(16), fill=MUTED, anchor="mm")
         return im
     if kind == "bent":
@@ -641,14 +641,14 @@ def det_view(kind, t, g0):
         x = pr["clear"][0]
         halves = [(pr["old"], x["old"], "คำเดิม", MUTED), (pr["new"], x["new"], "คำใหม่", GREEN)]
         set_, file, ans = x["set"], x["file"], x["answer"]
-    sz = 186
+    sz = 150
     for n, (word, r_, lab, pcol) in enumerate(halves):
         u = (t - g0 - 0.25 - n * 0.6) / 0.3
         if u <= 0:
             continue
         hx = n * DW / 2
         p_, s = pic(set_, file, sz)
-        x0, y0 = hx + (DW / 2 - sz) / 2, 34
+        x0, y0 = hx + (DW / 2 - sz) / 2, 30
         tile = p_.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
         im.alpha_composite(tile, (int(x0), y0)); d = ImageDraw.Draw(im, "RGBA")
         pill(d, hx + DW / 4, 16, word, pcol if pcol != MUTED else (205, 209, 216), 12, anchor="m", al=255 * min(1.0, u))
@@ -701,10 +701,79 @@ def left(lay, t, name):
         lay.alpha_composite(view, (WD[0], WD[1] + 36 + lift))
 
 
+# ---- top left: the F1 being talked about, out of the final 0.946 -----------------------------------------------------------
+# per beat: (F1, which set and version it is). "filter" follows the training line as the chart draws it.
+DRAFT = 0.1233                                                 # the organisers' draft script (f1_by_version.csv row 0)
+F1_AT = {"intro": (DRAFT, "ร่างของผู้จัด · ชุดฝึก"), "top": (FINAL16, "ตัวส่ง · ชุดฝึก float16"),
+         "setA": (TRAIN[0], "ชุด A · v1 · ชุดฝึก"), "delta": (TRAIN[0], "ชุด A · v1 · ชุดฝึก"), "a_f1": (TRAIN[1], "ชุด A · v2 · ชุดฝึก"),
+         "setB": (ROT[2], "ชุด B · v3 · ชุดหมุน"), "hole": (ROT[2], "ชุด B · v3 · ชุดหมุน"), "rotpic": (ROT[2], "ชุด B · v3 · ชุดหมุน"),
+         "b_f1": (ROT[4], "ชุด B · v4–v5 · ชุดหมุน"), "setC": (ROT[5], "ชุด C · v6–v7 · ชุดหมุน"), "c_f1": (ROT[5], "ชุด C · v6–v7 · ชุดหมุน"),
+         "back": (ROT[7], "ชุด B · DINO-V · ชุดหมุน"), "final": (FINAL16, "ตัวส่ง · ชุดฝึก float16")}
+BADGE = (24, 12, 452, 90)
+BADGE_SET = {"intro": None, "filter": None, "top": "B", "setA": "A", "delta": "A", "a_f1": "A", "setB": "B", "hole": "B", "rotpic": "B",
+             "b_f1": "B", "setC": "C", "c_f1": "C", "back": "B", "final": "B"}
+
+
+def f1_target(name, t, t0):
+    if name == "filter":                                       # the training F1 under the tip of the line being drawn
+        x = ease_out((t - t0) / 2.2) * (NV - 1)
+        i = min(int(x), NV - 2); f_ = x - i
+        return TRAIN[i] + (TRAIN[i + 1] - TRAIN[i]) * f_, "v1 ถึง VIII v3 · ชุดฝึก"
+    return F1_AT[name]
+
+
+def f1_now(t, name, t0):
+    """The shown F1 glides (0.5 s) from the previous beat's value to this beat's."""
+    v, lab = f1_target(name, t, t0)
+    names = [n_ for n_, _ in SEQ]
+    i_ = names.index(name)
+    if i_ > 0 and name != "filter":
+        pn, pt0 = SEQ[i_ - 1]
+        pv = f1_target(pn, t0, pt0)[0]
+        v = pv + (v - pv) * ease_out((t - t0) / 0.5)
+    return v, lab
+
+
+def badge(lay, t, name, t0):
+    u_ = min(1.0, max(0.0, (t - B["intro"]) * FPS / 4))
+    if u_ <= 0:
+        return
+    x0, y0, x1, y1 = BADGE
+    lift = int(16 * (1 - u_))
+    card = Image.new("RGBA", (x1 - x0 + 48, y1 - y0 + 48), (0, 0, 0, 0))
+    sh = Image.new("RGBA", card.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([24, 32, 24 + x1 - x0, 32 + y1 - y0], 14, fill=(0, 0, 0, 140))
+    card.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    ImageDraw.Draw(card).rounded_rectangle([24, 24, 24 + x1 - x0, 24 + y1 - y0], 12, fill=WIN_BG + (255,), outline=(70, 72, 78, 255), width=1)
+    if u_ < 1:
+        card.putalpha(card.getchannel("A").point(lambda v: int(v * u_)))
+    lay.alpha_composite(card, (x0 - 24, y0 - 24 + lift))
+    d = ImageDraw.Draw(lay, "RGBA")
+    v, lab = f1_now(t, name, t0)
+    s_ = BADGE_SET.get(name)
+    col = SET_COL[s_] if s_ else INK
+    al = 255 * u_
+    yb = y0 + lift
+    d.text((x0 + 18, yb + 32), "F1", font=fnt(26, True), fill=a_(MUTED, al), anchor="lm")
+    fv = fnt(62, True)
+    vs = f3(v)
+    d.text((x0 + 62, yb + 32), vs, font=fv, fill=a_(col, al), anchor="lm")
+    vw = d.textlength(f3(0.888), font=fv)                       # fixed width, so "/0.946" does not jitter while counting
+    d.text((x0 + 62 + vw + 4, yb + 38), f"/{f3(FINAL16)}", font=fnt(34, True), fill=a_((120, 126, 136), al), anchor="lm")
+    l1, l2 = lab.rsplit(" · ", 1)                                # which set and version, and on which pictures
+    lx = x0 + 62 + vw + 4 + d.textlength(f"/{f3(FINAL16)}", font=fnt(34, True)) + 16
+    d.text((lx, yb + 26), l1, font=fnt(17, True), fill=a_(col, al), anchor="lm")
+    d.text((lx, yb + 48), l2, font=fnt(15), fill=a_((200, 204, 212), al), anchor="lm")
+    bx0, bx1, by = x0 + 18, x1 - 18, yb + 68                    # how far along to the final F1
+    d.rounded_rectangle([bx0, by - 3, bx1, by + 3], 3, fill=a_((62, 65, 72), al))
+    d.rounded_rectangle([bx0, by - 3, bx0 + (bx1 - bx0) * min(1.0, v / FINAL16), by + 3], 3, fill=a_(col, al))
+
+
 def overlay(t):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     b = beat(t)
     if b is not None and b[0] != "end":
+        badge(lay, t, *b)
         left(lay, t, b[0])
         draw_beat(lay, t, *b)
     subtitle(lay, t)
