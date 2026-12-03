@@ -6,15 +6,36 @@ usage: python talk_overlay.py IN.mov OUT.mp4 [OVERLAY.webm]   (OVERLAY.webm: the
 import json, math, os, subprocess, sys
 from pathlib import Path
 import cv2, numpy as np
-from PIL import Image, ImageDraw, ImageFont
+# Thai needs a shaping engine to place tone marks over upper vowels (นั้น, นี้). Pillow's Windows wheel has Raqm but needs a
+# FriBiDi DLL: use one if it is on this machine (TALK_FRIBIDI_DIR, or Webots' msys64), else fall back to basic layout.
+for _dll in (os.environ.get("TALK_FRIBIDI_DIR"), "C:/Program Files/Webots/msys64/mingw64/bin"):
+    if _dll and os.path.exists(os.path.join(_dll, "libfribidi-0.dll")):
+        os.add_dll_directory(_dll); os.environ["PATH"] = _dll + os.pathsep + os.environ["PATH"]
+        break
+from PIL import Image, ImageDraw, ImageFont, features
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 OVL = sys.argv[3] if len(sys.argv) > 3 else None
 ROOT = Path(__file__).resolve().parents[2]
 WORK = os.environ.get("SIITEC_WORK", "C:/Users/zcban/siitec-work")
 W, H, FPS = 1280, 720, 25
-FONT, FONT_B = "C:/Windows/Fonts/LeelawUI.ttf", "C:/Windows/Fonts/leelawdb.ttf"
-fnt = lambda s, b=False: ImageFont.truetype(FONT_B if b else FONT, s)
+FONT = os.environ.get("TALK_FONT", "C:/Windows/Fonts/LeelawUI.ttf")       # file[:index] for .ttc, e.g. C:/Windows/Fonts/cordia.ttc:0
+FONT_B = os.environ.get("TALK_FONT_B", os.environ.get("TALK_FONT", "C:/Windows/Fonts/leelawdb.ttf"))
+LAYOUT = ImageFont.Layout.RAQM if features.check("raqm") else ImageFont.Layout.BASIC
+_SCALE = {}
+
+
+def fnt(s, b=False):
+    """Font at size s, scaled so its Thai x-height matches Leelawadee Bold at that size (UPC fonts run small)."""
+    path = FONT_B if b else FONT
+    idx = 0
+    if path.count(":") > 1 or (path.count(":") == 1 and not path[1:3] == ":/" and not path[1:3] == ":\\"):
+        path, idx = path.rsplit(":", 1); idx = int(idx)
+    if (path, idx) not in _SCALE:
+        xh = lambda f: f.getbbox("ก")[3] - f.getbbox("ก")[1]
+        ref = ImageFont.truetype("C:/Windows/Fonts/leelawdb.ttf", 100, layout_engine=LAYOUT)
+        _SCALE[(path, idx)] = xh(ref) / max(1, xh(ImageFont.truetype(path, 100, index=idx, layout_engine=LAYOUT)))
+    return ImageFont.truetype(path, max(8, round(s * _SCALE[(path, idx)])), index=idx, layout_engine=LAYOUT)
 CARD, INK, MUTED, WHITE = (16, 20, 27, 232), (236, 240, 244), (150, 160, 172), (255, 255, 255)
 YELLOW, GREEN, RED, ORANGE, BLUE = (255, 196, 40), (46, 214, 140), (255, 90, 90), (255, 150, 60), (90, 190, 255)
 
@@ -211,14 +232,13 @@ def subtitle(lay, t):
     if not cur:
         return
     d = ImageDraw.Draw(lay, "RGBA")
-    f = fnt(30, True)
+    f = fnt(30, False)                                      # subtitles in the regular weight
     lines = wrap(cur, f, 1080, d)
-    y = H - 30 - 44 * len(lines)
+    y = H - 72 - 46 * len(lines)                            # twice as high off the bottom as before
     for ln in lines:
         tw = d.textlength(ln, font=f)
-        d.rectangle([W / 2 - tw / 2 - 14, y - 4, W / 2 + tw / 2 + 14, y + 42], fill=(0, 0, 0, 170))
-        d.text((W / 2, y + 19), ln, font=f, fill=WHITE, anchor="mm")
-        y += 44
+        d.text((W / 2, y + 20), ln, font=f, fill=WHITE, anchor="mm", stroke_width=3, stroke_fill=(0, 0, 0))   # no box, an outline
+        y += 46
 
 
 def overlay(t):
@@ -351,5 +371,6 @@ while True:
 enc.stdin.close(); enc.wait()
 if ovl:
     ovl.stdin.close(); ovl.wait()
+print(f"text layout: {'raqm (Thai shaped)' if LAYOUT == ImageFont.Layout.RAQM else 'basic (Thai marks may overlap)'}")
 print(f"wrote {OUT}: {fr} frames, {fr / FPS:.1f} s · flip texture {tex:.2f} · top scratch {top_scr['score']:.3f} < {need_scr:.3f} · "
       f"pair support {PAIR['s1']:.2f}/{PAIR['s2']:.2f} ≥ {SUP_MIN} · IoU {iou_ans:.2f}")
