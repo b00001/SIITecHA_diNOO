@@ -10,7 +10,10 @@ everyday prompts; boxes and scores in round1/data/talk/owl_rooms.json (best box 
 In front: the opening clip (flash_fade.py, ends on the DINO-VIII v3 title and the team name) fitted so the whole video
 is TALK_TOTAL seconds (default 179 = 2:59): its first 8 s (the wall of pictures building up) play faster or slower, the
 title and the team name at normal speed; then the same wipe into the first speaker.
-Loudness: each speaker is brought to -16 LUFS with a two-pass loudnorm (talk_audio.norm_filter, written by Gemini Neon).
+The intro gets its sound from intro_sound.py (bed, riser into the title hit, glitch, glint on the team name, whoosh
+over the wipe into the first speaker).
+Loudness: each speaker is brought to -16 LUFS plus TALK_LOUD (per speaker, LU; default 0,0,2: the third a little louder)
+with a two-pass loudnorm (talk_audio.norm_filter, written by Gemini Neon).
 usage: python talk_join.py OUT.mp4 INTRO.mp4 CLIP1 CLIP2 CLIP3"""
 import json, math, os, subprocess, sys, tempfile
 from pathlib import Path
@@ -26,6 +29,8 @@ TOTAL = float(os.environ.get("TALK_TOTAL", "179"))
 INTRO_FAST = 8.0                                           # the intro's title starts dimming the wall at 8.27 s
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from talk_audio import norm_filter
+import intro_sound
+LOUD = [float(x) for x in os.environ.get("TALK_LOUD", "0,0,2").split(",")]
 ROOT = Path(__file__).resolve().parents[2]
 HOME = os.environ.get("TALK_HOME", str(Path.home()))
 W, H, FPS = 1280, 720, 25
@@ -223,9 +228,11 @@ def ai_card(t):
 
 
 # ---- assemble ------------------------------------------------------------------------------------------------------------
-def encode(path, frames, n):
+def encode(path, frames, n, audio=None):
+    """n frames from frames(i); audio: (wav, start seconds) or silence"""
+    ain = ["-ss", f"{audio[1]:.3f}", "-i", audio[0]] if audio else ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
     enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-map", "0:v", "-map", "1:a", "-t", f"{n / FPS:.3f}",
+                            *ain, "-map", "0:v", "-map", "1:a", "-t", f"{n / FPS:.3f}",
                             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "160k", path], stdin=subprocess.PIPE)
     for i in range(n):
         enc.stdin.write(np.ascontiguousarray(frames(i)).tobytes())
@@ -237,21 +244,25 @@ def duration(p):
                                 capture_output=True, text=True).stdout)
 
 
-def fit_intro(src, out, length):
+def fit_intro(src, out, length, wav=None):
     """src at 1280x720 25 fps, silent, exactly length seconds: the part before INTRO_FAST re-timed, the rest as it is
     (if even the rest is too long, the whole clip is re-timed; if there is time over, the last frame holds)"""
     d = duration(src)
     rest = d - INTRO_FAST
+    speed, fast = 1.0, INTRO_FAST
     if length >= d:
         vf = f"[0:v]fps={FPS},scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={length - d:.3f}[v]"
     elif length > rest + 1.0:
-        f_ = (length - rest) / INTRO_FAST
+        f_ = speed = (length - rest) / INTRO_FAST
         vf = (f"[0:v]trim=0:{INTRO_FAST},setpts=(PTS-STARTPTS)*{f_:.5f}[a];[0:v]trim={INTRO_FAST},setpts=PTS-STARTPTS[b];"
               f"[a][b]concat=n=2:v=1,fps={FPS},scale={W}:{H},setsar=1[v]")
     else:
         vf = f"[0:v]setpts=PTS*{length / d:.5f},fps={FPS},scale={W}:{H},setsar=1[v]"
+        speed, fast = length / d, d
     n = int(round(length * FPS))
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-filter_complex", vf,
+    info = intro_sound.render(wav, n / FPS, TR / FPS, speed, fast)
+    print(f"intro sound: title hit at {info['title']:.2f} s, team name at {info['swap']:.2f} s, {info['lufs']:.1f} LUFS")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-i", wav, "-filter_complex", vf,
                     "-map", "[v]", "-map", "1:a", "-frames:v", str(n), "-t", f"{n / FPS:.3f}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-crf", "18", "-c:a", "aac", "-b:a", "160k", out], check=True)
     return n / FPS
@@ -262,11 +273,11 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as td:
         talk = sum(duration(c) for c in CLIPS)
         intro_len = TOTAL - (talk + 3 * TR / FPS + END_S + AI_S)
-        intro_len = fit_intro(INTRO, f"{td}/intro.mp4", intro_len)
+        intro_len = fit_intro(INTRO, f"{td}/intro.mp4", intro_len, f"{td}/intro.wav")
         print(f"speech {talk:.2f} s · intro fitted to {intro_len:.2f} s (from {duration(INTRO):.2f} s)")
         a, b = last_frame(f"{td}/intro.mp4"), np.asarray(grab(CLIPS[0], 0))
         wp = Wipe(20)
-        encode(f"{td}/wipe_in.mp4", lambda i: wp.frame(a, b, i), TR)
+        encode(f"{td}/wipe_in.mp4", lambda i: wp.frame(a, b, i), TR, audio=(f"{td}/intro.wav", intro_len))
         parts = [f"{td}/intro.mp4", f"{td}/wipe_in.mp4"]
         for n, clip in enumerate(CLIPS):
             parts.append(clip)
@@ -297,7 +308,7 @@ if __name__ == "__main__":
         cmd = ["ffmpeg", "-y", "-v", "error"]
         for p in parts:
             cmd += ["-i", p]
-        norm = {c: norm_filter(c) + "," for c in CLIPS}  # the three speakers recorded at different levels: same loudness
+        norm = {c: norm_filter(c, target=-16.0 + LOUD[n]) + "," for n, c in enumerate(CLIPS)}  # the three speakers recorded at different levels: same loudness
         for c in CLIPS:
             print("loudness:", os.path.basename(c), norm[c])
         fl = "".join(f"[{i}:v]fps={FPS},scale={W}:{H},setsar=1,format=yuv420p[v{i}];"
