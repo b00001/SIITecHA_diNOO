@@ -6,7 +6,13 @@ Tiles cycle through the original picture and four of the filter's image transfor
 usage: python flash_fade.py EXACT_OUTPUTS.json OUT.mp4"""
 import json, math, os, random, subprocess, sys
 import cv2, numpy as np
-from PIL import Image, ImageDraw, ImageFont
+# Thai needs a shaping engine for the tone marks (the ่ in ขี่): Pillow's Raqm with a FriBiDi DLL (as talk_overlay.py)
+for _dll in (os.environ.get("TALK_FRIBIDI_DIR"), "C:/Program Files/Webots/msys64/mingw64/bin"):
+    if _dll and os.path.exists(os.path.join(_dll, "libfribidi-0.dll")):
+        os.add_dll_directory(_dll); os.environ["PATH"] = _dll + os.pathsep + os.environ["PATH"]
+        break
+from PIL import Image, ImageDraw, ImageFont, features
+LAYOUT = ImageFont.Layout.RAQM if features.check("raqm") else ImageFont.Layout.BASIC
 
 EXACT, OUT = sys.argv[1], sys.argv[2]
 WORK = os.environ.get("SIITEC_WORK", "C:/Users/zcban/siitec-work")
@@ -100,7 +106,7 @@ def flip(fr, n):
 
 
 grnd = random.Random(9)
-TITLE_FONT = ImageFont.truetype(FONT_B, 140)
+TITLE_FONT = ImageFont.truetype(FONT_B, 140, layout_engine=LAYOUT)
 
 
 # Glitch: waves that sweep the wall from left to right as a band tilted 30 degrees, covering every row. Blocks are
@@ -150,7 +156,7 @@ def glitch_life(c, g, z):
 
 
 TEAM = "144-คนกาฬสินธุ์ขี่ไดโนเสาร์"
-TEAM_FONT = ImageFont.truetype(FONT_B, 96)
+TEAM_FONT = ImageFont.truetype(FONT_B, 96, layout_engine=LAYOUT)
 
 
 def title_text(c, t):
@@ -159,7 +165,7 @@ def title_text(c, t):
     if t < SWAP - TITLE:
         a = int(255 * ease(t / 12))
         d.text((W / 2, H / 2), "DINO-VIII v3", font=TITLE_FONT, fill=(255, 255, 255, a), anchor="mm")
-        d.text((W / 2, H / 2 + 105), "attempt : 20", font=ImageFont.truetype(FONT_B, 44), fill=(220, 226, 232, a), anchor="mm")
+        d.text((W / 2, H / 2 + 105), "attempt : 20", font=ImageFont.truetype(FONT_B, 44, layout_engine=LAYOUT), fill=(220, 226, 232, a), anchor="mm")
     else:
         d.text((W / 2, H / 2), TEAM, font=TEAM_FONT, fill=(255, 255, 255, 255), anchor="mm")
     return c

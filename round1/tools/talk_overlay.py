@@ -2,7 +2,12 @@
 Each beat follows the speech (transcript timings below) and every number is computed by the submitted script.
 Left card: the nut picture with boxes, the smooth band and the traced line. Right card: the numbers. Things enter fast
 (about 0.2 s) and stay until the next beat.
-usage: python talk_overlay.py IN.mov OUT.mp4 [OVERLAY.webm]   (OVERLAY.webm: the graphics alone, transparent)"""
+The beats with the most to see (the 40 OWLv2 boxes, the flip check, no box passing, the smooth band and the line, both
+boxes kept) fill the screen; the rest stay in the window beside the speaker.
+usage: python talk_overlay.py IN.mov OUT.mp4 [OVERLAY.webm]   (OVERLAY.webm: the graphics alone, transparent)
+env: TALK_SRT subtitles (default docs/talk_nut_subtitles.srt), TALK_OFFSET seconds to add to the subtitle clock to get the
+beat clock (the joined clip starts with a 1.8 s opening line: 0.5), TALK_KEEP a JSON {"keep": [[start, end], ...]} of the
+parts of the subtitle clock that IN still has (dead air cut out), so graphics and subtitles follow the cut speech"""
 import json, math, os, subprocess, sys
 from pathlib import Path
 import cv2, numpy as np
@@ -133,7 +138,7 @@ def pop(t, t0):
 
 
 # ---- beats (seconds), from the transcript ------------------------------------------------------------------------------
-B = dict(nut=2.6, iou=4.0, owl=6.0, flip=8.8, scr=13.9, none=19.0, rule=24.8, band=28.7, line=31.3, sup=36.3, both=40.6, end=48.9)
+B = dict(nut=2.6, iou=4.0, owl=6.0, flip=8.8, scr=13.9, none=19.0, rule=24.8, band=28.7, line=31.3, sup=36.3, both=40.6, verdict=44.0, end=48.9)
 SEQ = list(B.items())
 
 
@@ -178,7 +183,23 @@ def beats():
 
 BEATS = beats()
 SUBS = []
-for blk in open(ROOT / "docs" / "talk_nut_subtitles.srt", encoding="utf-8").read().strip().split("\n\n"):
+OFFSET = float(os.environ.get("TALK_OFFSET", "0"))
+KEEP = json.load(open(os.environ["TALK_KEEP"]))["keep"] if os.environ.get("TALK_KEEP") else None
+
+
+def clock(t_out):
+    """the subtitle clock at output time t_out: the cut video plays the keep parts back to back"""
+    if not KEEP:
+        return t_out
+    acc = 0.0
+    for a_, b_ in KEEP:
+        if t_out < acc + (b_ - a_) - 1e-9:
+            return a_ + (t_out - acc)
+        acc += b_ - a_
+    return KEEP[-1][1] + (t_out - acc)
+
+
+for blk in open(os.environ.get("TALK_SRT", ROOT / "docs" / "talk_nut_subtitles.srt"), encoding="utf-8-sig").read().strip().split("\n\n"):
     ln_ = blk.strip().split("\n")
     ts = lambda x: int(x[:2]) * 3600 + int(x[3:5]) * 60 + int(x[6:8]) + int(x[9:12]) / 1000
     a_, b_ = ln_[1].split(" --> ")
@@ -228,6 +249,7 @@ CHROME = None
 
 
 def subtitle(lay, t):
+    t -= OFFSET                                             # the beat clock back to the subtitle clock
     cur = next((x for a, b, x in SUBS if a <= t < b), None)
     if not cur:
         return
@@ -241,13 +263,216 @@ def subtitle(lay, t):
         y += 46
 
 
+# ---- full screen: the beats with the most to see cover the speaker ------------------------------------------------------------
+FULL = {"owl", "flip", "none", "band", "line", "both"}
+FBG, WBG = (17, 19, 23), (30, 32, 36)
+FADE = 0.3
+PY0, PY1 = 104, 588                                        # panels stay above the subtitles
+STEPS = [("ขั้น 0", "OWLv2 เสนอกรอบ"), ("ขั้น 1", "น็อตคว่ำไหม"), ("ขั้น 3", "คัดตามเกณฑ์"), ("ขั้น 7.5", "กฎรอยขีดคู่"), ("ผลลัพธ์", "")]
+STEP_OF = {"owl": 0, "flip": 1, "scr": 2, "none": 2, "rule": 3, "band": 3, "line": 3, "sup": 3, "both": 4}
+TH = {"metal_nut_scratch": "รอยขีด", "metal_nut_color": "สีเปื้อน", "metal_nut_bent": "ขางอ", "metal_nut_flip": "คว่ำ"}
+LABCOL = {"metal_nut_scratch": RED, "metal_nut_color": ORANGE, "metal_nut_bent": BLUE, "metal_nut_flip": (200, 160, 255)}
+
+
+def panel(lay, x0, y0, x1, y1, col=None):
+    d = ImageDraw.Draw(lay, "RGBA")
+    d.rounded_rectangle([x0, y0, x1, y1], 12, fill=WBG + (255,), outline=(col or (62, 65, 72)) + (255,), width=2 if col else 1)
+    return d
+
+
+def full_header(lay, name):
+    d = ImageDraw.Draw(lay, "RGBA")
+    cur = STEP_OF[name]
+    x = 34
+    for i, (tg, lab) in enumerate(STEPS):
+        txt = f"{tg} · {lab}" if lab else tg
+        f = fnt(16, i == cur)
+        wd = d.textlength(txt, font=f) + 26
+        if i == cur:
+            d.rounded_rectangle([x, 16, x + wd, 46], 15, fill=YELLOW + (255,))
+            d.text((x + 13, 31), txt, font=f, fill=(20, 22, 26), anchor="lm")
+        else:
+            d.rounded_rectangle([x, 16, x + wd, 46], 15, outline=((120, 110, 70) if i < cur else (70, 74, 82)) + (255,), width=1)
+            d.text((x + 13, 31), txt, font=f, fill=(190, 194, 202) if i < cur else (110, 116, 126), anchor="lm")
+        x += wd + 8
+    tag, acc, head, sub, *_ = BEATS[name]
+    d.text((34, 80), head, font=fnt(28, True), fill=INK, anchor="lm")
+    d.text((34 + d.textlength(head, font=fnt(28, True)) + 18, 82), sub, font=fnt(18), fill=MUTED, anchor="lm")
+
+
+def gauge_big(d, x0, x1, y, val, thr, vmax, col, t, t0, thr_lab):
+    d.rounded_rectangle([x0, y, x1, y + 18], 9, fill=(62, 65, 72, 255))
+    f_ = min(1.0, val / vmax) * back_out((t - t0 - 0.1) / 0.7)
+    if f_ > 0:
+        d.rounded_rectangle([x0, y, x0 + max(18, (x1 - x0) * min(1.02, f_)), y + 18], 9, fill=col + (255,))
+    tx = x0 + (x1 - x0) * thr / vmax
+    d.line([(tx, y - 10), (tx, y + 28)], fill=WHITE, width=3)
+    d.text((tx, y + 44), thr_lab, font=fnt(16), fill=INK, anchor="mm")
+
+
+def crop_of(box, size):
+    """the box's picture area (a little margin), fitted to size x size"""
+    x1, y1, x2, y2 = [int(round(v)) for v in box]
+    mg = int(0.25 * max(x2 - x1, y2 - y1)) + 6
+    c = img[max(0, y1 - mg):min(h, y2 + mg), max(0, x1 - mg):min(w, x2 + mg)]
+    s_ = size / max(c.shape[:2])
+    tile = Image.new("RGB", (size, size), (0, 0, 0))
+    pc = Image.fromarray(c).resize((max(1, round(c.shape[1] * s_)), max(1, round(c.shape[0] * s_))), Image.LANCZOS)
+    tile.paste(pc, ((size - pc.width) // 2, (size - pc.height) // 2))
+    ox, oy = (size - pc.width) // 2 - max(0, x1 - mg) * s_, (size - pc.height) // 2 - max(0, y1 - mg) * s_
+    return tile, (lambda b: [ox + b[0] * s_, oy + b[1] * s_, ox + b[2] * s_, oy + b[3] * s_])
+
+
+def big_pic(lay, t, name, t0, x0, y0, S):
+    lay.alpha_composite(view_of(name, S).convert("RGBA"), (x0, y0))
+    draw_marks(lay, ImageDraw.Draw(lay, "RGBA"), t, name, t0, x0, y0, S)
+
+
+def full(name, t, t0):
+    lay = Image.new("RGBA", (W, H), FBG + (255,))
+    full_header(lay, name)
+    S = PY1 - PY0 - 24
+    panel(lay, 34, PY0, 58 + S, PY1)
+    big_pic(lay, t, name, t0, 46, PY0 + 12, S)
+    X0, X1 = 78 + S, 1246
+    d = panel(lay, X0, PY0, X1, PY1)
+    cx = (X0 + X1) / 2
+    if name == "owl":                                      # how many boxes so far, and of which kind
+        n_ = sum(1 for n in range(len(ds)) if t >= owl_at(n))
+        d.text((X0 + 30, PY0 + 70), str(n_), font=fnt(96, True), fill=YELLOW, anchor="lm")
+        d.text((X0 + 30 + d.textlength("40", font=fnt(96, True)) + 20, PY0 + 70), "กรอบที่ OWLv2 เสนอมา", font=fnt(24, True), fill=INK, anchor="lm")
+        order = sorted(ds, key=lambda d_: -d_["score"])
+        shown = order[:n_]
+        for i, lab in enumerate(TH):
+            y = PY0 + 160 + i * 74
+            c_ = sum(1 for d_ in shown if d_["label"] == lab)
+            tot = sum(1 for d_ in ds if d_["label"] == lab)
+            d.text((X0 + 30, y), TH[lab], font=fnt(24, True), fill=LABCOL[lab], anchor="lm")
+            d.text((X0 + 150, y), lab, font=ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 15), fill=MUTED, anchor="lm")
+            bx0, bx1 = X0 + 30, X1 - 90
+            d.rounded_rectangle([bx0, y + 20, bx1, y + 34], 7, fill=(52, 55, 61, 255))
+            if c_:
+                d.rounded_rectangle([bx0, y + 20, bx0 + max(14, (bx1 - bx0) * c_ / tot), y + 34], 7, fill=LABCOL[lab] + (255,))
+            d.text((X1 - 30, y + 27), str(c_), font=fnt(24, True), fill=INK, anchor="rm")
+        d.text((X0 + 30, PY1 - 30), "ส่วนใหญ่ผิด my_filter ต้องคัดให้เหลือของจริง", font=fnt(18), fill=MUTED, anchor="lm")
+    elif name == "flip":
+        ft = ns["FLIP_TEXTURE"]
+        d.text((X0 + 30, PY0 + 40), "ความหยาบของผิว (ภาพซ้าย: high-pass)", font=fnt(20, True), fill=INK, anchor="lm")
+        q = ease_out((t - t0 - 0.1) / 0.7)
+        d.text((X0 + 30, PY0 + 120), f"{tex * q:.2f}", font=fnt(84, True), fill=BLUE, anchor="lm")
+        vmax = max(tex, ft) * 1.3
+        gauge_big(d, X0 + 30, X1 - 30, PY0 + 200, tex, ft, vmax, BLUE, t, t0, f"เกณฑ์ {ft}")
+        d.text((X0 + 30, PY0 + 300), "ผิวเรียบกว่าเกณฑ์ = ด้านหลัง (คว่ำ)", font=fnt(19), fill=MUTED, anchor="lm")
+        d.text((X0 + 30, PY0 + 332), "ผิวหยาบกว่าเกณฑ์ = ด้านหน้า", font=fnt(19), fill=MUTED, anchor="lm")
+        if t - t0 > 1.0:
+            u = back_out((t - t0 - 1.0) / 0.4)
+            f = fnt(int(40 * max(0.3, u)), True)
+            d.rounded_rectangle([X0 + 30, PY0 + 380, X1 - 30, PY0 + 450], 12, fill=(26, 60, 46, 255), outline=GREEN + (255,), width=2)
+            d.text((cx, PY0 + 415), "ไม่คว่ำ", font=f, fill=GREEN, anchor="mm")
+    elif name == "none":                                   # the best box of each kind, none reaching its bar
+        q = ease_out((t - t0) / 2.0)
+        d.text((X0 + 30, PY0 + 60), str(int(round(len(ds) * (1 - q)))), font=fnt(80, True), fill=RED, anchor="lm")
+        d.text((X0 + 30 + d.textlength("40", font=fnt(80, True)) + 18, PY0 + 60), "กรอบที่ยังผ่าน", font=fnt(22, True), fill=INK, anchor="lm")
+        sz = 138
+        for i, lab in enumerate(TH):
+            dd = max((d_ for d_ in ds if d_["label"] == lab), key=lambda d_: d_["score"])
+            x = X0 + 24 + i * (sz + 12); y = PY0 + 140
+            u = (t - t0 - 0.2 - i * 0.25) / 0.3
+            if u <= 0:
+                continue
+            tile, mp = crop_of(dd["box"], sz)
+            tile = tile.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
+            lay.alpha_composite(tile, (x, y)); d = ImageDraw.Draw(lay, "RGBA")
+            bb = mp(dd["box"]); d.rectangle([x + bb[0], y + bb[1], x + bb[2], y + bb[3]], outline=LABCOL[lab] + (255,), width=2)
+            d.text((x + sz / 2, y + sz + 22), TH[lab], font=fnt(20, True), fill=LABCOL[lab], anchor="mm")
+            d.text((x + sz / 2, y + sz + 50), f"{dd['score']:.3f}", font=fnt(20, True), fill=INK, anchor="mm")
+            if u > 1.3:                                    # stamped: not passed
+                v = back_out((u - 1.3) / 0.6)
+                r_ = 22 * max(0.2, v)
+                ccx, ccy = x + sz - 24, y + 24
+                d.ellipse([ccx - r_, ccy - r_, ccx + r_, ccy + r_], fill=RED + (255,))
+                d.line([(ccx - r_ * 0.45, ccy - r_ * 0.45), (ccx + r_ * 0.45, ccy + r_ * 0.45)], fill=WHITE, width=4)
+                d.line([(ccx - r_ * 0.45, ccy + r_ * 0.45), (ccx + r_ * 0.45, ccy - r_ * 0.45)], fill=WHITE, width=4)
+        d.text((X0 + 30, PY1 - 70), "คะแนนสูงสุดของแต่ละชนิด ยังไม่ถึงเกณฑ์ของชนิดนั้น", font=fnt(18), fill=MUTED, anchor="lm")
+        d.text((X0 + 30, PY1 - 38), "จึงใช้กฎพิเศษ ขั้น 7.5", font=fnt(20, True), fill=YELLOW, anchor="lm")
+    elif name in ("band", "line"):                         # zoom on the parent box, then the three steps of the rule
+        ZW, ZH = X1 - X0 - 40, 250
+        Sz = 1400
+        zl = Image.new("RGBA", (Sz, Sz), (0, 0, 0, 255))
+        big_pic(zl, t, name, t0, 0, 0, Sz)
+        kz = Sz / max(w, h)
+        pb = PAIR["parent"]["box"]
+        cxp, cyp = (pb[0] + pb[2]) / 2 * kz, (pb[1] + pb[3]) / 2 * kz
+        half_w = max((pb[2] - pb[0]) * kz * 0.65, (pb[3] - pb[1]) * kz * 0.65 * ZW / ZH)
+        half_h = half_w * ZH / ZW
+        crop = zl.crop((int(cxp - half_w), int(cyp - half_h), int(cxp + half_w), int(cyp + half_h))).resize((ZW, ZH), Image.LANCZOS)
+        lay.alpha_composite(crop, (X0 + 20, PY0 + 20))
+        d = ImageDraw.Draw(lay, "RGBA")
+        d.rounded_rectangle([X0 + 20, PY0 + 20, X0 + 20 + ZW, PY0 + 20 + ZH], 8, outline=ORANGE + (255,), width=2)
+        d.text((X0 + 30, PY0 + 36), "ซูมกรอบแม่", font=fnt(16, True), fill=ORANGE, anchor="lm", stroke_width=2, stroke_fill=(0, 0, 0))
+        steps = [("หาแถบเรียบในกรอบเล็กแรก", f"แถบเรียบ {PAIR['s1']:.2f}", "band"),
+                 ("PCA ลากแนวเส้นออกไปทั้งสองทาง", "แนวของแถบ", "line"), ("ดูว่าเส้นชนรอยในกรอบที่สองไหม", "ขั้นถัดไป", "sup")]
+        for i, (txt, val, nm) in enumerate(steps):
+            y = PY0 + 300 + i * 58
+            on = nm == name; done = (nm == "band" and name == "line")
+            col = YELLOW if on else (GREEN if done else (110, 116, 126))
+            d.ellipse([X0 + 26, y - 15, X0 + 56, y + 15], fill=col + (255,))
+            d.text((X0 + 41, y), str(i + 1), font=fnt(17, True), fill=(20, 22, 26), anchor="mm")
+            d.text((X0 + 70, y), txt, font=fnt(20, on), fill=INK if (on or done) else (110, 116, 126), anchor="lm")
+            if on or done:
+                d.text((X1 - 26, y), val, font=fnt(18, True), fill=col, anchor="rm")
+    elif name == "both":
+        d.text((X0 + 30, PY0 + 40), "รับทั้ง 2 กรอบ · แนวเดียวกัน", font=fnt(22, True), fill=GREEN, anchor="lm")
+        sz = 170
+        for i, o in enumerate(out[:2]):
+            x = X0 + 30 + i * (sz + 24); y = PY0 + 74
+            u = (t - t0 - 0.2 - i * 0.3) / 0.3
+            if u <= 0:
+                continue
+            tile, mp = crop_of(o["box"], sz)
+            tile = tile.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
+            lay.alpha_composite(tile, (x, y)); d = ImageDraw.Draw(lay, "RGBA")
+            bb = mp(o["box"]); d.rectangle([x + bb[0], y + bb[1], x + bb[2], y + bb[3]], outline=GREEN + (255,), width=3)
+            d.text((x + sz / 2, y + sz + 22), f"รอยขีด {o['score']:.3f}", font=fnt(19, True), fill=INK, anchor="mm")
+        q = ease_out((t - t0 - 0.8) / 0.7)
+        if q > 0:
+            d.text((X0 + 30, PY0 + 340), f"{iou_ans * q:.2f}", font=fnt(80, True), fill=GREEN, anchor="lm")
+            bw_ = d.textlength(f"{iou_ans:.2f}", font=fnt(80, True))
+            if q > 0.95:
+                tick(d, X0 + 40 + bw_, PY0 + 316, 44, GREEN + (255,))
+            d.text((X0 + 30, PY0 + 400), "IoU กับเฉลย (ตั้งแต่ 0.3 นับว่าถูก)", font=fnt(19), fill=MUTED, anchor="lm")
+    bg = Image.new("RGBA", (W, H), FBG + (255,))            # translucent marks blend over the background, not punch holes
+    bg.alpha_composite(lay)
+    return bg
+
+
 def overlay(t):
-    """The graphics layer at time t, RGBA, transparent where nothing is drawn."""
+    """The graphics layer at time t (beat clock), RGBA, transparent where nothing is drawn."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     b = beat(t)
+    fl, prev = None, None
+    if b is not None:
+        name, t0 = b
+        names = [n_ for n_, _ in SEQ]
+        prev = SEQ[names.index(name) - 1] if names.index(name) > 0 else None
+        if name in FULL:
+            u = 1.0 if (prev and prev[0] in FULL) else ease_out((t - t0) / FADE)
+            fl = (full(name, t, t0), u)
+            if u >= 1:
+                lay.alpha_composite(fl[0]); subtitle(lay, t)
+                return lay
+        elif prev and prev[0] in FULL and t - t0 < FADE:
+            fl = (full(prev[0], t0, prev[1]), 1 - ease_out((t - t0) / FADE))
     if b is not None and b[0] != "end":
         name, t0 = b
+        if name in FULL:                                   # windows under the fade-in show the last windowed beat
+            name, t0 = prev
+        if name == "verdict":                              # back on the speaker with both boxes kept
+            name, t0 = "both", B["both"]
         draw_beat(lay, t, name, t0)
+    if fl:
+        f_ = fl[0].copy(); f_.putalpha(int(255 * fl[1]))
+        lay.alpha_composite(f_)
     subtitle(lay, t)
     return lay
 
@@ -262,8 +487,26 @@ def back_out(x):
     return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
 
 
-def view_of(name):
-    return hp_im if name == "flip" else (dim if name in ("rule", "band", "line", "sup", "both") else photo)
+def view_of(name, S=PS):
+    kind = "hp" if name == "flip" else ("dim" if name in ("rule", "band", "line", "sup", "both", "verdict") else "photo")
+    if S == PS:
+        return {"hp": hp_im, "dim": dim, "photo": photo}[kind]
+    if (kind, S) not in _VIEW:
+        ph = Image.fromarray(img).resize((S, S), Image.LANCZOS)
+        _VIEW[(kind, S)] = {"photo": ph, "dim": Image.blend(ph, Image.new("RGB", ph.size, (0, 0, 0)), 0.45),
+                            "hp": Image.fromarray(cv2.cvtColor(cv2.applyColorMap(hp, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)).resize((S, S), Image.LANCZOS)}[kind]
+    return _VIEW[(kind, S)]
+
+
+_VIEW, _BAND = {}, {}
+
+
+def band_at(S):
+    if S == PS:
+        return band_im
+    if S not in _BAND:
+        _BAND[S] = Image.fromarray(cv2.resize(band, (S, S), interpolation=cv2.INTER_NEAREST))
+    return _BAND[S]
 
 
 SLIDE = 0.28                                              # seconds for one picture to push the other out
@@ -292,7 +535,7 @@ def draw_beat(lay, t, name, t0):
     view = view_of(name)
     names = [n_ for n_, _ in SEQ]
     i_ = names.index(name)
-    prev = view_of(names[i_ - 1]) if i_ > 0 and names[i_ - 1] in BEATS else None
+    prev = view_of(names[i_ - 1]) if i_ > 0 and names[i_ - 1] in BEATS and names[i_ - 1] not in FULL else None
     sliding = prev is not None and prev is not view and t - t0 < SLIDE
     if sliding:                                           # the new view pushes the old one out to the left
         e = ease_out((t - t0) / SLIDE)
@@ -310,12 +553,16 @@ def draw_beat(lay, t, name, t0):
     footer(lay, d, t, name, t0, lift, acc_b, big, big_lab, gauge)
 
 
-def draw_marks(lay, d, t, name, t0):
+def draw_marks(lay, d, t, name, t0, ox=None, oy=None, S=PS):
+    ox = LC[0] if ox is None else ox; oy = LC[1] if oy is None else oy
+    kk = S / max(w, h); m = S / PS                          # m: line widths and sizes relative to the window
+    sx = lambda b: [ox + b[0] * kk, oy + b[1] * kk, ox + b[2] * kk, oy + b[3] * kk]
+    lw = lambda v: max(1, round(v * m))
     if name in ("iou", "both"):
         for a in answer:
-            dashed(d, sx(a["box"]), GREEN, 3)
+            dashed(d, sx(a["box"]), GREEN, lw(3), lw(10))
         for o in out:
-            d.rectangle(sx(o["box"]), outline=ORANGE if name == "iou" else GREEN, width=4)
+            d.rectangle(sx(o["box"]), outline=ORANGE if name == "iou" else GREEN, width=lw(4))
     if name == "owl":                                         # the 40 boxes bounce in one after another
         for n, dd in enumerate(sorted(ds, key=lambda d: -d["score"])):
             pq = (t - owl_at(n)) / 0.18
@@ -326,36 +573,36 @@ def draw_marks(lay, d, t, name, t0):
             hw, hh = (x2 - x1) / 2 * sc, (y2 - y1) / 2 * sc
             flash = pq < 1
             d.rectangle([cx - hw, cy - hh, cx + hw, cy + hh], outline=(YELLOW if flash else (255, 255, 255)) + (int(230 * min(1, pq * 2)),),
-                        width=2 if flash else 1)
+                        width=lw(2) if flash else lw(1))
     if name == "scr":
-        d.rectangle(sx(top_scr["box"]), outline=RED, width=4)
+        d.rectangle(sx(top_scr["box"]), outline=RED, width=lw(4))
     if name == "none" and t - t0 < 1.0:
         for dd in scr:
-            d.rectangle(sx(dd["box"]), outline=RED + (150,), width=2)
+            d.rectangle(sx(dd["box"]), outline=RED + (150,), width=lw(2))
     if name in ("rule", "band", "line", "sup", "both"):
-        dashed(d, sx(PAIR["parent"]["box"]), ORANGE, 3)
+        dashed(d, sx(PAIR["parent"]["box"]), ORANGE, lw(3), lw(10))
         if name != "both":
             for kd in (PAIR["seed"], PAIR["other"]):
-                d.rectangle(sx(kd["box"]), outline=(235, 238, 242), width=2)
+                d.rectangle(sx(kd["box"]), outline=(235, 238, 242), width=lw(2))
     if name in ("band", "line", "sup"):
-        bl = Image.new("RGBA", (PS, PS), BLUE + (0,)); bl.putalpha(band_im.point(lambda v: int(v * 0.65)))
-        lay.alpha_composite(bl, (LC[0], LC[1]))
+        bl = Image.new("RGBA", (S, S), BLUE + (0,)); bl.putalpha(band_at(S).point(lambda v: int(v * 0.65)))
+        lay.alpha_composite(bl, (int(ox), int(oy)))
         d = ImageDraw.Draw(lay, "RGBA")
-        d.rectangle(sx(PAIR["seed"]["box"]), outline=GREEN, width=4)
+        d.rectangle(sx(PAIR["seed"]["box"]), outline=GREEN, width=lw(4))
     if name in ("line", "sup", "both"):                      # the PCA line, drawn out from the first box in about 1 s
         mu, nv, wd, _ = PAIR["line"]
         dv = np.array([-nv[1], nv[0]]); c0 = np.array(mu, float)
         grow = 700 * (min(1.0, (t - t0) / 1.0) if name == "line" else 1.0)
         a_, b_ = c0 - grow * dv, c0 + grow * dv
-        strip = Image.new("RGBA", (PS, PS), (0, 0, 0, 0)); sd = ImageDraw.Draw(strip)
+        strip = Image.new("RGBA", (S, S), (0, 0, 0, 0)); sd = ImageDraw.Draw(strip)
         corners = [a_ - wd / 2 * nv, b_ - wd / 2 * nv, b_ + wd / 2 * nv, a_ + wd / 2 * nv]
-        sd.polygon([(q[0] / bs * k, q[1] / bs * k) for q in corners], fill=YELLOW + (70,), outline=YELLOW)
-        sd.line([(a_[0] / bs * k, a_[1] / bs * k), (b_[0] / bs * k, b_[1] / bs * k)], fill=YELLOW, width=3)
-        lay.alpha_composite(strip, (LC[0], LC[1]))
+        sd.polygon([(q[0] / bs * kk, q[1] / bs * kk) for q in corners], fill=YELLOW + (70,), outline=YELLOW)
+        sd.line([(a_[0] / bs * kk, a_[1] / bs * kk), (b_[0] / bs * kk, b_[1] / bs * kk)], fill=YELLOW, width=lw(3))
+        lay.alpha_composite(strip, (int(ox), int(oy)))
         d = ImageDraw.Draw(lay, "RGBA")
         if (name == "line" and t - t0 > 1.0) or name in ("sup", "both"):
             for kd in (PAIR["seed"], PAIR["other"]):
-                d.rectangle(sx(kd["box"]), outline=GREEN, width=4)
+                d.rectangle(sx(kd["box"]), outline=GREEN, width=lw(4))
     return d
 
 
@@ -412,6 +659,14 @@ def footer(lay, d, t, name, t0, lift, acc_b, big, big_lab, gauge):
 
 
 # ---- render -------------------------------------------------------------------------------------------------------------
+if os.environ.get("TALK_ONLY"):                              # comma-separated output seconds: write just those frames to TALK_SNAP
+    for s_ in os.environ["TALK_ONLY"].split(","):
+        to = float(s_)
+        fr_ = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(to), "-i", SRC, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                              "-s", f"{W}x{H}", "-"], capture_output=True).stdout
+        frame = Image.frombytes("RGB", (W, H), fr_).convert("RGBA"); frame.alpha_composite(overlay(clock(to) + OFFSET))
+        frame.convert("RGB").save(f"{os.environ['TALK_SNAP']}/s{to:05.2f}.jpg", quality=88)
+    sys.exit()
 dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", SRC, "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-"],
                        stdout=subprocess.PIPE)
 enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
@@ -428,7 +683,7 @@ while True:
     raw = dec.stdout.read(W * H * 3)
     if len(raw) < W * H * 3:
         break
-    t = fr / FPS
+    t = clock(fr / FPS) + OFFSET                           # beat clock of this output frame
     lay = overlay(t)
     frame = Image.frombytes("RGB", (W, H), raw).convert("RGBA")
     frame.alpha_composite(lay)

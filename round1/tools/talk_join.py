@@ -7,7 +7,11 @@ Between two talk clips the wipe runs over the last frame of one and the first fr
 into the closing section and the AI card it runs over their first frames.
 Closing section: OWLv2 (google/owlv2-base-patch16-ensemble) run on one frame of each speaker's raw clip with
 everyday prompts; boxes and scores in round1/data/talk/owl_rooms.json (best box per prompt).
-usage: python talk_join.py OUT.mp4 CLIP1 CLIP2 CLIP3"""
+In front: the opening clip (flash_fade.py, ends on the DINO-VIII v3 title and the team name) fitted so the whole video
+is TALK_TOTAL seconds (default 179 = 2:59): its first 8 s (the wall of pictures building up) play faster or slower, the
+title and the team name at normal speed; then the same wipe into the first speaker.
+Loudness: each speaker is brought to -16 LUFS with a two-pass loudnorm (talk_audio.norm_filter, written by Gemini Neon).
+usage: python talk_join.py OUT.mp4 INTRO.mp4 CLIP1 CLIP2 CLIP3"""
 import json, math, os, subprocess, sys, tempfile
 from pathlib import Path
 import cv2, numpy as np
@@ -17,12 +21,16 @@ for _dll in (os.environ.get("TALK_FRIBIDI_DIR"), "C:/Program Files/Webots/msys64
         break
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
-OUT, CLIPS = sys.argv[1], sys.argv[2:5]
+OUT, INTRO, CLIPS = sys.argv[1], sys.argv[2], sys.argv[3:6]
+TOTAL = float(os.environ.get("TALK_TOTAL", "179"))
+INTRO_FAST = 8.0                                           # the intro's title starts dimming the wall at 8.27 s
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from talk_audio import norm_filter
 ROOT = Path(__file__).resolve().parents[2]
 HOME = os.environ.get("TALK_HOME", str(Path.home()))
 W, H, FPS = 1280, 720, 25
 TR = 22                                                    # wipe length in frames
-END_S, AI_S = 10.0, 10.5                                   # closing section, AI card (seconds)
+END_S, AI_S = 10.0, 8.5                                    # closing section, AI card (seconds)
 LAYOUT = ImageFont.Layout.RAQM if features.check("raqm") else ImageFont.Layout.BASIC
 _FC = {}
 
@@ -224,10 +232,42 @@ def encode(path, frames, n):
     enc.stdin.close(); enc.wait()
 
 
+def duration(p):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p],
+                                capture_output=True, text=True).stdout)
+
+
+def fit_intro(src, out, length):
+    """src at 1280x720 25 fps, silent, exactly length seconds: the part before INTRO_FAST re-timed, the rest as it is
+    (if even the rest is too long, the whole clip is re-timed; if there is time over, the last frame holds)"""
+    d = duration(src)
+    rest = d - INTRO_FAST
+    if length >= d:
+        vf = f"[0:v]fps={FPS},scale={W}:{H},setsar=1,tpad=stop_mode=clone:stop_duration={length - d:.3f}[v]"
+    elif length > rest + 1.0:
+        f_ = (length - rest) / INTRO_FAST
+        vf = (f"[0:v]trim=0:{INTRO_FAST},setpts=(PTS-STARTPTS)*{f_:.5f}[a];[0:v]trim={INTRO_FAST},setpts=PTS-STARTPTS[b];"
+              f"[a][b]concat=n=2:v=1,fps={FPS},scale={W}:{H},setsar=1[v]")
+    else:
+        vf = f"[0:v]setpts=PTS*{length / d:.5f},fps={FPS},scale={W}:{H},setsar=1[v]"
+    n = int(round(length * FPS))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-filter_complex", vf,
+                    "-map", "[v]", "-map", "1:a", "-frames:v", str(n), "-t", f"{n / FPS:.3f}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-crf", "18", "-c:a", "aac", "-b:a", "160k", out], check=True)
+    return n / FPS
+
+
 if __name__ == "__main__":
     snap = os.environ.get("TALK_SNAP")
     with tempfile.TemporaryDirectory() as td:
-        parts = []
+        talk = sum(duration(c) for c in CLIPS)
+        intro_len = TOTAL - (talk + 3 * TR / FPS + END_S + AI_S)
+        intro_len = fit_intro(INTRO, f"{td}/intro.mp4", intro_len)
+        print(f"speech {talk:.2f} s · intro fitted to {intro_len:.2f} s (from {duration(INTRO):.2f} s)")
+        a, b = last_frame(f"{td}/intro.mp4"), np.asarray(grab(CLIPS[0], 0))
+        wp = Wipe(20)
+        encode(f"{td}/wipe_in.mp4", lambda i: wp.frame(a, b, i), TR)
+        parts = [f"{td}/intro.mp4", f"{td}/wipe_in.mp4"]
         for n, clip in enumerate(CLIPS):
             parts.append(clip)
             nxt = None
@@ -257,13 +297,16 @@ if __name__ == "__main__":
         cmd = ["ffmpeg", "-y", "-v", "error"]
         for p in parts:
             cmd += ["-i", p]
+        norm = {c: norm_filter(c) + "," for c in CLIPS}  # the three speakers recorded at different levels: same loudness
+        for c in CLIPS:
+            print("loudness:", os.path.basename(c), norm[c])
         fl = "".join(f"[{i}:v]fps={FPS},scale={W}:{H},setsar=1,format=yuv420p[v{i}];"
-                     f"[{i}:a]{'loudnorm=I=-18:TP=-1.5:LRA=11,' if parts[i] in CLIPS else ''}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}];"
-                     for i in range(len(parts)))                 # the three speakers recorded at different levels: same loudness
+                     f"[{i}:a]{norm.get(parts[i], '')}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}];"
+                     for i in range(len(parts)))
         fl += "".join(f"[v{i}][a{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=1[v][a]"
         subprocess.run(cmd + ["-filter_complex", fl, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
                               "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", OUT], check=True)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", OUT], capture_output=True, text=True).stdout)
     print(f"text layout: {'raqm (Thai shaped)' if LAYOUT == ImageFont.Layout.RAQM else 'basic'}")
-    print(f"wrote {OUT}: {dur:.2f} s ({'under' if dur <= 180 else 'OVER'} 3 minutes)")
+    print(f"wrote {OUT}: {dur:.2f} s (target {TOTAL:.0f} s, {'under' if dur <= 180 else 'OVER'} 3 minutes)")
     assert dur <= 180

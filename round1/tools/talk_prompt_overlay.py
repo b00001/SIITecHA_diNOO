@@ -140,40 +140,45 @@ def pill(d, x, y, text, col, size=16, anchor="l", al=255):
     """A prompt word in a rounded code pill; (x, y) is its left-middle (or centre with anchor='m'). Returns its width."""
     f = mono(size)
     tw = d.textlength(text, font=f)
-    wd = tw + 16
+    pad = max(8, size // 2)
+    wd = tw + 2 * pad
     x0 = x - wd / 2 if anchor == "m" else x
-    d.rounded_rectangle([x0, y - size * 0.8, x0 + wd, y + size * 0.8], 7, fill=a_((52, 55, 61), al), outline=a_(col, al), width=1)
-    d.text((x0 + 8, y), text, font=f, fill=a_(col, al), anchor="lm")
+    d.rounded_rectangle([x0, y - size * 0.8, x0 + wd, y + size * 0.8], 7, fill=a_((52, 55, 61), al), outline=a_(col, al), width=1 if size < 20 else 2)
+    d.text((x0 + pad, y), text, font=f, fill=a_(col, al), anchor="lm")
     return wd
 
 
 # ---- views: each draws one PS x PS picture for a beat ----------------------------------------------------------------------
-CX0, CX1, CY0, CY1 = 44, PS - 16, 40, PS - 50             # chart plot area in the view
 YLO, YHI = 0.5, 1.0
-cx = lambda i: CX0 + (i - 1) / (NV - 1) * (CX1 - CX0)      # i: version number 1..NV
-cy = lambda v: CY1 - (v - YLO) / (YHI - YLO) * (CY1 - CY0)
-STEP = (CX1 - CX0) / (NV - 1)
 
 
 def view_chart(t, t0, name):
-    """F1 of every version, training (white) and rotated (blue), with the prompt sets as bands."""
-    im = Image.new("RGBA", (PS, PS), WIN_BG + (255,))
+    return chart_img(t, t0, CHART[name], PS, PS, 1.0)
+
+
+def chart_img(t, t0, st, w, h, k):
+    """F1 of every version, training (white) and rotated (blue), with the prompt sets as bands; w x h, sizes times k."""
+    CX0, CX1, CY0, CY1 = 44 * k, w - 16 * k, 40 * k, h - 50 * k          # plot area
+    cx = lambda i: CX0 + (i - 1) / (NV - 1) * (CX1 - CX0)               # i: version number 1..NV
+    cy = lambda v: CY1 - (v - YLO) / (YHI - YLO) * (CY1 - CY0)
+    STEP = (CX1 - CX0) / (NV - 1)
+    im = Image.new("RGBA", (w, h), WIN_BG + (255,))
     d = ImageDraw.Draw(im, "RGBA")
-    st = CHART[name]
     focus = st.get("focus")
     grow = ease_out((t - t0) / 2.2) if st.get("grow") else 1.0          # the lines draw in from the left
     for v in (0.6, 0.7, 0.8, 0.9, 1.0):
         d.line([(CX0, cy(v)), (CX1, cy(v))], fill=(62, 65, 72), width=1)
-        d.text((CX0 - 8, cy(v)), f"{v:.1f}", font=fnt(14), fill=MUTED, anchor="rm")
+        d.text((CX0 - 8 * k, cy(v)), f"{v:.1f}", font=fnt(round(14 * k)), fill=MUTED, anchor="rm")
     for n, (s, i0, i1) in enumerate(BANDS):
         on = focus is None or focus == n
         x0, x1 = cx(i0) - STEP / 2, cx(i1) + STEP / 2
-        x0, x1 = max(x0, CX0 - 6), min(x1, CX1 + 6)
+        x0, x1 = max(x0, CX0 - 6 * k), min(x1, CX1 + 6 * k)
         lit = 46 if focus == n else (26 if on else 10)
         d.rectangle([x0 + 1, CY0, x1 - 1, CY1], fill=a_(SET_COL[s], lit))
-        d.rounded_rectangle([x0 + 1, CY0 - 24, x1 - 1, CY0 - 4], 5, fill=a_(SET_COL[s], 230 if on else 70))
-        d.text(((x0 + x1) / 2, CY0 - 14), s, font=fnt(15, True), fill=a_((20, 22, 26), 255 if on else 150), anchor="mm")
+        d.rounded_rectangle([x0 + 1, CY0 - 24 * k, x1 - 1, CY0 - 4 * k], 5 * k, fill=a_(SET_COL[s], 230 if on else 70))
+        d.text(((x0 + x1) / 2, CY0 - 14 * k), s, font=fnt(round(15 * k), True), fill=a_((20, 22, 26), 255 if on else 150), anchor="mm")
     xmax = CX0 + (CX1 - CX0) * grow
+    lw = max(1, round(k))
     for vals, col in ((TRAIN, INK), (ROT, BLUE)):
         pts = [(cx(i + 1), cy(v)) for i, v in enumerate(vals)]
         seg = []
@@ -186,58 +191,61 @@ def view_chart(t, t0, name):
         for n_, (p, q) in enumerate(seg):
             i = n_ + 1                                          # segment from version i to i+1
             on = focus is None or (BANDS[focus][1] <= i and i + 1 <= BANDS[focus][2] + (1 if focus < 3 else 0))
-            d.line([p, q], fill=a_(col, 255 if on else 90), width=3 if on else 2)
+            d.line([p, q], fill=a_(col, 255 if on else 90), width=(3 if on else 2) * lw)
         for i, p in enumerate(pts):
             if p[0] <= xmax + 0.5:
                 on = focus is None or BANDS[focus][1] <= i + 1 <= BANDS[focus][2]
-                d.ellipse([p[0] - 2.5, p[1] - 2.5, p[0] + 2.5, p[1] + 2.5], fill=a_(col, 255 if on else 90))
+                r0 = 2.5 * k
+                d.ellipse([p[0] - r0, p[1] - r0, p[0] + r0, p[1] + r0], fill=a_(col, 255 if on else 90))
     for i, lab in ((1, "v1"), (3, "v3"), (6, "v6"), (8, "DINO-V"), (19, "VIII v3")):
-        d.text((min(cx(i), CX1 - d.textlength(lab, font=fnt(13)) / 2 + 6), CY1 + 13), lab, font=fnt(13), fill=MUTED, anchor="mm")
-    ly = PS - 16                                                # legend
-    d.line([(CX0, ly), (CX0 + 22, ly)], fill=INK, width=3)
-    d.text((CX0 + 28, ly), "ชุดฝึก", font=fnt(14), fill=INK, anchor="lm")
-    d.line([(CX0 + 100, ly), (CX0 + 122, ly)], fill=BLUE, width=3)
-    d.text((CX0 + 128, ly), "ชุดหมุน", font=fnt(14), fill=BLUE, anchor="lm")
+        f = fnt(round(13 * k))
+        d.text((min(cx(i), CX1 - d.textlength(lab, font=f) / 2 + 6 * k), CY1 + 13 * k), lab, font=f, fill=MUTED, anchor="mm")
+    ly = h - 16 * k                                             # legend
+    f = fnt(round(14 * k))
+    d.line([(CX0, ly), (CX0 + 22 * k, ly)], fill=INK, width=3 * lw)
+    d.text((CX0 + 28 * k, ly), "ชุดฝึก", font=f, fill=INK, anchor="lm")
+    d.line([(CX0 + 100 * k, ly), (CX0 + 122 * k, ly)], fill=BLUE, width=3 * lw)
+    d.text((CX0 + 128 * k, ly), "ชุดหมุน", font=f, fill=BLUE, anchor="lm")
     if st.get("arc"):                                           # back from C to the first B, over the band headers
         u = ease_out((t - t0 - 0.1) / 0.6)
         xa, xb = (cx(6) + cx(7)) / 2, (cx(3) + cx(5)) / 2
-        yb = CY0 + 8
+        yb = CY0 + 8 * k
         pts = []
         for k_ in range(0, 41):
             s_ = k_ / 40 * u
-            pts.append((xa + (xb - xa) * s_, yb + math.sin(math.pi * s_) * 34))
+            pts.append((xa + (xb - xa) * s_, yb + math.sin(math.pi * s_) * 34 * k))
         if len(pts) > 1:
-            d.line(pts, fill=WHITE, width=3)
+            d.line(pts, fill=WHITE, width=3 * lw)
             ex, ey = pts[-1]; px_, py_ = pts[-2]
             ang = math.atan2(ey - py_, ex - px_)
             for s_ in (2.5, -2.5):
-                d.line([(ex, ey), (ex - 10 * math.cos(ang + s_ / 6), ey - 10 * math.sin(ang + s_ / 6))], fill=WHITE, width=3)
+                d.line([(ex, ey), (ex - 10 * k * math.cos(ang + s_ / 6), ey - 10 * k * math.sin(ang + s_ / 6))], fill=WHITE, width=3 * lw)
     for (i, series, lab, col, at) in st.get("points", []):
         u = (t - t0 - at)
         if u < 0:
             continue
         v = (TRAIN if series == "train" else ROT)[i - 1]
         px_, py_ = cx(i), cy(v)
-        r_ = 6 * back_out(u / 0.3)
+        r_ = 6 * k * back_out(u / 0.3)
         d.ellipse([px_ - r_, py_ - r_, px_ + r_, py_ + r_], fill=col, outline=WIN_BG, width=2)
         if u < 1.2:
-            rr = 6 + 16 * (u / 1.2)
-            d.ellipse([px_ - rr, py_ - rr, px_ + rr, py_ + rr], outline=a_(col, 220 * (1 - u / 1.2)), width=2)
-        f = fnt(17, True)
-        tw = d.textlength(lab, font=f) + 14
-        bx = min(max(px_ - tw / 2, 4), PS - tw - 4)
-        by = py_ + (14 if series == "rot" and py_ < CY1 - 40 else -40)
+            rr = (6 + 16 * (u / 1.2)) * k
+            d.ellipse([px_ - rr, py_ - rr, px_ + rr, py_ + rr], outline=a_(col, 220 * (1 - u / 1.2)), width=2 * lw)
+        f = fnt(round(17 * k), True)
+        tw = d.textlength(lab, font=f) + 14 * k
+        bx = min(max(px_ - tw / 2, 4), w - tw - 4)
+        by = py_ + (14 * k if series == "rot" and py_ < CY1 - 40 * k else -40 * k)
         if st.get("left"):
-            bx, by = px_ - tw - 12, py_ - 13
+            bx, by = px_ - tw - 12 * k, py_ - 13 * k
         al = 255 * min(1.0, u / 0.2)
-        d.rounded_rectangle([bx, by, bx + tw, by + 26], 6, fill=a_(col, al))
-        d.text((bx + tw / 2, by + 13), lab, font=f, fill=a_((20, 22, 26), al), anchor="mm")
+        d.rounded_rectangle([bx, by, bx + tw, by + 26 * k], 6 * k, fill=a_(col, al))
+        d.text((bx + tw / 2, by + 13 * k), lab, font=f, fill=a_((20, 22, 26), al), anchor="mm")
         if st.get("drop") and u > 0.3:                          # the small drop from 0.816, drawn as a red down arrow
-            ax_ = bx + tw + 10
-            d.polygon([(ax_ - 7, by + 8), (ax_ + 7, by + 8), (ax_, by + 20)], fill=a_(RED, al))
+            ax_ = bx + tw + 10 * k
+            d.polygon([(ax_ - 7 * k, by + 8 * k), (ax_ + 7 * k, by + 8 * k), (ax_, by + 20 * k)], fill=a_(RED, al))
     if st.get("chip"):
-        w_ = pill(ImageDraw.Draw(im, "RGBA"), (cx(6) + cx(7)) / 2, CY0 + 30, st["chip"], RED, 15, anchor="m",
-                  al=255 * min(1.0, (t - t0) / 0.25))
+        pill(ImageDraw.Draw(im, "RGBA"), (cx(6) + cx(7)) / 2, CY0 + 30 * k, st["chip"], RED, round(15 * k), anchor="m",
+             al=255 * min(1.0, (t - t0) / 0.25))
     return im
 
 
@@ -344,7 +352,7 @@ def view_cards(t, t0, name):
 
 # ---- beats (seconds), from the subtitles -------------------------------------------------------------------------------------
 B = dict(intro=0.05, filter=3.18, top=5.55, setA=8.66, delta=13.36, a_f1=14.56, setB=18.57, hole=21.85, rotpic=25.99,
-         b_f1=28.0, setC=30.87, c_f1=32.78, back=36.29, final=39.2, end=43.0)
+         b_f1=28.0, setC=30.87, c_f1=32.78, back=36.29, final=39.2, bye=41.7, end=43.0)
 SEQ = list(B.items())
 D_YEL, D_GRN, D_RED, D_BLU = YELLOW, GREEN, RED, BLUE
 LAST = len(ROWS)
@@ -358,6 +366,7 @@ CHART = {
     "back": dict(focus=3, arc=True),
     "final": dict(focus=3, left=True, points=[(LAST, "train", f3(FINAL16), GREEN, 0.0)]),
 }
+CHART["bye"] = CHART["final"]
 BARS = {"setA": ("รอยบาก (hazelnut_cut) · ชุดฝึก", CUT, None), "delta": ("รอยบาก (hazelnut_cut) · ชุดฝึก", CUT, f"+{CUT[1][1] - CUT[0][1]:.2f}"),
         "hole": ("รอยแตก (hazelnut_crack) · สองชุดรวมกัน", CRACK, None)}
 DELTA = {"delta"}
@@ -384,6 +393,7 @@ BEATS = {
     "back": ("ชุด B", D_GRN, "กลับไปชุด B", "B", "ใช้จนตัวส่ง · ปรับ my_filter ต่อ", None),
     "final": ("ผลสุดท้าย", D_GRN, "DINO-VIII v3", f3(FINAL16), "F1 ชุดฝึก · float16", None),
 }
+BEATS["bye"] = BEATS["final"]
 
 SUBS = []
 for blk in open(SRT, encoding="utf-8").read().strip().split("\n\n"):
@@ -450,7 +460,7 @@ def draw_beat(lay, t, name, t0):
     names = [n_ for n_, _ in SEQ]
     i_ = names.index(name)
     pic = VIEW[name](t, t0, name)
-    if i_ > 0 and KIND(names[i_ - 1]) != KIND(name) and t - t0 < SLIDE:   # the new view pushes the old one out to the left
+    if i_ > 0 and names[i_ - 1] not in FULL and KIND(names[i_ - 1]) != KIND(name) and t - t0 < SLIDE:   # the new view pushes the old one out to the left
         pn, pt0 = SEQ[i_ - 1]
         old = VIEW[pn](t0, pt0, pn)
         e = ease_out((t - t0) / SLIDE)
@@ -481,7 +491,7 @@ def footer(d, t, name, t0, lift, acc_b, big, big_lab, gauge):
     pop_ = 1 + 0.25 * max(0.0, 1 - (t - t0) / 0.25)
     d.text((fx, fy + 30), shown, font=fnt(int(34 * pop_), True), fill=acc_b + (al,), anchor="lm")
     bw_ = d.textlength(big, font=fnt(34, True))
-    if name == "final" and q > 0.95:
+    if name in ("final", "bye") and q > 0.95:
         tick(d, fx + bw_ + 8, fy + 17, 24, acc_b + (al,)); bw_ += 36
     lx = fx + bw_ + 14
     if gauge:
@@ -536,7 +546,7 @@ for n_ in ("setB", "hole", "rotpic", "b_f1"):
     LEFT[n_] = ("B", "ชุด B", {c: PSETS["A"][c][0] for c in B_CHANGED}, "crack")
 for n_ in ("setC", "c_f1"):
     LEFT[n_] = ("C", "ชุด C", {"metal_nut_bent": PSETS["B"]["metal_nut_bent"][0]}, "bent")
-for n_ in ("back", "final"):
+for n_ in ("back", "final", "bye"):
     LEFT[n_] = ("ship", "กลับไปชุด B (ตัวส่ง)", {"metal_nut_bent": PSETS["C"]["metal_nut_bent"][0]}, "gallery")
 GROUP_T0 = {}
 for n_, t_ in SEQ:
@@ -690,7 +700,7 @@ def left(lay, t, name):
         view = det_view(kind, t, g0)
         i_ = names.index(name)
         prev = names[i_ - 1] if i_ > 0 else None
-        if prev in LEFT and LEFT[prev][3] != kind and t - g0 < SLIDE:
+        if prev in LEFT and prev not in FULL and LEFT[prev][3] != kind and t - g0 < SLIDE:
             old = det_view(LEFT[prev][3], g0, GROUP_T0[prev])
             e = ease_out((t - g0) / SLIDE)
             both = Image.new("RGBA", (DW, DH), WIN_BG + (255,))
@@ -708,10 +718,11 @@ F1_AT = {"intro": (DRAFT, "ร่างของผู้จัด · ชุด�
          "setA": (TRAIN[0], "ชุด A · v1 · ชุดฝึก"), "delta": (TRAIN[0], "ชุด A · v1 · ชุดฝึก"), "a_f1": (TRAIN[1], "ชุด A · v2 · ชุดฝึก"),
          "setB": (ROT[2], "ชุด B · v3 · ชุดหมุน"), "hole": (ROT[2], "ชุด B · v3 · ชุดหมุน"), "rotpic": (ROT[2], "ชุด B · v3 · ชุดหมุน"),
          "b_f1": (ROT[4], "ชุด B · v4–v5 · ชุดหมุน"), "setC": (ROT[5], "ชุด C · v6–v7 · ชุดหมุน"), "c_f1": (ROT[5], "ชุด C · v6–v7 · ชุดหมุน"),
-         "back": (ROT[7], "ชุด B · DINO-V · ชุดหมุน"), "final": (FINAL16, "ตัวส่ง · ชุดฝึก float16")}
+         "back": (ROT[7], "ชุด B · DINO-V · ชุดหมุน"), "final": (FINAL16, "ตัวส่ง · ชุดฝึก float16"),
+         "bye": (FINAL16, "ตัวส่ง · ชุดฝึก float16")}
 BADGE = (24, 12, 452, 90)
 BADGE_SET = {"intro": None, "filter": None, "top": "B", "setA": "A", "delta": "A", "a_f1": "A", "setB": "B", "hole": "B", "rotpic": "B",
-             "b_f1": "B", "setC": "C", "c_f1": "C", "back": "B", "final": "B"}
+             "b_f1": "B", "setC": "C", "c_f1": "C", "back": "B", "final": "B", "bye": "B"}
 
 
 def f1_target(name, t, t0):
@@ -769,13 +780,204 @@ def badge(lay, t, name, t0):
     d.rounded_rectangle([bx0, by - 3, bx0 + (bx1 - bx0) * min(1.0, v / FINAL16), by + 3], 3, fill=a_(col, al))
 
 
+# ---- full screen: the beats with the most to see cover the speaker ------------------------------------------------------------
+FULL = {"filter", "top", "setA", "delta", "hole", "rotpic", "setC", "c_f1", "final"}
+FBG = (17, 19, 23)
+FADE = 0.3
+FTITLE = {"filter": "คำค้นกับ my_filter ปรับไปพร้อมกัน ทุกรุ่นตั้งแต่ v1", "top": "F1 สูงสุด 0.946 บนชุดฝึก (float16 แบบ Colab)",
+          "setA": "ชุด A · เปลี่ยนคำของรอยบาก (hazelnut_cut)", "delta": "ชุด A · คำสั้นที่ตาเห็น ชนะขาด",
+          "hole": "ชุด B · a hole in a shell จับรอยแตกได้ดีกว่าเดิม", "rotpic": "ชุด B · ภาพหมุนก็ยังจับรอยแตกได้",
+          "setC": "ชุด C · ลองเปลี่ยนคำของขางอ (metal_nut_bent)", "c_f1": f"ชุด C · F1 ชุดหมุนตกจาก {f3(ROT[4])} เหลือ {f3(ROT[5])}",
+          "final": "กลับไปใช้ชุด B แล้วปรับ my_filter ต่อจนถึงตัวส่ง"}
+PY0, PY1 = 104, 588                                            # panels stay above the subtitles
+
+
+def panel(lay, x0, y0, x1, y1, col=None):
+    d = ImageDraw.Draw(lay, "RGBA")
+    d.rounded_rectangle([x0, y0, x1, y1], 12, fill=WIN_BG + (255,), outline=(col or (62, 65, 72)) + (255,), width=2 if col else 1)
+    return d
+
+
+def full_header(lay, t, name, t0):
+    """set pills A B C on the left, the beat's title under them, the F1 being talked about on the right"""
+    d = ImageDraw.Draw(lay, "RGBA")
+    cur = BADGE_SET.get(name)
+    x = 34
+    for s_, lab in (("A", "ชุด A · v1–v2"), ("B", "ชุด B · v3–v5 · DINO-V ถึงตัวส่ง"), ("C", "ชุด C · v6–v7")):
+        f = fnt(15, s_ == cur)
+        wd = d.textlength(lab, font=f) + 24
+        if s_ == cur:
+            d.rounded_rectangle([x, 16, x + wd, 44], 14, fill=SET_COL[s_] + (255,))
+            d.text((x + 12, 30), lab, font=f, fill=(20, 22, 26), anchor="lm")
+        else:
+            d.rounded_rectangle([x, 16, x + wd, 44], 14, outline=(70, 74, 82, 255), width=1)
+            d.text((x + 12, 30), lab, font=f, fill=(150, 156, 166), anchor="lm")
+        x += wd + 8
+    d.text((34, 76), FTITLE[name], font=fnt(26, True), fill=INK, anchor="lm")
+    v, lab = f1_now(t, name, t0)
+    col = SET_COL[cur] if cur else INK
+    fv = fnt(50, True)
+    d.text((1246, 44), f3(v), font=fv, fill=col, anchor="rm")
+    d.text((1246 - d.textlength(f3(0.888), font=fv) - 12, 44), "F1", font=fnt(24, True), fill=MUTED, anchor="rm")
+    d.text((1246, 82), lab, font=fnt(15), fill=(200, 204, 212), anchor="rm")
+
+
+def boxed_pic(lay, set_, file, size, x0, y0, ans, r_, u, col_hit=GREEN):
+    """a picture with the answer dashed and OWLv2's best box popping in (green on the answer, red off it)"""
+    if u <= 0:
+        return
+    p_, s = pic(set_, file, size)
+    yy = y0 + int(14 * (1 - ease_out(min(1.0, u))))
+    tile = p_.convert("RGBA"); tile.putalpha(int(255 * min(1.0, u)))
+    lay.alpha_composite(tile, (int(x0), yy))
+    d = ImageDraw.Draw(lay, "RGBA")
+    for a in ans:
+        dashed(d, [x0 + a[0] * s, yy + a[1] * s, x0 + a[2] * s, yy + a[3] * s], (255, 255, 255, 220), 2, 7)
+    if u > 1.2 and r_ is not None:
+        hit = r_["iou"] >= 0.3
+        bc = col_hit if hit else RED
+        b = r_["box"]; cx_, cy_ = x0 + (b[0] + b[2]) / 2 * s, yy + (b[1] + b[3]) / 2 * s
+        sc = 0.3 + 0.7 * back_out((u - 1.2) / 0.8)
+        hw, hh = (b[2] - b[0]) / 2 * s * sc, (b[3] - b[1]) / 2 * s * sc
+        d.rectangle([cx_ - hw, cy_ - hh, cx_ + hw, cy_ + hh], outline=bc, width=3)
+        if u > 1.6:
+            d.text((x0 + 6, yy + size - 6), f"{r_['score']:.3f}", font=fnt(15, True), fill=bc, anchor="ld", stroke_width=2, stroke_fill=(0, 0, 0))
+
+
+def word_rows(lay, pair, n_pics, size, x0, y0, t, g0, f1s=None):
+    """two rows, the old word above the new one, each on the same pictures with its best box"""
+    pr = CMP["pairs"][pair]
+    xs = pr["clear"][:n_pics]
+    rows = [(pr["old"], "old", pr["old_hits"], (205, 209, 216), RED), (pr["new"], "new", pr["new_hits"], GREEN, GREEN)]
+    for n, (word, side, hits, pcol, ccol) in enumerate(rows):
+        ry = y0 + n * (size + 82)
+        u0 = (t - g0 - 0.2 - n * 0.9) / 0.3
+        if u0 <= 0:
+            continue
+        d = ImageDraw.Draw(lay, "RGBA")
+        al = 255 * min(1.0, u0)
+        wd = pill(d, x0, ry + 20, word, pcol, 20, al=al)
+        cap = f"กรอบดีสุดตรงเฉลย {hits}/{pr['pictures']} ภาพ"
+        if f1s:
+            cap += f"  ·  F1 {f1s[n]:.2f}"
+        d.text((x0 + wd + 16, ry + 20), cap, font=fnt(19, True), fill=a_(ccol, al), anchor="lm")
+        for m, x in enumerate(xs):
+            boxed_pic(lay, x["set"], x["file"], size, x0 + m * (size + 14), ry + 46, x["answer"], x[side], (t - g0 - 0.3 - n * 0.9 - m * 0.12) / 0.3)
+
+
+def prompts_diff(lay, x0, y0, x1, t, g0):
+    """prompts.txt of set B and set C, the one changed row struck out and retyped"""
+    d = ImageDraw.Draw(lay, "RGBA")
+    d.text((x0, y0), "prompts.txt · จากชุด B เป็นชุด C", font=fnt(20, True), fill=INK, anchor="lm")
+    fm, fc = mono(15), mono(13)
+    for n, c in enumerate(CLASSES):
+        y = y0 + 36 + n * 27
+        ch = PSETS["B"][c] != PSETS["C"][c]
+        if ch:
+            u = ease_out((t - g0 - 0.3) / 0.3)
+            d.rounded_rectangle([x0 - 8, y - 12, x0 - 8 + (x1 - x0 + 16) * u, y + 12], 5, fill=a_(RED, 52))
+        d.text((x0, y), c.replace("metal_nut_", "nut_"), font=fc, fill=(220, 224, 230) if ch else MUTED, anchor="lm")
+        px = x0 + 175
+        if not ch:
+            ps = PSETS["C"][c]
+            d.text((px, y), ps[0] + (f" +{len(ps) - 1}" if len(ps) > 1 else ""), font=fm, fill=INK, anchor="lm")
+            continue
+        old, new = PSETS["B"][c][0], PSETS["C"][c][0]
+        ow = d.textlength(old, font=fm)
+        d.text((px, y), old, font=fm, fill=(130, 136, 146), anchor="lm")
+        s_ = ease_out((t - g0 - 0.6) / 0.3)
+        if s_ > 0:
+            d.line([(px, y + 1), (px + ow * s_, y + 1)], fill=RED, width=2)
+        k_ = int(round(len(new) * max(0.0, min(1.0, (t - g0 - 0.9) / 0.5))))
+        if k_ > 0:
+            d.text((px + ow + 10, y), "→ " + new[:k_], font=fm, fill=RED, anchor="lm")
+
+
+_RIM = {}
+
+
+def full(name, t, t0):
+    """the full-screen picture for a beat (opaque)"""
+    lay = Image.new("RGBA", (W, H), FBG + (255,))
+    full_header(lay, t, name, t0)
+    if name in ("filter", "top", "final"):
+        panel(lay, 34, PY0, 1246, PY1)
+        g0 = B["filter"] if name != "final" else t0
+        st = CHART[name] if name != "filter" else dict(grow=True)
+        ch = chart_img(t, t0 if name != "filter" else g0, st, 1196, PY1 - PY0 - 16, 1.75)
+        lay.alpha_composite(ch, (42, PY0 + 8))
+    elif name in ("setA", "delta"):
+        g0 = B["setA"]
+        panel(lay, 34, PY0, 812, PY1)
+        word_rows(lay, "cut", 4, 168, 54, PY0 + 14, t, g0)
+        panel(lay, 832, PY0, 1246, PY1)
+        bars = view_bars(t, t0, name)
+        lay.alpha_composite(bars, (843, PY0 + 50))
+    elif name in ("hole", "rotpic"):
+        g0 = B["hole"]
+        panel(lay, 34, PY0, 504, PY1)
+        p_, s = pic("siitec_round1_rot", FILE, 430)
+        x0, y0 = 54, PY0 + 18
+        lay.alpha_composite(p_.convert("RGBA"), (x0, y0))
+        d = ImageDraw.Draw(lay, "RGBA")
+        sb = lambda b: [x0 + b[0] * s, y0 + b[1] * s, x0 + b[2] * s, y0 + b[3] * s]
+        dashed(d, sb(ANS_R[0]), (255, 255, 255, 230), 3)
+        d.text((x0 + 10, y0 + 22), f"ชุดหมุน · {TF_TH}", font=fnt(18, True), fill=WHITE, anchor="lm", stroke_width=2, stroke_fill=(0, 0, 0))
+        cap = "เส้นประ = รอยแตกในเฉลย"
+        if name == "rotpic":
+            u = (t - t0 - 0.2) / 0.25
+            if u > 0:
+                x1, y1, x2, y2 = sb(TOP_R["box"]); cx_, cy_ = (x1 + x2) / 2, (y1 + y2) / 2
+                sc = 0.3 + 0.7 * back_out(u)
+                d.rectangle([cx_ - (x2 - x1) / 2 * sc, cy_ - (y2 - y1) / 2 * sc, cx_ + (x2 - x1) / 2 * sc, cy_ + (y2 - y1) / 2 * sc],
+                            outline=YELLOW, width=4)
+                if u > 1:
+                    pill(d, max(x0 + 6, min(x1, x0 + 430 - 200)), max(y0 + 50, y1 - 20), "a hole in a shell", YELLOW, 16)
+                    cap = f"คะแนน OWLv2 {TOP_R['score']:.3f} · เกณฑ์ {THR}"
+        d.text((269, y0 + 430 + 24), cap, font=fnt(18, True), fill=YELLOW if cap.startswith("คะแนน") else MUTED, anchor="mm")
+        panel(lay, 524, PY0, 1246, PY1)
+        word_rows(lay, "crack", 3, 168, 544, PY0 + 14, t, g0, f1s=(CRACK[0][1], CRACK[1][1]))
+    elif name in ("setC", "c_f1"):
+        g0 = B["setC"]
+        panel(lay, 34, PY0, 504, PY1)
+        prompts_diff(lay, 54, PY0 + 26, 484, t, g0)
+        panel(lay, 524, PY0, 1246, PY1)
+        ch = chart_img(t, t0, CHART[name], 706, PY1 - PY0 - 16, 1.35)
+        lay.alpha_composite(ch, (532, PY0 + 8))
+    bg = Image.new("RGBA", (W, H), FBG + (255,))           # translucent marks blend over the background, not punch holes
+    bg.alpha_composite(lay)
+    return bg
+
+
 def overlay(t):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     b = beat(t)
+    fl = None                                              # (full-screen layer, how opaque) drawn over the windows
+    prev = None
+    if b is not None:
+        name, t0 = b
+        names = [n_ for n_, _ in SEQ]
+        prev = SEQ[names.index(name) - 1] if names.index(name) > 0 else None
+        if name in FULL:
+            u = 1.0 if (prev and prev[0] in FULL) else ease_out((t - t0) / FADE)
+            fl = (full(name, t, t0), u)
+            if u >= 1:
+                lay.alpha_composite(fl[0]); subtitle(lay, t)
+                return lay
+        elif prev and prev[0] in FULL and t - t0 < FADE:
+            fl = (full(prev[0], t0, prev[1]), 1 - ease_out((t - t0) / FADE))
     if b is not None and b[0] != "end":
-        badge(lay, t, *b)
-        left(lay, t, b[0])
-        draw_beat(lay, t, *b)
+        name, t0 = b
+        if name in FULL:                                   # windows under the fade-in show the last windowed beat
+            name, t0 = prev
+        if name == "bye":                                  # back on the speaker with the final beat as it ended
+            name, t0 = "final", B["final"]
+        badge(lay, t, name, t0)
+        left(lay, t, name)
+        draw_beat(lay, t, name, t0)
+    if fl:
+        f_ = fl[0].copy(); f_.putalpha(int(255 * fl[1]))
+        lay.alpha_composite(f_)
     subtitle(lay, t)
     return lay
 
