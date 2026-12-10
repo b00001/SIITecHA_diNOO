@@ -63,5 +63,5 @@ python bridge\bridge.py cands round1\dino_viii
 คะแนน fp16 ขึ้นกับรุ่นการ์ด ก่อนใช้จริงให้รัน `cands round1/dino_viii` แล้วคิดคะแนนจากไฟล์ของเครื่องเพื่อนโดยตรง เทียบกับ 0.9460 (ชุดฝึก fp16 บน GTX 1650):
 
 ```powershell
-python round1	ools	est_set.py $env:SIITEC_WORK\siitec_round1_train $env:SIITEC_WORKnalysisemote\dino_viii_d927dfea3d	rain_16.json round1\dino_viii
+python round1/tools/test_set.py $env:SIITEC_WORK/siitec_round1_train $env:SIITEC_WORK/analysis/remote/dino_viii_d927dfea3d/train_16.json round1/dino_viii
 ```
